@@ -1,0 +1,263 @@
+export const PROTECTIONS = {
+  five: { name: "Auto half-slide (5)", slide: "half" },
+  back: { name: "Half-slide + RB scan (6)", slide: "half", back: "block" },
+  check: { name: "RB check-release", slide: "half", back: "check" },
+  max: { name: "Max protect (7)", slide: "half", back: "block", tightEnd: true },
+  left: { name: "Half-slide left (5)", slide: "half", side: -1 },
+  right: { name: "Half-slide right (5)", slide: "half", side: 1 },
+  fullLeft: { name: "Full slide left", slide: "full", side: -1, back: "block" },
+  fullRight: { name: "Full slide right", slide: "full", side: 1, back: "block" },
+  man: { name: "5-0 man protection", slide: "man" }
+};
+
+const flank = value => value < 0 ? -1 : 1;
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+export function protectionFront(play) {
+  const center = play.offense.find(player => player.id === "C").x;
+  const scheme = PROTECTIONS[play.protection] || PROTECTIONS.five;
+  const visible = play.defense.filter(player => player.y <= 7.5 && Math.abs(player.x - center) <= 14.5);
+  const load = visible.reduce((total, player) => {
+    const lean = clamp((player.x - center) / 2.2, -1, 1);
+    const weight = clamp(1.43 - player.y * .17, .2, 1.3);
+    return total + lean * weight;
+  }, 0);
+  const declared = play.defense.find(player => player.id === play.protectionPoint);
+  const direction = scheme.side || (declared ? flank(declared.x - center) : flank(load));
+  const candidates = visible.filter(player => player.role === "linebacker");
+  const ranked = candidates.sort((a, b) => pointScore(a) - pointScore(b));
+  const point = declared || ranked[0] || null;
+
+  function pointScore(player) {
+    const dx = player.x - center;
+    return Math.abs(dx - direction * 2.1) + player.y * .37;
+  }
+  return { center, scheme, direction, point, load };
+}
+
+export function passSet(player, play, front = protectionFront(play)) {
+  const { scheme, direction, center } = front;
+  const dx = player.x - center;
+  const side = flank(dx);
+  const wide = Math.abs(dx) >= 4;
+  const quarterback = play.offense.find(player => player.id === "QB");
+  if (player.role === "back") {
+    const offset = scheme.slide === "full" ? -direction * 4.2 : direction * .55;
+    return [quarterback.x + offset, Math.min(-2.9, quarterback.y + 1.15)];
+  }
+  if (player.role !== "line") return [player.x - side * (wide ? 1.65 : .35), -1.65];
+
+  const slides = scheme.slide === "full" || (scheme.slide === "half" && (Math.abs(dx) < 1 || side === direction));
+  const shift = slides ? direction * (scheme.slide === "full" ? 1.78 : 1.1) : 0;
+  const kick = wide ? side * .32 : 0;
+  return [player.x + shift + kick, wide ? -2.18 : -1.36];
+}
+
+function liveThreats(defense, time, passer, front) {
+  return defense.filter(defender => defender.player.kind === "blitz" && time >= (defender.player.delay || 0))
+    .filter(defender => defender.pos[1] <= 10.5 && Math.abs(defender.pos[0] - passer[0]) <= 17)
+    .map(defender => {
+      const [x, y] = defender.pos;
+      const intent = defender.intent || passer;
+      const anticipate = clamp((intent[0] - x) * .33, -1.35, 1.35);
+      const lane = x + anticipate;
+      const fit = [lane + clamp((passer[0] - x) * .15, -.78, .78), clamp(y - .95, passer[1] + .22, .25)];
+      const timeToQb = distance([x, y], passer) / defender.speed;
+      const priority = timeToQb + Math.abs(lane - passer[0]) * .049 - (front.point?.id === defender.player.id ? .18 : 0);
+      return { defender, fit, lane, priority };
+    }).sort((a, b) => a.priority - b.priority);
+}
+
+function setPoint(blocker, context, threats, time) {
+  const { play, front } = context;
+  const { player } = blocker;
+  if (blocker.drawnSet) return blocker.drawnSet;
+  const base = passSet(player, play, front);
+  const dx = player.x - front.center;
+  if (player.role === "back" && front.scheme.slide !== "full") {
+    const deepest = threats.find(t => !t.defender.blocked && t.defender.pos[1] < 4);
+    if (deepest) base[0] += clamp((deepest.lane - base[0]) * .53, -3.6, 3.6);
+  }
+  if (front.scheme.slide === "man" || player.role !== "line") return base;
+  const declaredOverload = Math.abs(front.load) >= 1.78 && flank(front.load) === front.direction;
+  if (declaredOverload && (front.scheme.slide === "full" || Math.abs(dx) < 3)) {
+    base[0] += front.direction * (front.scheme.slide === "full" ? 1.35 : 1.10);
+  }
+  if (time < .20) return base;
+
+  const overloadSide = getLoadSide(threats, front.center);
+  const blockersSide = flank(dx);
+  const localThreat = threats.some(t => flank(t.lane - front.center) === blockersSide && Math.abs(t.lane - front.center) >= .75);
+  if (overloadSide && blockersSide !== overloadSide && !localThreat) {
+    const timeToHelp = clamp((time - .19) / .62, 0, 1);
+    const width = Math.min(Math.abs(dx) * .69 + .38, 3.25);
+    base[0] += overloadSide * width * timeToHelp;
+  }
+  return base;
+}
+
+function getLoadSide(threats, center) {
+  const near = threats.filter(t => t.defender.pos[1] < 5.2);
+  const right = near.filter(t => t.lane > center + .55).length;
+  const left = near.filter(t => t.lane < center - .55).length;
+  return Math.abs(right - left) >= 2 ? flank(right - left) : 0;
+}
+
+function passOff(blockers, threats, context, time) {
+  if (context.front.scheme.slide === "man") return;
+  for (const { defender, lane } of threats) {
+    const hold = defender.blocked;
+    if (!hold || hold.passed || time - hold.start < .13 || hold.until - time < .22) continue;
+    if (hold.blocker.player.role !== "line") continue;
+    const current = hold.blocker;
+    const driftingAway = Math.abs(lane - current.setPoint[0]) > 1.23;
+    if (!driftingAway) continue;
+    const next = blockers.find(blocker => blocker !== current && !blocker.opponent && blocker.player.role === "line"
+      && Math.abs(blocker.player.x - current.player.x) <= 3.1
+      && distance(blocker.pos, defender.pos) <= 2.0
+      && Math.abs(lane - blocker.setPoint[0]) + .45 < Math.abs(lane - current.setPoint[0]));
+    if (!next) continue;
+
+    current.opponent = null;
+    next.opponent = defender;
+    next.tookBlock = true;
+    defender.blocked = { ...hold, blocker: next, passed: true };
+    context.events.push({ time, text: current.player.label + " passed " + context.label(defender.player) + " to " + next.player.label + "." });
+  }
+}
+
+function fitCost(blocker, threat, context, time) {
+  const { defender, fit, lane } = threat;
+  const { scheme, center, direction } = context.front;
+  if (defender.beaten.has(blocker.player.id) || defender.pos[1] < blocker.pos[1] - .7) return Infinity;
+  const setDx = Math.abs(blocker.setPoint[0] - lane);
+  const sideMismatch = flank(blocker.player.x - center) !== flank(lane - center);
+  const slideHelp = scheme.slide !== "man" && (scheme.slide === "full" || time >= .30);
+  const allowedWidth = blocker.player.role === "back" ? 6.25 : blocker.player.role !== "line" ? 3.65 : slideHelp ? 5.15 : 3.45;
+  if (setDx > allowedWidth || distance(blocker.pos, fit) > (blocker.player.role === "back" ? 8.3 : 6.75)) return Infinity;
+  if (blocker.player.role === "line" && Math.abs(blocker.player.x - center) >= 4.2 && sideMismatch
+      && (scheme.slide === "man" || Math.abs(lane - center) > 2.8)) return Infinity;
+  const stickWith = blocker.marked === defender ? .58 : 0;
+  const backAcross = blocker.player.role === "back" && scheme.slide === "full" && flank(lane - center) === direction ? .94 : 0;
+  const depth = distance(blocker.pos, fit);
+  return depth + setDx * .44 + (sideMismatch ? .41 : 0) + backAcross - stickWith;
+}
+
+function lendHelp(blockers, threats, context, time) {
+  if (context.front.scheme.slide === "man" || time < .30) return;
+  for (const blocker of blockers) {
+    if (blocker.opponent || blocker.nextThreat || blocker.player.role !== "line" || blocker.followingPath) continue;
+    const partner = blockers.filter(other => other.opponent && other.player.role === "line"
+      && Math.abs(other.player.x - blocker.player.x) <= 3.1)
+      .sort((a, b) => distance(a.pos, blocker.pos) - distance(b.pos, blocker.pos))[0];
+    if (!partner || partner.opponent.blocked.helped || distance(blocker.pos, partner.pos) > 3.5) continue;
+    if (threats.some(t => !t.defender.blocked && Math.abs(t.lane - blocker.setPoint[0]) <= 3.5)) continue;
+    const rusher = partner.opponent;
+    const shoulder = [partner.pos[0] + flank(blocker.pos[0] - partner.pos[0]) * .72, partner.pos[1] + .21];
+    blocker.fit = shoulder;
+    if (distance(blocker.pos, shoulder) > .56) continue;
+    rusher.blocked.helped = true;
+    rusher.blocked.until += .24;
+    context.events.push({ time, text: blocker.player.label + " helped " + partner.player.label + " on " + context.label(rusher.player) + "." });
+  }
+}
+
+function takeBlock(blocker, threat, time, context, engage) {
+  const rusher = threat.defender;
+  blocker.marked = rusher;
+  blocker.nextThreat = rusher;
+  blocker.fit = threat.fit;
+  if (distance(blocker.pos, rusher.pos) <= 1.35) engage(blocker, rusher, time, context);
+}
+
+function buildSlideJobs(blockers, threats, context) {
+  const { front } = context;
+  const side = front.direction;
+  const width = threat => (threat.defender.player.x - front.center) * side;
+  const nearSide = threats.filter(t => width(t) > .55);
+  const away = threats.filter(t => width(t) < -.55).length;
+  const declared = Math.abs(front.load) >= 1.78 && flank(front.load) === side;
+  if (front.scheme.slide === "man" || away > 1 || nearSide.length < 4
+      || (!declared && getLoadSide(threats, front.center) !== side)) return null;
+
+  const jobs = new Map();
+  const line = blockers.filter(blocker => blocker.player.role === "line")
+    .sort((a, b) => (b.player.x - a.player.x) * side);
+  const reserved = new Set();
+  const set = (blocker, threat) => {
+    if (!blocker || !threat || blocker.followingPath || blocker.opponent || threat.defender.blocked) return;
+    jobs.set(blocker, threat.defender);
+    reserved.add(threat.defender);
+  };
+  const tightEnd = blockers.find(blocker => blocker.player.position === "TE" && (blocker.player.x - front.center) * side > 2);
+  const widest = nearSide.filter(t => width(t) >= 9.2).sort((a, b) => width(b) - width(a))[0];
+  set(tightEnd, widest);
+
+  const edge = nearSide.filter(t => !reserved.has(t.defender) && width(t) >= 5.7 && width(t) <= 10.1)
+    .sort((a, b) => (Math.abs(width(a) - 8.3) + a.defender.player.y * .48) - (Math.abs(width(b) - 8.3) + b.defender.player.y * .48))[0];
+  set(line[0], edge);
+
+  const inside = nearSide.filter(t => !reserved.has(t.defender) && width(t) <= (edge ? width(edge) - 1.45 : 6.6))
+    .sort((a, b) => width(b) - width(a));
+  const slideLine = line.slice(edge ? 1 : 0);
+  inside.forEach((threat, index) => set(slideLine[index], threat));
+
+  const back = blockers.find(blocker => blocker.player.role === "back");
+  if (front.scheme.slide !== "full" || !away) {
+    const pickup = nearSide.find(t => !reserved.has(t.defender) && width(t) < 9.6);
+    set(back, pickup);
+  }
+  return jobs;
+}
+
+function slideAssignments(blockers, threats, context, time, engage) {
+  const reserved = new Set();
+  if (!context.slideJobs && time >= .05) context.slideJobs = buildSlideJobs(blockers, threats, context);
+  if (!context.slideJobs) return reserved;
+
+  for (const [blocker, defender] of context.slideJobs) {
+    if (!blockers.includes(blocker) || blocker.opponent || blocker.followingPath || defender.blocked || defender.beaten.has(blocker.player.id)) continue;
+    const threat = threats.find(item => item.defender === defender);
+    if (!threat || defender.pos[1] < blocker.pos[1] - .69) continue;
+    if (distance(blocker.pos, threat.fit) > (blocker.player.role === "back" ? 10.8 : 7.1)) continue;
+    takeBlock(blocker, threat, time, context, engage);
+    reserved.add(defender);
+  }
+  return reserved;
+}
+
+export function coordinateProtection(blockers, defense, time, context, engage) {
+  const threats = liveThreats(defense, time, context.quarterback.pos, context.front);
+  for (const blocker of blockers) {
+    blocker.fit = null;
+    blocker.setPoint = setPoint(blocker, context, threats, time);
+  }
+  if (context.pass || context.catchRun) return;
+  passOff(blockers, threats, context, time);
+  const slide = slideAssignments(blockers, threats, context, time, engage);
+
+  for (const threat of threats) {
+    const rusher = threat.defender;
+    if (rusher.blocked || slide.has(rusher)) continue;
+    let choice = null;
+    let best = Infinity;
+    for (const blocker of blockers) {
+      if (blocker.opponent || blocker.nextThreat || blocker.followingPath) continue;
+      const cost = fitCost(blocker, threat, context, time);
+      if (cost >= best) continue;
+      best = cost;
+      choice = blocker;
+    }
+    if (!choice) continue;
+    takeBlock(choice, threat, time, context, engage);
+  }
+  lendHelp(blockers, threats, context, time);
+}
+
+export function engagedRushPoint(defender) {
+  const { blocker } = defender.blocked;
+  const cut = defender.intent?.[0] ?? blocker.pos[0];
+  const slide = clamp((cut - blocker.pos[0]) * .51, -1.4, 1.4);
+  return [blocker.pos[0] + slide, blocker.pos[1] + .77];
+}

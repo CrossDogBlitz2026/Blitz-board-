@@ -1,10 +1,11 @@
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
-  PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES,
-  createPlay, makeOffense, makeDefense, clamp, clampPoint, defaultGap, defaultMan,
-  defaultZone, zonePoint, defensePath, routeTemplate, simulate, protectionJob,
-  applyStunt, blockingPoint, blockingPath
-} from "./simulation.js";
+  PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES, PERSONNEL, FORMATIONS,
+  createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
+  clamp, clampPoint, defaultGap, defaultMan, defaultZone, zonePoint, defensePath, routeTemplate, simulate,
+  protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
+} from "./simulation.js?rev=3";
+import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -21,6 +22,11 @@ const playerOrigin = player => [player.x, player.y];
 const copy = value => JSON.parse(JSON.stringify(value));
 const formatTime = time => time.toFixed(2) + " s";
 const optionPairs = object => Object.entries(object).map(([value, option]) => [value, option.name]);
+const REP_COUNT = 32;
+const repSeeds = Array.from({ length: REP_COUNT }, (_, index) => Math.imul(index + 1, 0x9e3779b1) >>> 0);
+const percent = ratio => (ratio * 100).toFixed(1) + "%";
+const rate = (count, total) => total ? percent(count / total) : "—";
+const avg = (sum, count, units = "") => count ? (sum / count).toFixed(2) + units : "—";
 const quickRoutes = [["", "Choose a route"], ["streak", "Streak"], ["slant", "Slant"], ["out", "Out"], ["in", "Dig"], ["post", "Post"], ["corner", "Corner"], ["flat", "Flat"], ["curl", "Curl"], ["cross", "Crosser"]];
 
 function readStorage(key, fallback) {
@@ -126,6 +132,7 @@ function invalidatePlayback() {
   preview = null;
   reviewedPreview = null;
   $("play-breakdown").hidden = true;
+  $("replay-rep").hidden = true;
   time = 0;
   resultKey = "";
 }
@@ -157,7 +164,7 @@ function undo() {
 
 function loadOffense(call) {
   play.offenseCall = call;
-  play.offense = makeOffense(call);
+  play.offense = makeOffense(call, play.personnel, play.formation);
   play.customOffense = false;
   play.qbRead = "auto";
 }
@@ -169,7 +176,8 @@ function loadDefense(call) {
 }
 
 function updateMatchup() {
-  const offenseOptions = optionPairs(OFFENSIVE_CALLS).map(([id, label]) => [
+  const personnel = play.personnel || "11";
+  const offenseOptions = optionPairs(OFFENSIVE_CALLS).filter(([id]) => callFitsPersonnel(id, personnel)).map(([id, label]) => [
     id, label + (id === play.offenseCall && play.customOffense ? " (edited)" : "")
   ]);
   const defenseOptions = optionPairs(DEFENSIVE_CALLS).map(([id, label]) => [
@@ -178,11 +186,25 @@ function updateMatchup() {
   makeOptions($("offense-call"), offenseOptions, play.offenseCall);
   makeOptions($("defense-call"), defenseOptions, play.defenseCall);
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
-  makeOptions($("protection"), optionPairs(PROTECTIONS), play.protection);
+  makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
+  makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), pickFormation(personnel, play.formation));
+  makeOptions($("protection"), optionPairs(PROTECTIONS).filter(([id]) => canUseProtection(play, id)), play.protection);
   makeOptions($("qb-response"), optionPairs(QB_RESPONSES), play.qbResponse || "balanced");
+  makeOptions($("protection-point"), [["auto", "Auto-detect the front"], ...play.defense.map(p => [p.id, p.label + " · " + p.name])], play.protectionPoint || "auto");
+  $("rep-mode").value = play.repMode || "varied";
+  $("down").value = String(play.down || 1);
+  $("to-go").value = String(play.toGo || 10);
   makeOptions($("stunt"), [["", "Choose a stunt"], ...optionPairs(STUNTS)], "");
-  for (const id of ["protection", "qb-response", "compare-protections"]) $(id).disabled = isRun;
+  for (const id of ["protection", "qb-response", "protection-point", "compare-protections"]) $(id).disabled = isRun;
   $("protection-label").textContent = isRun ? "Pass protection (pass plays)" : "Pass protection";
+  const callout = $("protection-callout");
+  callout.hidden = isRun;
+  if (!isRun) {
+    const front = protectionFront(play);
+    const cover = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + (front.direction > 0 ? "right" : "left");
+    const count = play.offense.filter(p => p.id !== "QB" && (p.kind === "block" || protectionJob(play, p.id))).length;
+    callout.textContent = cover + " · " + count + " in protection" + (front.point ? " · Point " + front.point.label : "");
+  }
   $("saved-count").textContent = playbook.length ? String(playbook.length) : "";
 }
 
@@ -244,12 +266,15 @@ function defenseAssignment(player, container) {
       if (zone === "custom") return;
       changed(() => { player.zone = zone; player.path = []; }, "defense");
     }));
+    options.append(addSelect("Vertical match", [["", "No match"], ...eligibleOptions()], player.match || "", target => {
+      changed(() => { player.match = target || undefined; }, "defense");
+    }));
   }
   if (options.childElementCount) container.append(options);
   const help = {
     blitz: player.finish === "contain" ? "Keep outside leverage and close if the runner turns upfield." : "Choose a gap or draw the rush path.",
     man: "Draw an initial path or let the defender follow the receiver.",
-    zone: "Draw to a spot or choose a zone landmark.",
+    zone: player.match ? "Start in the zone and carry the assigned receiver if they release vertically." : "Draw to a spot or choose a zone landmark.",
     spy: "Mirror the quarterback and close as soon as he scrambles."
   };
   appendPathActions(container, player, help[player.kind]);
@@ -269,12 +294,13 @@ function offenseAssignment(player, container) {
   options.className = "assignment-options";
   if (player.role === "qb") {
     if (!isRun) {
-      options.append(addSelect("QB read", [["auto", "Read the coverage"], ...eligibleOptions().filter(([id]) => canTarget(id))], play.qbRead, target => {
+      options.append(addSelect("Primary read", [["auto", "Read the coverage"], ...eligibleOptions().filter(([id]) => canTarget(id))], play.qbRead, target => {
         changed(() => { play.qbRead = target; });
       }));
     }
     if (options.childElementCount) container.append(options);
     const qbHelp = call.run?.read ? "Draw the keeper path if the QB reads the edge defender crashing inside."
+      : call.run?.carrier === "QB" ? "Draw the runner’s path after the quarterback shows pass."
       : isRun ? "Draw the quarterback’s path to the handoff." : "Draw a custom dropback or rollout.";
     appendPathActions(container, player, qbHelp);
     return;
@@ -285,7 +311,7 @@ function offenseAssignment(player, container) {
     return;
   }
 
-  if (player.id === "RB" && isRun) {
+  if (player.id === "RB" && isRun && call.run.carrier !== "QB") {
     appendPathActions(container, player, "Draw the ball carrier’s run path.");
     return;
   }
@@ -396,6 +422,7 @@ function showPlayBreakdown() {
     list.append(row);
   }
   $("play-breakdown").hidden = false;
+  $("replay-rep").hidden = false;
 }
 
 function formatPressure(pressure) {
@@ -411,7 +438,8 @@ function updateTransport() {
   const scrambling = playing && preview?.scramble && time >= preview.scramble.start;
   $("field-status").textContent = ended ? preview.result.title : scrambling ? "QB scrambling" : { "pre-snap": "Pre-snap", running: "Live", paused: "Paused" }[status];
   $("play-symbol").classList.toggle("is-paused-icon", playing);
-  $("play-label").textContent = playing ? "Pause" : ended ? "Replay" : time > 0 ? "Resume" : "Run play";
+  const repeatable = play.repMode === "repeatable";
+  $("play-label").textContent = playing ? "Pause" : ended ? repeatable ? "Replay" : "New rep" : time > 0 ? "Resume" : "Run play";
   $("rewind").disabled = !hasPlayback || (!playing && time === 0);
   const slider = $("time-slider");
   const duration = hasPlayback ? preview.duration : 1;
@@ -440,6 +468,13 @@ function advance(timestamp) {
   if (playing) frameHandle = requestAnimationFrame(advance);
 }
 
+function startPlayback() {
+  stopPlayback();
+  playing = true;
+  updateTransport();
+  frameHandle = requestAnimationFrame(advance);
+}
+
 function togglePlayback() {
   if (gesture) return;
   if (playing) {
@@ -447,11 +482,21 @@ function togglePlayback() {
     updateTransport();
     return;
   }
-  if (!preview) preview = simulate(play);
-  if (time >= preview.duration - .0001) time = 0;
-  playing = true;
-  updateTransport();
-  frameHandle = requestAnimationFrame(advance);
+  const ended = preview && time >= preview.duration - .0001;
+  if (!preview || (ended && play.repMode !== "repeatable")) {
+    const seed = play.repMode === "repeatable" ? 0 : Math.floor(Math.random() * 0xffffffff) + 1;
+    preview = simulate(play, { seed });
+    time = 0;
+  } else if (ended) {
+    time = 0;
+  }
+  startPlayback();
+}
+
+function replayRep() {
+  if (!preview || gesture) return;
+  time = 0;
+  startPlayback();
 }
 
 function seek(seconds) {
@@ -541,7 +586,7 @@ function background() {
     ctx.fillText(marker, right - 7, y);
   }
 
-  const firstDownY = pointOnScreen([0, 10])[1];
+  const firstDownY = pointOnScreen([0, play.toGo || 10])[1];
   const snapY = pointOnScreen([0, 0])[1];
   line([left, firstDownY], [right, firstDownY], "#ffd16d73", 1, [6, 6]);
   line([left, snapY], [right, snapY], "#9bc8fbcc", 1.45, [7, 5]);
@@ -936,7 +981,7 @@ function showPlaybook() {
   openDialog("playbook-dialog");
 }
 
-function compareScenarios(title, column, description, scenarios) {
+function compareScenarios(title, column, description, scenarios, aggregate = false) {
   stopPlayback();
   updateTransport();
   const rows = $("comparison-rows");
@@ -944,11 +989,17 @@ function compareScenarios(title, column, description, scenarios) {
   $("compare-title").textContent = title;
   $("comparison-label").textContent = column;
   $("compare-description").textContent = description;
+  $("comparison-result").textContent = aggregate ? "Sack rate" : "Result";
+  $("comparison-pressure").textContent = aggregate ? "Pressure rate" : "Pressure";
+  const seed = aggregate || play.repMode !== "repeatable" ? repSeeds[0] : 0;
   for (const { name, trial, select } of scenarios) {
-    const tested = simulate(trial);
     const row = document.createElement("tr");
-    const pressure = tested.pressure ? formatTime(tested.pressure.time) + " · " + tested.pressure.player.label : "—";
-    for (const label of [name, tested.result.title, pressure]) {
+    const tested = aggregate ? null : simulate(trial, { seed, recordFrames: false });
+    const stats = aggregate ? summarizeReps(repSeeds.map(seed => simulate(trial, { seed, recordFrames: false }))) : null;
+    const pressure = tested?.pressure ? formatTime(tested.pressure.time) + " · " + tested.pressure.player.label : "—";
+    const values = stats ? [rate(stats.sacks, stats.attempts + stats.sacks), rate(stats.pressures, stats.reps)]
+      : [tested.result.title, pressure];
+    for (const label of [name, ...values]) {
       const cell = document.createElement("td");
       cell.textContent = label;
       row.append(cell);
@@ -957,7 +1008,8 @@ function compareScenarios(title, column, description, scenarios) {
     const replay = makeButton("Replay", "button outline", () => {
       $("compare-dialog").close();
       changed(select);
-      togglePlayback();
+      preview = simulate(play, { seed });
+      startPlayback();
     });
     replay.setAttribute("aria-label", "Replay " + name);
     action.append(replay);
@@ -968,9 +1020,9 @@ function compareScenarios(title, column, description, scenarios) {
 }
 
 function compareOffenses() {
-  const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank").map(([id, { name }]) => ({
+  const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => ({
     name,
-    trial: { ...play, offenseCall: id, offense: makeOffense(id), qbRead: "auto" },
+    trial: { ...play, offenseCall: id, offense: makeOffense(id, play.personnel, play.formation), qbRead: "auto" },
     select: () => loadOffense(id)
   }));
   const defense = DEFENSIVE_CALLS[play.defenseCall].name + (play.customDefense ? " (edited)" : "");
@@ -978,16 +1030,84 @@ function compareOffenses() {
 }
 
 function compareProtections() {
-  const scenarios = Object.entries(PROTECTIONS).map(([id, { name }]) => {
+  const scenarios = Object.entries(PROTECTIONS).filter(([id]) => canUseProtection(play, id)).map(([id, { name }]) => {
     const trial = { ...play, protection: id };
     if (trial.qbRead !== "auto" && !canTarget(trial.qbRead, trial)) trial.qbRead = "auto";
     return { name, trial, select: () => { play.protection = id; } };
   });
-  compareScenarios("Pass protection comparison", "Protection", "Same play, defensive assignments, and QB response.", scenarios);
+  compareScenarios("Pass protection comparison", "Protection", "32 matched reps per protection with the same play, defense and QB response. Replay opens the first rep.", scenarios, true);
+}
+
+function passMetrics(stats) {
+  const chances = stats.targets ? (stats.targetedCatches - stats.expected) / stats.targets * 100 : null;
+  const modelDiff = chances === null ? "—" : (chances >= 0 ? "+" : "−") + Math.abs(chances).toFixed(1) + " pp";
+  return [
+    ["Completion rate", rate(stats.complete, stats.attempts), percent(NFL_RATES.completion)],
+    ["Sack rate", rate(stats.sacks, stats.attempts + stats.sacks), percent(NFL_RATES.sack)],
+    ["Interception rate", rate(stats.interceptions, stats.attempts), percent(NFL_RATES.interception)],
+    ["Pass yards per attempt", avg(stats.passYards, stats.attempts), NFL_RATES.passYards.toFixed(2)],
+    ["QB pressure rate", rate(stats.pressures, stats.reps), "—"],
+    ["Unblocked pressure", rate(stats.free, stats.reps), "—"],
+    ["Average time to throw (targeted)", avg(stats.releaseTime, stats.targets, " s"), "—"],
+    ["Hot throw rate", rate(stats.hot, stats.targets), "—"],
+    ["Model xComp", rate(stats.expected, stats.targets), "—"],
+    ["Completion above model", modelDiff, "—"],
+    ["Yards after catch per catch", avg(stats.afterCatch, stats.complete), "—"],
+    ["Explosive play rate", rate(stats.explosive, stats.reps), "—"]
+  ];
+}
+
+function runMetrics(stats) {
+  return [
+    ["Yards per carry", avg(stats.rushYards, stats.carries), NFL_RATES.rushYards.toFixed(2)],
+    ["Stuff rate (0 yards or fewer)", rate(stats.stuffed, stats.carries), "—"],
+    ["Explosive run rate (10+ yards)", rate(stats.explosive, stats.carries), "—"]
+  ];
+}
+
+function runStats() {
+  stopPlayback();
+  updateTransport();
+  const reps = repSeeds.map(seed => simulate(play, { seed, recordFrames: false }));
+  const stats = summarizeReps(reps);
+  const down = play.down || 1;
+  const toGo = play.toGo || 10;
+  const threshold = Math.ceil(toGo * (down === 1 ? .4 : down === 2 ? .6 : 1));
+  const success = reps.filter(rep => rep.result.yards >= threshold).length;
+  const conversions = reps.filter(rep => rep.result.yards >= toGo).length;
+  $("stats-description").textContent = OFFENSIVE_CALLS[play.offenseCall].name + " vs. " + DEFENSIVE_CALLS[play.defenseCall].name
+    + " · " + ["", "1st", "2nd", "3rd", "4th"][down] + " and " + toGo + " · " + stats.reps + " varied reps.";
+  const rows = $("stats-rows");
+  rows.replaceChildren();
+  const metrics = reps[0].isRun ? runMetrics(stats) : passMetrics(stats);
+  metrics.push(["Situational success", rate(success, stats.reps), "—"], ["First-down conversions", rate(conversions, stats.reps), "—"]);
+  for (const [metric, sample, baseline] of metrics) {
+    const row = document.createElement("tr");
+    for (const value of [metric, sample, baseline]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+  openDialog("stats-dialog");
 }
 
 $("offense-call").addEventListener("change", event => changed(() => loadOffense(event.target.value)));
 $("defense-call").addEventListener("change", event => changed(() => loadDefense(event.target.value)));
+$("personnel").addEventListener("change", event => {
+  const personnel = event.target.value;
+  changed(() => {
+    changePersonnel(play, personnel, play.formation);
+    side = "offense";
+    if (personnel === "00" || personnel === "10") selected.offense = personnel === "00" ? "RB" : "Y";
+  });
+});
+$("formation").addEventListener("change", event => changed(() => changePersonnel(play, play.personnel || "11", event.target.value)));
+$("protection-point").addEventListener("change", event => changed(() => { play.protectionPoint = event.target.value; }));
+$("rep-mode").addEventListener("change", event => changed(() => { play.repMode = event.target.value; }));
+$("down").addEventListener("change", event => changed(() => { play.down = Number(event.target.value); }));
+$("to-go").addEventListener("change", event => changed(() => { play.toGo = Number(event.target.value); }));
 $("protection").addEventListener("change", event => changed(() => { play.protection = event.target.value; }));
 $("qb-response").addEventListener("change", event => changed(() => { play.qbResponse = event.target.value; }));
 $("stunt").addEventListener("change", event => {
@@ -1012,6 +1132,8 @@ $("open-playbook").addEventListener("click", showPlaybook);
 $("open-save").addEventListener("click", openSave);
 $("compare").addEventListener("click", compareOffenses);
 $("compare-protections").addEventListener("click", compareProtections);
+$("run-stats").addEventListener("click", runStats);
+$("replay-rep").addEventListener("click", replayRep);
 $("save-form").addEventListener("submit", saveNamedPlay);
 for (const closer of document.querySelectorAll("[data-close]")) {
   closer.addEventListener("click", () => $(closer.dataset.close).close());

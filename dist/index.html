@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101519">
   <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./board.js"></script>
+  <link rel="stylesheet" href="./styles.css?rev=3">
+  <script type="module" src="./board.js?rev=3"></script>
 </head>
 <body>
   <header class="app-header">
@@ -82,15 +82,33 @@
             <select id="defense-call"></select>
           </label>
         </div>
+        <div class="lineup-settings">
+          <label class="input-label"><span>Offensive personnel</span><select id="personnel"></select></label>
+          <label class="input-label"><span>Formation</span><select id="formation"></select></label>
+        </div>
         <label class="input-label protection">
           <span id="protection-label">Pass protection</span>
           <select id="protection"></select>
         </label>
+        <p class="protection-callout" id="protection-callout"></p>
         <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
         <details class="advanced-matchup">
           <summary>Advanced matchup</summary>
           <div class="advanced-controls">
             <label class="input-label"><span>QB response</span><select id="qb-response"></select></label>
+            <label class="input-label"><span>Protection point (Mike ID)</span><select id="protection-point"></select></label>
+            <div class="situation-controls">
+              <label class="input-label"><span>Down</span><select id="down">
+                <option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option>
+              </select></label>
+              <label class="input-label"><span>Yards to go</span><select id="to-go">
+                <option value="1">1 yard</option><option value="2">2 yards</option><option value="3">3 yards</option><option value="5">5 yards</option><option value="7">7 yards</option><option value="10">10 yards</option><option value="15">15 yards</option><option value="20">20 yards</option>
+              </select></label>
+            </div>
+            <label class="input-label"><span>Rep mode</span><select id="rep-mode">
+              <option value="varied">Varied reps</option>
+              <option value="repeatable">Repeatable rep</option>
+            </select></label>
             <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
             <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
             <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
@@ -124,13 +142,17 @@
           <div><dt>Pressure</dt><dd id="pressure-stat">—</dd></div>
           <div><dt>QB release</dt><dd id="release-stat">—</dd></div>
         </dl>
+        <div class="review-tools">
+          <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
+          <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
+        </div>
         <details id="play-breakdown" class="play-breakdown" hidden>
           <summary>Play breakdown</summary>
           <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
         </details>
         <details class="model-note">
           <summary>About the simulation</summary>
-          <p>The model uses simplified blocking, pursuit, and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the quarterback. Identical setups produce identical results.</p>
+          <p>The model uses simplified blocking, pursuit and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the QB. Varied reps change reaction, block hold time and throw placement. Replay this rep keeps those settings fixed.</p>
         </details>
       </section>
     </div>
@@ -155,8 +177,26 @@
     <div class="dialog-head"><h2 id="compare-title">Offense comparison</h2><button type="button" class="button plain" data-close="compare-dialog" aria-label="Close">✕</button></div>
     <p class="dialog-help" id="compare-description"></p>
     <div class="table-wrap">
-      <table><thead><tr><th id="comparison-label" scope="col">Offense</th><th scope="col">Result</th><th scope="col">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
+      <table><thead><tr><th id="comparison-label" scope="col">Offense</th><th scope="col" id="comparison-result">Result</th><th scope="col" id="comparison-pressure">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
     </div>
+  </dialog>
+  <dialog id="stats-dialog" class="compare-dialog" aria-labelledby="stats-title">
+    <div class="dialog-head"><h2 id="stats-title">32-rep report</h2><button type="button" class="button plain" data-close="stats-dialog" aria-label="Close">✕</button></div>
+    <p id="stats-description" class="dialog-help"></p>
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead><tr><th scope="col">Metric</th><th scope="col">Your reps</th><th scope="col">NFL 2022–25</th></tr></thead>
+        <tbody id="stats-rows"></tbody>
+      </table>
+    </div>
+    <details class="stat-notes">
+      <summary>How the numbers are calculated</summary>
+      <p>Completion and interception rates use all pass attempts. Sack rate uses pass attempts plus sacks. NFL rushing yards per carry includes all official team rushing attempts. The league figures aggregate regular-season team totals across four seasons.</p>
+      <p>Model xComp is the estimated completion chance on each targeted throw. The board starts from the NFL completion rate and adjusts for modeled throw distance, separation, pressure and the sideline. Completion above model compares actual completions and xComp on targeted throws. An explosive play is 20+ passing yards or 10+ rushing yards. Situational success is gaining at least 40% of the needed yards on first down, 60% on second or all of them on third or fourth.</p>
+      <p class="stat-links">NFL passing <a href="https://www.nfl.com/stats/team-stats/offense/passing/2022/reg/all" target="_blank" rel="noopener">2022</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2023/reg/all" target="_blank" rel="noopener">2023</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all" target="_blank" rel="noopener">2024</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2025/reg/all" target="_blank" rel="noopener">2025</a></p>
+      <p class="stat-links">NFL rushing <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2022/reg/all" target="_blank" rel="noopener">2022</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2023/reg/all" target="_blank" rel="noopener">2023</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all" target="_blank" rel="noopener">2024</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2025/reg/all" target="_blank" rel="noopener">2025</a></p>
+      <p class="stat-links"><a href="https://www.nfl.com/news/next-gen-stats-introduction-to-completion-probability-0ap3000000964655" target="_blank" rel="noopener">NFL Next Gen Stats on completion probability</a></p>
+    </details>
   </dialog>
 </body>
 </html>
