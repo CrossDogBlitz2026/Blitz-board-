@@ -1,8 +1,10 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=9";
-import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=9";
-import { MOTION_SPOTS } from "./motion.js?rev=9";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=9";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=10";
+import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=10";
+import { MOTION_SPOTS } from "./motion.js?rev=10";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=10";
+import { callName } from "./call-library.js?rev=10";
+export { matchupName } from "./call-library.js?rev=10";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -20,13 +22,9 @@ export function makeScript(name) {
   return { id: newID(), name: text(name, 70) || "New practice script", hashProfile: "hs", reps: [] };
 }
 
-export function matchupName(play) {
-  return OFFENSIVE_CALLS[play.offenseCall].name + " vs. " + DEFENSIVE_CALLS[play.defenseCall].name;
-}
-
-export function makePracticeRep(play, name = OFFENSIVE_CALLS[play.offenseCall].name, cue = "") {
+export function makePracticeRep(play, name = callName(play, "offense"), cue = "") {
   const { ballOn, down, toGo, hash } = gameSituation(play);
-  return { id: newID(), title: text(name, 70) || OFFENSIVE_CALLS[play.offenseCall].name,
+  return { id: newID(), title: text(name, 70) || callName(play, "offense"),
     cue: text(cue, 240), ballOn, down, toGo, hash, play: structuredClone(play) };
 }
 
@@ -80,10 +78,12 @@ function validSide(roster, ids, defense) {
 
 function validPlay(play) {
   const motion = play?.motion;
+  const labels = [play?.offenseLabel, play?.defenseLabel];
   return Boolean(play && known(OFFENSIVE_CALLS, play.offenseCall) && known(DEFENSIVE_CALLS, play.defenseCall)
     && optional(HASHES, play.hash) && optional(HASH_PROFILES, play.hashProfile)
     && optional(PROTECTIONS, play.protection) && optional(PERSONNEL, play.personnel) && optional(FORMATIONS, play.formation)
     && optional(QB_RESPONSES, play.qbResponse) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
+    && labels.every(label => label == null || typeof label.name === "string" && typeof label.id === "string")
     && (!motion || typeof motion === "object" && (!motion.player || ATTACK.includes(motion.player)) && optional(MOTION_SPOTS, motion.spot))
     && validSide(play.offense, ATTACK, false) && validSide(play.defense, DEFEND, true));
 }

@@ -1,4 +1,4 @@
-import { FIELD } from "./situation.js?rev=9";
+import { FIELD } from "./situation.js?rev=10";
 
 export const RUN_FRONTS = {
   drawn: { name: "As drawn", note: "Fit the gaps from the defensive alignment and rush lanes on the board." },

@@ -108,9 +108,10 @@ export function spotResult(result, relativeY, situation, canScore = true) {
   return { ...result, spotY, yards: Math.round(cappedY) };
 }
 
-export function newDrive(play, { caller = "manual", seed = 0 } = {}) {
+export function newDrive(play, { caller = "manual", seed = 0, scoutCalls = [] } = {}) {
   const { ballOn, down, toGo, hash, hashProfile } = gameSituation(play);
-  return { start: { ballOn, down, toGo, hash, hashProfile }, status: "active", caller, seed, entries: [] };
+  return { start: { ballOn, down, toGo, hash, hashProfile }, status: "active", caller, seed, entries: [],
+    ...(caller === "scout" ? { scoutCalls: structuredClone(scoutCalls) } : {}) };
 }
 
 export function nextDown(play, result) {

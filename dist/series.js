@@ -1,12 +1,14 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=9";
+import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=10";
 import { repRoll } from "./rep-stats.js";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=9";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=10";
+import { bookMatchup, validMatchup } from "./call-library.js?rev=10";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
   balanced: "Random · situational mix",
   pass: "Random · pass leaning",
-  run: "Random · run leaning"
+  run: "Random · run leaning",
+  scout: "Scout drive · saved offense"
 };
 
 function passShare({ down, toGo, goal }, caller) {
@@ -45,23 +47,52 @@ export function randomOffensiveCall(play, caller, recent, seed) {
   const preferred = available.filter(([, call]) => call.type === (pass ? "pass" : "run"));
   const pool = preferred.length ? preferred : available;
   const weighted = pool.map(([id, call]) => ({ id, weight: conceptWeight(id, call, state, recent) }));
-  let draw = repRoll(seed, "offensive concept") * weighted.reduce((sum, option) => sum + option.weight, 0);
-  for (const option of weighted) {
-    draw -= option.weight;
-    if (draw < 0) return option.id;
-  }
-  return weighted.at(-1).id;
+  return weightedCall(weighted, repRoll(seed, "offensive concept")).id;
 }
 
-export function nextSeriesSnap(editor, drive, { recordFrames = false } = {}) {
-  if (drive.status !== "active" || !drive.seed || drive.caller === "manual") return null;
-  const seed = (drive.seed + Math.imul(drive.entries.length + 1, 0x9e3779b1)) >>> 0 || 1;
+function weightedCall(options, share) {
+  let draw = share * options.reduce((sum, option) => sum + option.weight, 0);
+  for (const option of options) {
+    draw -= option.weight;
+    if (draw < 0) return option;
+  }
+  return options.at(-1);
+}
+
+export function scoutOffense(play, drive, seed) {
+  const entries = Array.isArray(drive.scoutCalls) ? drive.scoutCalls.filter(entry =>
+    entry?.kind === "offense" && validMatchup(entry.play)) : [];
+  const state = gameSituation(play);
+  const pass = repRoll(seed, "scout run or pass") < passShare(state, "balanced");
+  const preferred = entries.filter(entry => OFFENSIVE_CALLS[entry.play.offenseCall].type === (pass ? "pass" : "run"));
+  const pool = preferred.length ? preferred : entries;
+  if (!pool.length) return null;
+  const recent = drive.entries.slice(-2).map(entry => entry.setup?.offenseLabel?.id);
+  const choices = pool.map(entry => ({
+    entry,
+    weight: conceptWeight(entry.play.offenseCall, OFFENSIVE_CALLS[entry.play.offenseCall], state, [])
+      * (entry.id === recent.at(-1) ? .07 : entry.id === recent.at(-2) ? .48 : 1)
+  }));
+  return weightedCall(choices, repRoll(seed, "scout offensive call")).entry;
+}
+
+function stockSeriesSetup(editor, drive, seed) {
   const recent = drive.entries.slice(-2).map(entry => entry.offense);
   const offenseCall = randomOffensiveCall(editor, drive.caller, recent, seed);
   const setup = {
     ...editor, offenseCall, customOffense: false, qbRead: "auto", motion: null, runTempo: undefined,
     offense: makeOffense(offenseCall, editor.personnel, editor.formation, editor.hash, editor.hashProfile)
   };
+  delete setup.offenseLabel;
+  return setup;
+}
+
+export function nextSeriesSnap(editor, drive, { recordFrames = false } = {}) {
+  if (drive.status !== "active" || !drive.seed || drive.caller === "manual") return null;
+  const seed = (drive.seed + Math.imul(drive.entries.length + 1, 0x9e3779b1)) >>> 0 || 1;
+  const saved = drive.caller === "scout" ? scoutOffense(editor, drive, seed) : null;
+  if (drive.caller === "scout" && !saved) return null;
+  const setup = saved ? bookMatchup(editor, saved) : stockSeriesSetup(editor, drive, seed);
   const rep = simulate(setup, { seed, recordFrames });
   const advance = applyDriveSnap(drive, setup, rep.result, seed);
   const { status, ballOn, down, toGo } = advance.next;

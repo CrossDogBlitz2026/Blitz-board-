@@ -1,8 +1,8 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=9";
-import { gameSituation, hashOffset } from "./situation.js?rev=9";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=9";
-import { alignRunFront, runFitPlan } from "./run-fits.js?rev=9";
-import { buildMotion } from "./motion.js?rev=9";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=10";
+import { gameSituation, hashOffset } from "./situation.js?rev=10";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=10";
+import { alignRunFront, runFitPlan } from "./run-fits.js?rev=10";
+import { buildMotion } from "./motion.js?rev=10";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];

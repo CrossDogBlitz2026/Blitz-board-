@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f1f4ef">
-  <meta name="description" content="Draw and simulate football plays, build practice scripts, and print scout cards.">
+  <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=9">
-  <script type="module" src="./board.js?rev=9"></script>
+  <link rel="stylesheet" href="./styles.css?rev=10">
+  <script type="module" src="./board.js?rev=10"></script>
 </head>
 <body>
   <header class="app-header">
@@ -303,6 +303,14 @@
         <label class="input-label"><span>Yards to go</span><input id="to-go" type="number" min="0.05" max="99" step="any" inputmode="decimal"></label>
       </div>
       <label class="input-label caller-setting"><span>Offensive play calling</span><select id="drive-caller"></select></label>
+      <fieldset id="scout-fieldset" class="scout-picks" hidden>
+        <legend>Scout menu</legend>
+        <div class="scout-picker-bar">
+          <p id="scout-count" class="dialog-help" aria-live="polite"></p>
+          <button id="scout-toggle" type="button" class="button plain">Select all</button>
+        </div>
+        <div id="scout-choices" class="scout-choices"></div>
+      </fieldset>
       <p class="dialog-help" id="situation-help"></p>
       <div class="dialog-actions">
         <button id="apply-situation" type="submit" class="button outline">Apply situation</button>
@@ -435,16 +443,51 @@
 
   <dialog id="save-dialog" aria-labelledby="save-title">
     <form id="save-form">
-      <div class="dialog-head"><h2 id="save-title">Save matchup</h2><button type="button" class="button plain" data-close="save-dialog" aria-label="Close">✕</button></div>
+      <div class="dialog-head"><h2 id="save-title">Save to playbook</h2><button type="button" class="button plain" data-close="save-dialog" aria-label="Close">✕</button></div>
+      <div class="segmented book-switch" role="group" aria-label="Save as">
+        <button type="button" data-save-kind="offense" aria-pressed="false">Offense</button>
+        <button type="button" data-save-kind="defense" aria-pressed="false">Defense</button>
+        <button type="button" data-save-kind="matchup" aria-pressed="true">Matchup</button>
+      </div>
       <label class="input-label"><span>Play name</span><input id="play-name" name="play-name" maxlength="70" required autocomplete="off"></label>
-      <p class="dialog-help">Saves the offense, defense, and assignments in this browser.</p>
-      <button class="button primary" type="submit">Save play</button>
+      <p id="save-scope" class="dialog-help"></p>
+      <div class="dialog-actions book-actions">
+        <button class="button primary" type="submit">Save play</button>
+        <button id="save-update" class="button outline" type="submit" hidden>Update saved call</button>
+      </div>
     </form>
   </dialog>
 
-  <dialog id="playbook-dialog" aria-labelledby="playbook-title">
+  <dialog id="playbook-dialog" class="compare-dialog" aria-labelledby="playbook-title">
     <div class="dialog-head"><h2 id="playbook-title">Playbook</h2><button type="button" class="button plain" data-close="playbook-dialog" aria-label="Close">✕</button></div>
+    <div class="segmented book-switch" role="group" aria-label="Filter playbook">
+      <button type="button" data-book-kind="all" aria-pressed="true">All</button>
+      <button type="button" data-book-kind="offense" aria-pressed="false">Offense</button>
+      <button type="button" data-book-kind="defense" aria-pressed="false">Defense</button>
+      <button type="button" data-book-kind="matchup" aria-pressed="false">Matchups</button>
+    </div>
+    <div class="practice-picker book-search">
+      <label class="input-label"><span>Find a saved play</span><input id="book-search" type="search" placeholder="Name, scheme or formation" autocomplete="off"></label>
+      <button id="book-save" class="button outline" type="button">Save current</button>
+    </div>
+    <p id="book-status" class="dialog-help" role="status" hidden></p>
     <div id="saved-plays"></div>
+  </dialog>
+
+  <dialog id="book-manage-dialog" aria-labelledby="book-manage-title">
+    <form id="book-manage-form">
+      <div class="dialog-head"><h2 id="book-manage-title">Manage saved play</h2><button id="book-manage-back" type="button" class="button plain" aria-label="Back to playbook">✕</button></div>
+      <label class="input-label"><span>Play name</span><input id="book-manage-name" maxlength="70" required autocomplete="off"></label>
+      <p id="book-manage-detail" class="dialog-help"></p>
+      <div id="book-split" class="dialog-actions book-actions" hidden>
+        <button id="copy-saved-offense" type="button" class="button outline">Save offense copy</button>
+        <button id="copy-saved-defense" type="button" class="button outline">Save defense copy</button>
+      </div>
+      <div class="dialog-actions book-actions">
+        <button type="submit" class="button primary">Save name</button>
+        <button id="book-remove" type="button" class="button plain">Remove</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">

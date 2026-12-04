@@ -4,19 +4,21 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=9";
+} from "./simulation.js?rev=10";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=9";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=9";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=9";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=9";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=9";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=9";
-import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=9";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=9";
-import { runBlockJob } from "./run-action.js?rev=9";
-import { mountPractice } from "./practice-ui.js?rev=9";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=10";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=10";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=10";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=10";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=10";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=10";
+import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=10";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=10";
+import { runBlockJob } from "./run-action.js?rev=10";
+import { mountPractice } from "./practice-ui.js?rev=10";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=10";
+import { mountCallLibrary } from "./call-library-ui.js?rev=10";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -29,7 +31,6 @@ const draftKey = "blitz-board-draft-v1";
 const bookKey = "blitz-board-playbook-v1";
 const driveKey = "blitz-board-drive-v1";
 const practiceKey = "blitz-board-practice-v1";
-let storageAvailable = true;
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const playerOrigin = player => [player.x, player.y];
 const displayPoint = ([x, y]) => [x, clamp(y, view.situation.back, view.situation.front)];
@@ -56,27 +57,18 @@ function writeStorage(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
-    storageAvailable = false;
     return false;
   }
 }
 
-function validPlay(candidate) {
-  return Boolean(candidate && OFFENSIVE_CALLS[candidate.offenseCall] && DEFENSIVE_CALLS[candidate.defenseCall]
-    && Array.isArray(candidate.offense) && candidate.offense.length === 11
-    && Array.isArray(candidate.defense) && candidate.defense.length === 11);
-}
-
 const savedDraft = readStorage(draftKey, null);
-const savedBook = readStorage(bookKey, []);
-let play = validPlay(savedDraft) ? updateSavedDefense(savedDraft) : createPlay("mesh", "quarters");
+let play = validMatchup(savedDraft) ? restoreSavedDefense(savedDraft) : createPlay("mesh", "quarters");
 const updatedRunTemplates = new Set(["stretch", "power", "counter", "wideZoneLeft", "pinPull", "toss", "qbPower"]);
-if (updatedRunTemplates.has(play.offenseCall) && !play.customOffense) {
+if (updatedRunTemplates.has(play.offenseCall) && !play.customOffense && !play.offenseLabel) {
   play.offense = makeOffense(play.offenseCall, play.personnel, play.formation, play.hash, play.hashProfile);
 }
 const savedDrive = readStorage(driveKey, null);
 let drive = savedDrive?.start && Array.isArray(savedDrive.entries) ? savedDrive : null;
-let playbook = Array.isArray(savedBook) ? savedBook.filter(entry => entry.id && typeof entry.name === "string" && validPlay(entry.play)) : [];
 let side = "defense";
 let selected = { offense: "X", defense: "MIKE" };
 let mode = "draw";
@@ -112,6 +104,7 @@ let resultKey = "";
 let reviewedPreview = null;
 let noticeTimer = 0;
 let seriesRun = null;
+let scoutChoices = [];
 
 const activeDrive = () => drive?.status === "active";
 const automaticDrive = () => Boolean(drive?.seed && drive.caller !== "manual");
@@ -123,12 +116,6 @@ function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
 }
 
-function updateSavedDefense(setup) {
-  if (setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
-  const useCurrent = setup.defense.some(player => player.coverageSlot || player.zoneTechnique);
-  return useCurrent ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash, setup.hashProfile) };
-}
-
 function availableConcepts() {
   return librarySide === "defense" ? Object.entries(DEFENSIVE_CALLS) : offensiveConcepts();
 }
@@ -137,15 +124,28 @@ function offensiveConcepts() {
   return Object.entries(OFFENSIVE_CALLS).filter(([id]) => callFitsPersonnel(id, play.personnel));
 }
 
-function fillCallMenu(select, concepts, families, current, edited) {
+function fillCallMenu(select, concepts, families, team) {
+  const current = play[team + "Call"];
+  const edited = team === "offense" ? play.customOffense : play.customDefense;
+  const named = play[team + "Label"];
+  const saved = callBook.entries().filter(entry => entry.kind === team);
   const groups = [];
+  if (saved.length) {
+    const group = document.createElement("optgroup");
+    group.label = "Saved calls";
+    for (const entry of saved) group.append(new Option(entry.name, "book:" + entry.id, false, named?.id === entry.id));
+    groups.push(group);
+  }
+  if (named && !saved.some(entry => entry.id === named.id)) {
+    groups.push(new Option(named.name, "draft", false, true));
+  }
   for (const [id, title] of Object.entries(families)) {
     const entries = concepts.filter(([, call]) => call.group === id);
     if (!entries.length) continue;
     const group = document.createElement("optgroup");
     group.label = title;
     for (const [key, { name }] of entries) {
-      const selected = key === current;
+      const selected = !named && key === current;
       group.append(new Option(name + (selected && edited ? " (edited)" : ""), key, false, selected));
     }
     groups.push(group);
@@ -260,6 +260,7 @@ function loadOffense(call) {
   play.offense = makeOffense(call, play.personnel, play.formation, play.hash, play.hashProfile);
   play.customOffense = false;
   play.qbRead = "auto";
+  delete play.offenseLabel;
   delete play.runTempo;
 }
 
@@ -267,21 +268,42 @@ function loadDefense(call) {
   play.defenseCall = call;
   play.defense = makeDefense(call, play.hash, play.hashProfile);
   play.customDefense = false;
+  delete play.defenseLabel;
 }
 
 function loadBoardSetup(setup) {
   const previousSpot = gameSituation(play);
-  play = updateSavedDefense(copy(setup));
+  play = restoreSavedDefense(copy(setup));
   if (activeDrive()) {
     Object.assign(play, { ballOn: previousSpot.ballOn, down: previousSpot.down, toGo: previousSpot.toGo });
     applyHash(play, previousSpot.hash, previousSpot.hashProfile);
   }
 }
 
+function applyBookEntry(entry) {
+  if (entry.kind === "matchup") loadBoardSetup(entry.play);
+  else {
+    play = bookMatchup(play, entry);
+    side = entry.kind;
+  }
+}
+
+function selectBoardCall(team, value) {
+  if (value === "draft") return;
+  const saved = value.startsWith("book:") && callBook.entries().find(entry => entry.kind === team && entry.id === value.slice(5));
+  if (!saved && !Object.hasOwn(team === "offense" ? OFFENSIVE_CALLS : DEFENSIVE_CALLS, value)) return;
+  changed(() => {
+    side = team;
+    if (saved) applyBookEntry(saved);
+    else if (team === "offense") loadOffense(value);
+    else loadDefense(value);
+  });
+}
+
 function updateMatchup() {
   const personnel = play.personnel || "11";
-  fillCallMenu($("offense-call"), offensiveConcepts(), CONCEPT_GROUPS, play.offenseCall, play.customOffense);
-  fillCallMenu($("defense-call"), Object.entries(DEFENSIVE_CALLS), DEFENSE_FAMILIES, play.defenseCall, play.customDefense);
+  fillCallMenu($("offense-call"), offensiveConcepts(), CONCEPT_GROUPS, "offense");
+  fillCallMenu($("defense-call"), Object.entries(DEFENSIVE_CALLS), DEFENSE_FAMILIES, "defense");
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
   makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), pickFormation(personnel, play.formation));
@@ -303,7 +325,8 @@ function updateMatchup() {
     const count = play.offense.filter(p => p.id !== "QB" && (p.kind === "block" || protectionJob(play, p.id))).length;
     callout.textContent = cover + " · " + count + " in protection" + (front.point ? " · Point " + front.point.label : "");
   }
-  $("saved-count").textContent = playbook.length ? String(playbook.length) : "";
+  const count = callBook.entries().length;
+  $("saved-count").textContent = count ? String(count) : "";
 }
 
 function setDefenseKind(player, kind) {
@@ -632,8 +655,8 @@ function updateTransport() {
   if (historical) {
     const caption = $("film-matchup");
     const matchup = scripted ? "Rep " + (scripted.index + 1) + " of " + scripted.count + " · " + scripted.title
-      : OFFENSIVE_CALLS[historical.offenseCall].name + " vs. " + DEFENSIVE_CALLS[historical.defenseCall].name
-      + (previewLabPlan ? " · " + previewLabPlan : historical.customDefense ? " · edited defense" : "");
+      : matchupName(historical)
+      + (previewLabPlan ? " · " + previewLabPlan : historical.customDefense && !historical.defenseLabel ? " · edited defense" : "");
     if (caption.textContent !== matchup) caption.textContent = matchup;
   }
   $("pitch").dataset.status = status;
@@ -1264,16 +1287,63 @@ function updateSituationControls(caller) {
   $("to-go").value = String(Number(situation.toGo.toFixed(2)));
   $("to-go").max = String(Number(situation.goal.toFixed(2)));
   const selection = $("drive-caller");
-  makeOptions(selection, Object.entries(SERIES_CALLERS), caller || drive?.caller || "manual");
-  const issue = formationIssue(play.offense);
-  $("situation-help").textContent = issue || situationHelp(selection.value);
-  $("situation-help").dataset.issue = String(Boolean(issue));
-  $("start-drive").disabled = activeDrive();
+  renderScoutChoices();
+  makeOptions(selection, Object.entries(SERIES_CALLERS).map(([key, name]) => [key,
+    key === "scout" && !scoutChoices.length ? "Scout drive · save an offense first" : name]), caller || drive?.caller || "manual");
+  const scoutOption = selection.querySelector('option[value="scout"]');
+  scoutOption.disabled = !scoutChoices.length;
+  if (scoutOption.selected && scoutOption.disabled) selection.value = "balanced";
   $("apply-situation").textContent = activeDrive() ? "Apply to drive" : "Apply situation";
   $("view-drive").hidden = !drive;
+  updateScoutChoiceState();
+}
+
+function renderScoutChoices() {
+  const saved = callBook.entries().filter(entry => entry.kind === "offense");
+  const frozen = activeDrive() && drive.caller === "scout" && Array.isArray(drive.scoutCalls) ? drive.scoutCalls : [];
+  scoutChoices = [...new Map([...saved, ...frozen].map(entry => [entry.id, entry])).values()];
+  const checked = new Set((frozen.length ? frozen : saved).map(entry => entry.id));
+  const list = $("scout-choices");
+  list.replaceChildren();
+  for (const entry of scoutChoices) {
+    const label = document.createElement("label");
+    label.className = "scout-option";
+    const tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.value = entry.id;
+    tick.checked = checked.has(entry.id);
+    tick.setAttribute("aria-label", entry.name);
+    const title = document.createElement("span");
+    title.textContent = entry.name;
+    const info = document.createElement("small");
+    info.textContent = describeCall(entry);
+    title.append(info);
+    label.append(tick, title);
+    list.append(label);
+  }
+}
+
+function selectedScoutCalls() {
+  const checked = new Set([...$("scout-choices").querySelectorAll("input:checked")].map(input => input.value));
+  return scoutChoices.filter(entry => checked.has(entry.id));
+}
+
+function updateScoutChoiceState() {
+  const caller = $("drive-caller").value;
+  const scout = caller === "scout";
+  const count = scout ? selectedScoutCalls().length : 0;
+  $("scout-fieldset").hidden = !scout;
+  $("scout-count").textContent = count + " of " + scoutChoices.length + " calls selected";
+  $("scout-toggle").textContent = count === scoutChoices.length ? "Clear all" : "Select all";
+  const issue = caller === "manual" ? formationIssue(play.offense) : "";
+  $("situation-help").textContent = scout && !count ? "Select at least one saved offensive call." : issue || situationHelp(caller);
+  $("situation-help").dataset.issue = String(Boolean(issue) || scout && !count);
+  $("start-drive").disabled = activeDrive() || scout && !count;
+  $("apply-situation").disabled = activeDrive() && scout && !count;
 }
 
 function situationHelp(caller) {
+  if (caller === "scout") return "Each saved call brings its formation, motion and assignments. You control the defense.";
   if (caller !== "manual") {
     return "The offense picks from your current personnel and formation. Call your defense each snap or run the drive against one defense.";
   }
@@ -1298,6 +1368,7 @@ function updateMotionControls() {
 function updateDriveControls(ended) {
   const active = activeDrive();
   const automatic = automaticDrive();
+  const scout = drive?.caller === "scout";
   const next = fieldPosition(situation.ballOn) + " · " + downAndDistance(situation);
   const status = seriesRun ? "Running the series · " + seriesRun.count + " snaps"
     : !drive ? "Randomize the offense or call every play."
@@ -1307,9 +1378,9 @@ function updateDriveControls(ended) {
   const label = $("drive-status");
   $("drive-strip").hidden = Boolean(film() && previewPractice) || !active && !(playing && previewSnap);
   if (label.textContent !== status) label.textContent = status;
-  $("open-series").hidden = !active || automatic;
-  $("open-series").textContent = active ? "Auto offense" : "Start a series";
-  $("open-series").disabled = playing;
+  $("open-series").hidden = !active || automatic && !scout;
+  $("open-series").textContent = scout ? "Scout menu" : active ? "Auto offense" : "Start a series";
+  $("open-series").disabled = playing || Boolean(seriesRun);
   $("review-drive").disabled = Boolean(seriesRun);
   $("open-practice").disabled = Boolean(seriesRun);
   $("count-snap").hidden = !active || automatic;
@@ -1327,7 +1398,7 @@ function showDrive() {
   $("end-drive").hidden = !activeDrive();
   $("drive-new").hidden = activeDrive();
   const entries = drive.entries;
-  const title = drive.status === "active" ? "Drive in progress" : drive.status;
+  const title = drive.status === "active" ? drive.caller === "scout" ? "Scout drive in progress" : "Drive in progress" : drive.status;
   const yards = Math.round(entries.reduce((sum, entry) => sum + (entry.spotY ?? entry.yards ?? 0), 0));
   const firsts = entries.filter(entry => entry.converted).length;
   $("drive-summary").textContent = title + " · " + entries.length + (entries.length === 1 ? " snap" : " snaps")
@@ -1341,19 +1412,20 @@ function showDrive() {
     const spot = row.insertCell();
     spot.textContent = fieldPosition(entry.ballOn) + " · " + down;
     const call = row.insertCell();
-    call.textContent = OFFENSIVE_CALLS[entry.offense]?.name || entry.offense;
+    const offense = callName(entry.setup, "offense") || OFFENSIVE_CALLS[entry.offense]?.name || entry.offense;
+    call.textContent = offense;
     const defenseName = document.createElement("small");
-    defenseName.textContent = DEFENSIVE_CALLS[entry.defense]?.name || entry.defense;
+    defenseName.textContent = callName(entry.setup, "defense") || DEFENSIVE_CALLS[entry.defense]?.name || entry.defense;
     call.append(defenseName);
     const result = row.insertCell();
     result.textContent = entry.result;
-    if (validPlay(entry.setup)) {
+    if (validMatchup(entry.setup)) {
       const watch = makeButton("Watch", "button plain watch-snap", () => {
         $("drive-dialog").close();
         startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed, legacyCoverage: !entry.coverageRules,
           legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules }));
       });
-      watch.setAttribute("aria-label", "Watch " + (OFFENSIVE_CALLS[entry.offense]?.name || "the snap") + " · " + down);
+      watch.setAttribute("aria-label", "Watch " + (offense || "the snap") + " · " + down);
       result.append(watch);
     }
     rows.append(row);
@@ -1382,6 +1454,10 @@ function countSnap() {
 function runNextSnap() {
   if (!activeDrive() || !automaticDrive() || seriesRun || playing || gesture) return;
   const next = nextSeriesSnap(play, drive, { recordFrames: true });
+  if (!next) {
+    notify("Choose at least one offensive call in the scout menu.");
+    return;
+  }
   changed(() => {
     play = next.editor;
     drive = next.drive;
@@ -1407,6 +1483,12 @@ async function runWholeDrive() {
     await new Promise(resolve => setTimeout(resolve, 0));
     if (seriesRun !== job) return;
     const next = nextSeriesSnap(board, staged);
+    if (!next) {
+      seriesRun = null;
+      updateTransport();
+      notify("Choose at least one offensive call in the scout menu.");
+      return;
+    }
     board = next.editor;
     staged = next.drive;
     job.count++;
@@ -1518,7 +1600,7 @@ function showCoverage() {
   const motion = atEdit ? motionPreview : recorded?.motion;
   const planned = motion ? { ...setup, offense: motion.offense, defense: motion.defense } : setup;
   const { read, jobs } = coveragePlan(planned);
-  $("coverage-name").textContent = call.name + (setup.customDefense ? " · edited" : "");
+  $("coverage-name").textContent = callName(setup, "defense") + (setup.customDefense && !setup.defenseLabel ? " · edited" : "");
   $("coverage-note").textContent = call.note;
   const check = recorded?.coverage?.check || read.text;
   $("coverage-check").hidden = !check;
@@ -1671,7 +1753,7 @@ function clearRunLab() {
 function showRunLab() {
   stopPlayback();
   updateTransport();
-  const setup = previewLabPlan && film() ? labSetup : previewPractice && film() ? film() : play;
+  const setup = previewLabPlan && film() ? labSetup : film() || play;
   if (completedLabKey === JSON.stringify(setup)) {
     openDialog("run-lab-dialog");
     return;
@@ -1680,9 +1762,9 @@ function showRunLab() {
   const settings = runFitSettings(setup);
   const spot = gameSituation(setup);
   $("lab-current").textContent = "My plan · " + RUN_FRONTS[settings.front].name + " · " + RUN_EDGES[settings.edge].name;
-  $("lab-situation").textContent = fieldPosition(spot.ballOn) + " · " + downAndDistance(spot) + " · " + DEFENSIVE_CALLS[setup.defenseCall].name;
+  $("lab-situation").textContent = fieldPosition(spot.ballOn) + " · " + downAndDistance(spot) + " · " + callName(setup, "defense");
   const current = isRunPlay(setup);
-  makeOptions($("lab-scope"), current ? [["current", OFFENSIVE_CALLS[setup.offenseCall].name], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
+  makeOptions($("lab-scope"), current ? [["current", callName(setup, "offense")], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
   const packages = optionPairs(RUN_PACKAGES).filter(([key]) => {
     const variant = RUN_PACKAGES[key];
     return settings.front !== variant.front || settings.edge !== variant.edge || setup.defense.some(p => p.runRole);
@@ -1758,81 +1840,6 @@ async function runLab() {
   completedLabKey = setupKey;
 }
 
-function openSave() {
-  const title = OFFENSIVE_CALLS[play.offenseCall].name + " vs. " + DEFENSIVE_CALLS[play.defenseCall].name;
-  $("play-name").value = title;
-  openDialog("save-dialog");
-  $("play-name").focus();
-  $("play-name").select();
-}
-
-function saveNamedPlay(event) {
-  event.preventDefault();
-  const name = $("play-name").value.trim();
-  if (!name) {
-    $("play-name").focus();
-    return;
-  }
-  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, play: copy(play) };
-  const next = [entry, ...playbook];
-  if (!writeStorage(bookKey, next)) {
-    $("save-dialog").close();
-    notify("This browser blocked saving. The play is still open.");
-    return;
-  }
-  playbook = next;
-  $("save-dialog").close();
-  updateMatchup();
-  notify("Play saved.");
-}
-
-function showPlaybook() {
-  const list = $("saved-plays");
-  list.replaceChildren();
-  if (!playbook.length) {
-    const empty = document.createElement("p");
-    empty.className = "dialog-help";
-    empty.textContent = storageAvailable ? "Saved matchups will appear here." : "This browser is blocking local storage.";
-    list.append(empty);
-  }
-  for (const entry of playbook) {
-    const row = document.createElement("div");
-    row.className = "saved-play";
-    const name = document.createElement("div");
-    const title = document.createElement("p");
-    title.className = "saved-title";
-    title.textContent = entry.name;
-    const description = document.createElement("p");
-    description.className = "saved-description";
-    description.textContent = OFFENSIVE_CALLS[entry.play.offenseCall].name + " vs. " + DEFENSIVE_CALLS[entry.play.defenseCall].name;
-    name.append(title, description);
-    const actions = document.createElement("div");
-    actions.className = "saved-actions";
-    actions.append(makeButton("Load", "button outline", () => {
-      $("playbook-dialog").close();
-      changed(() => loadBoardSetup(entry.play));
-      notify("Loaded " + entry.name + ".");
-    }));
-    const remove = makeButton("✕", "button plain", () => {
-      if (!window.confirm("Delete “" + entry.name + "” from this browser’s playbook?")) return;
-      const next = playbook.filter(saved => saved.id !== entry.id);
-      if (!writeStorage(bookKey, next)) {
-        $("playbook-dialog").close();
-        notify("This browser blocked the change.");
-        return;
-      }
-      playbook = next;
-      showPlaybook();
-      updateMatchup();
-    });
-    remove.setAttribute("aria-label", "Delete " + entry.name);
-    actions.append(remove);
-    row.append(name, actions);
-    list.append(row);
-  }
-  openDialog("playbook-dialog");
-}
-
 async function matchedReps(trial, analysis, onProgress) {
   const results = [];
   for (let i = 0; i < repSeeds.length; i++) {
@@ -1858,7 +1865,7 @@ async function compareScenarios(title, column, description, scenarios, compariso
   $("comparison-pressure").textContent = comparison === "protections" ? "Pressure rate" : comparison === "defenses" ? "Success allowed" : "Pressure";
   const seed = comparison !== "plays" || play.repMode !== "repeatable" ? repSeeds[0] : 0;
   openDialog("compare-dialog");
-  for (const [index, { name, trial, select }] of scenarios.entries()) {
+  for (const [index, { name, trial }] of scenarios.entries()) {
     const row = document.createElement("tr");
     let values;
     if (comparison === "plays") {
@@ -1886,9 +1893,8 @@ async function compareScenarios(title, column, description, scenarios, compariso
     const action = document.createElement("td");
     const replay = makeButton("Replay", "button outline", () => {
       $("compare-dialog").close();
-      changed(select);
-      preview = simulate(play, { seed });
-      replayRep();
+      changed(() => { play = copy(trial); });
+      startFilm(trial, simulate(trial, { seed }));
     });
     replay.setAttribute("aria-label", "Replay " + name);
     action.append(replay);
@@ -1898,31 +1904,38 @@ async function compareScenarios(title, column, description, scenarios, compariso
   $("compare-description").textContent = description;
 }
 
+function savedComparisons(team) {
+  return callBook.entries().filter(entry => entry.kind === team).map(entry => ({
+    name: entry.name, trial: bookMatchup(play, entry)
+  }));
+}
+
 function compareOffenses() {
   const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => ({
     name,
-    trial: { ...play, offenseCall: id, offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile), qbRead: "auto" },
-    select: () => loadOffense(id)
+    trial: { ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, qbRead: "auto", motion: null, runTempo: undefined,
+      offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile) }
   }));
-  const defense = DEFENSIVE_CALLS[play.defenseCall].name + (play.customDefense ? " (edited)" : "");
-  return compareScenarios("Offense comparison", "Offense", defense + " against " + scenarios.length + " built-in plays.", scenarios);
+  scenarios.unshift(...savedComparisons("offense"));
+  return compareScenarios("Offense comparison", "Offense", callName(play, "defense") + " against " + scenarios.length + " offensive plays.", scenarios);
 }
 
 function compareProtections() {
   const scenarios = Object.entries(PROTECTIONS).filter(([id]) => canUseProtection(play, id)).map(([id, { name }]) => {
     const trial = { ...play, protection: id };
     if (trial.qbRead !== "auto" && !canTarget(trial.qbRead, trial)) trial.qbRead = "auto";
-    return { name, trial, select: () => { play.protection = id; } };
+    return { name, trial };
   });
   return compareScenarios("Pass protection comparison", "Protection", "32 matched reps per protection with the same play, defense and QB response. Replay opens the first rep.", scenarios, "protections");
 }
 
 function compareDefenses() {
   const scenarios = Object.entries(DEFENSIVE_CALLS).map(([id, { name }]) => ({
-    name, trial: { ...play, defenseCall: id, defense: makeDefense(id, play.hash, play.hashProfile) }, select: () => loadDefense(id)
+    name, trial: { ...play, defenseCall: id, defenseLabel: undefined, customDefense: false, defense: makeDefense(id, play.hash, play.hashProfile) }
   }));
-  if (play.customDefense) scenarios.unshift({ name: "Current edited call", trial: copy(play), select: () => {} });
-  const note = "32 matched reps per defense against " + OFFENSIVE_CALLS[play.offenseCall].name + " at "
+  scenarios.unshift(...savedComparisons("defense"));
+  if (play.customDefense) scenarios.unshift({ name: callName(play, "defense") + " · on board", trial: copy(play) });
+  const note = "32 matched reps per defense against " + callName(play, "offense") + " at "
     + fieldPosition(situation.ballOn) + ", " + downAndDistance(situation) + ". Replay opens the first rep.";
   return compareScenarios("Defensive call comparison", "Defense", note, scenarios, "defenses");
 }
@@ -1955,7 +1968,7 @@ function runMetrics(stats) {
 }
 
 async function runStats() {
-  const snapshot = copy(previewPractice && film() || play);
+  const snapshot = copy(film() || play);
   const analysis = ++analysisId;
   stopPlayback();
   updateTransport();
@@ -1975,7 +1988,7 @@ async function runStats() {
     && (rep.result.score === "touchdown" || (rep.result.spotY ?? rep.result.yards) >= at.toGo - .005)).length;
   const touchdowns = reps.filter(rep => rep.result.score === "touchdown").length;
   const terminated = reps.filter(rep => nextDown(snapshot, rep.result).status === "Turnover on downs" || rep.result.code === "interception").length;
-  description.textContent = OFFENSIVE_CALLS[snapshot.offenseCall].name + " vs. " + DEFENSIVE_CALLS[snapshot.defenseCall].name
+  description.textContent = matchupName(snapshot)
     + " · " + fieldPosition(at.ballOn) + " · " + downAndDistance(at) + " · " + stats.reps + " varied reps.";
   const metrics = reps[0].isRun ? runMetrics(stats) : passMetrics(stats);
   if (reps[0].isRun) {
@@ -1995,14 +2008,8 @@ async function runStats() {
   }
 }
 
-$("offense-call").addEventListener("change", event => changed(() => {
-  side = "offense";
-  loadOffense(event.target.value);
-}));
-$("defense-call").addEventListener("change", event => changed(() => {
-  side = "defense";
-  loadDefense(event.target.value);
-}));
+$("offense-call").addEventListener("change", event => selectBoardCall("offense", event.target.value));
+$("defense-call").addEventListener("change", event => selectBoardCall("defense", event.target.value));
 $("personnel").addEventListener("change", event => {
   const personnel = event.target.value;
   changed(() => {
@@ -2020,10 +2027,13 @@ $("ball-on").addEventListener("change", event => {
   if (Number(yardToGo.value) > goal) yardToGo.value = String(goal);
 });
 $("open-situation").addEventListener("click", () => startSituation(activeDrive() ? drive.caller || "manual" : "manual"));
-$("open-series").addEventListener("click", () => startSituation("balanced"));
-$("drive-caller").addEventListener("change", event => {
-  const issue = formationIssue(play.offense);
-  $("situation-help").textContent = issue || situationHelp(event.target.value);
+$("open-series").addEventListener("click", () => startSituation(drive?.caller === "scout" ? "scout" : "balanced"));
+$("drive-caller").addEventListener("change", updateScoutChoiceState);
+$("scout-choices").addEventListener("change", updateScoutChoiceState);
+$("scout-toggle").addEventListener("click", () => {
+  const check = selectedScoutCalls().length !== scoutChoices.length;
+  for (const input of $("scout-choices").querySelectorAll("input")) input.checked = check;
+  updateScoutChoiceState();
 });
 $("open-motion").addEventListener("click", () => {
   stopPlayback();
@@ -2054,15 +2064,21 @@ $("situation-form").addEventListener("submit", event => {
   const down = Number($("down").value);
   const toGo = Number($("to-go").value);
   const caller = $("drive-caller").value;
+  const scoutCalls = caller === "scout" ? selectedScoutCalls() : [];
   if (!Number.isFinite(spot) || !Number.isFinite(toGo) || toGo <= 0) return;
+  if (caller === "scout" && !scoutCalls.length && (start || activeDrive())) return;
   $("situation-dialog").close();
   changed(() => {
     applyHash(play, hash, profile);
     Object.assign(play, { ballOn: spot, down, toGo: Math.min(100 - spot, toGo) });
-    if (start) drive = newDrive(play, { caller, seed: caller === "manual" ? 0 : newSeed() });
+    if (start) drive = newDrive(play, { caller, seed: caller === "manual" ? 0 : newSeed(), scoutCalls });
     else if (activeDrive()) {
       const seed = caller === "manual" ? 0 : drive.seed || newSeed();
-      drive = drive.entries.length ? { ...drive, caller, seed } : newDrive(play, { caller, seed });
+      if (drive.entries.length) {
+        drive = { ...drive, caller, seed };
+        if (caller === "scout") drive.scoutCalls = structuredClone(scoutCalls);
+        else delete drive.scoutCalls;
+      } else drive = newDrive(play, { caller, seed, scoutCalls });
     }
   });
   if (start) notify(caller === "manual" ? "Drive started. Run a play, then count the snap." : "Series ready. Choose Next snap or Run drive.");
@@ -2162,8 +2178,6 @@ $("seek-read").addEventListener("click", () => {
   seek(preview.reads.time);
   $("pitch").scrollIntoView({ block: "nearest" });
 });
-$("open-playbook").addEventListener("click", showPlaybook);
-$("open-save").addEventListener("click", openSave);
 $("compare").addEventListener("click", compareOffenses);
 $("compare-protections").addEventListener("click", compareProtections);
 $("compare-defenses").addEventListener("click", compareDefenses);
@@ -2175,13 +2189,48 @@ $("replay-rep").addEventListener("click", () => {
 for (const id of ["stats-dialog", "compare-dialog", "run-lab-dialog"]) {
   $(id).addEventListener("close", () => { if (!$(id).open) analysisId++; });
 }
-$("save-form").addEventListener("submit", saveNamedPlay);
+
+const callBook = mountCallLibrary({
+  read: () => readStorage(bookKey, []),
+  persist: entries => writeStorage(bookKey, entries),
+  subject: () => film() || play,
+  show: openDialog,
+  load(entry) {
+    changed(() => applyBookEntry(entry));
+    notify("Loaded " + entry.name + ".");
+  },
+  onChange(renamed) {
+    if (renamed && renamed.kind !== "matchup") {
+      const label = play[renamed.kind + "Label"];
+      if (label?.id === renamed.id) {
+        play[renamed.kind + "Label"] = { ...label, name: renamed.name };
+        saveDraft();
+      }
+    }
+    updateMatchup();
+  },
+  notify,
+  makeButton
+});
+
+$("open-playbook").addEventListener("click", () => {
+  stopPlayback();
+  updateTransport();
+  callBook.open("all", true);
+});
+$("open-save").addEventListener("click", () => {
+  stopPlayback();
+  updateTransport();
+  const current = film() || play;
+  const named = current[side + "Label"];
+  callBook.save(current, named && callBook.entries().some(entry => entry.kind === side && entry.id === named.id) ? side : "matchup");
+});
 
 const practice = mountPractice({
   read: () => readStorage(practiceKey, {}),
   save: library => writeStorage(practiceKey, library),
   board: () => play,
-  book: () => playbook,
+  book: () => callBook.entries(),
   show: openDialog,
   watch(setup, context) {
     $("practice-dialog").close();

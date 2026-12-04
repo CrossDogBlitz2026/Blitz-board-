@@ -1,10 +1,11 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=9";
-import { FORMATIONS } from "./simulation.js?rev=9";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=10";
+import { FORMATIONS } from "./simulation.js?rev=10";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, exampleScript, importPractice, makePracticeRep, makeScript,
   matchupName, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=9";
-import { drawScoutCard } from "./scout-card.js?rev=9";
+} from "./practice.js?rev=10";
+import { drawScoutCard } from "./scout-card.js?rev=10";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=10";
 
 const $ = id => document.getElementById(id);
 
@@ -83,7 +84,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
     const savedPlay = $("practice-saved-play");
     const entries = book();
-    options(savedPlay, entries.length ? entries.map(entry => [entry.id, entry.name]) : [["", "No saved plays yet"]], savedPlay.value);
+    options(savedPlay, entries.length ? entries.map(entry => [entry.id, entry.name + " · " + CALL_KINDS[entry.kind]]) : [["", "No saved plays yet"]], savedPlay.value);
     savedPlay.disabled = !entries.length || full;
     $("practice-add-saved").disabled = savedPlay.disabled;
 
@@ -335,7 +336,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   $("practice-add").addEventListener("click", () => add(board()));
   $("practice-add-saved").addEventListener("click", () => {
     const savedPlay = book().find(entry => entry.id === $("practice-saved-play").value);
-    if (savedPlay) add(savedPlay.play, savedPlay.name);
+    if (savedPlay) add(bookMatchup(board(), savedPlay), savedPlay.name);
   });
   $("practice-run").addEventListener("click", () => watchRep(current(), 0));
   $("practice-rep-back").addEventListener("click", () => open());

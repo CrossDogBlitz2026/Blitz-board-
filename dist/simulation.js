@@ -1,14 +1,14 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=9";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=9";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=9";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=9";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=9";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=9";
+import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=10";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=10";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=10";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=10";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=10";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=10";
 import { alignRunFront, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=9";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=9";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=10";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=10";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -224,6 +224,7 @@ export function changePersonnel(play, personnel, shape) {
     play.offenseCall = "spacing";
     play.customOffense = false;
     play.qbRead = "auto";
+    delete play.offenseLabel;
   }
   const rebuilt = makeOffense(play.offenseCall, personnel, shape, play.hash, play.hashProfile);
   if (play.customOffense) {
