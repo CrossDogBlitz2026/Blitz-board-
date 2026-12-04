@@ -4,6 +4,15 @@ export const HASHES = {
   middle: { name: "Middle", x: 0 },
   right: { name: "Right hash", x: 3.0833 }
 };
+export const HASH_PROFILES = {
+  hs: { name: "High school", offset: 80 / 9 },
+  nfl: { name: "NFL", offset: 3.0833 }
+};
+
+export function hashOffset(hash, profile) {
+  const offset = HASH_PROFILES[profile]?.offset ?? HASH_PROFILES.nfl.offset;
+  return hash === "left" ? -offset : hash === "right" ? offset : 0;
+}
 
 const bound = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -15,6 +24,7 @@ export function gameSituation(play) {
     ballOn, goal, ownGoal, down: bound(Number(play.down) || 1, 1, 4),
     toGo: bound(Number(play.toGo) || 10, .05, goal),
     hash: HASHES[play.hash] ? play.hash : "middle",
+    hashProfile: play.hashProfile === "hs" ? "hs" : "nfl",
     front: Math.min(FIELD.front, goal + 9.9),
     back: Math.max(FIELD.back, ownGoal - 9.9)
   };
@@ -29,6 +39,12 @@ export function fieldPosition(ballOn) {
   if (ballOn >= 99.951) return "Opp goal line";
   if (Math.abs(ballOn - 50) < .049) return "50";
   return (ballOn < 50 ? "Own " : "Opp ") + yardText(ballOn < 50 ? ballOn : 100 - ballOn);
+}
+
+export function fieldSpotChoices(current) {
+  const spots = Array.from({ length: 99 }, (_, index) => index + 1);
+  if (!spots.includes(current)) spots.push(current);
+  return spots.sort((a, b) => a - b).map(spot => [spot, fieldPosition(spot)]);
 }
 
 export function downAndDistance(situation) {
@@ -47,12 +63,38 @@ export function shiftedPlayer(player, shift) {
   };
 }
 
-export function applyHash(play, hash) {
-  const before = gameSituation(play).hash;
-  const shift = HASHES[hash].x - HASHES[before].x;
-  play.hash = hash;
-  play.offense = play.offense.map(player => shiftedPlayer(player, shift));
-  play.defense = play.defense.map(player => shiftedPlayer(player, shift));
+function remapPlayer(player, from, to) {
+  if (from === to) return player;
+  const map = x => {
+    const offset = x - from;
+    const direction = Math.sign(offset);
+    const sideline = FIELD.right - .45;
+    const boxEdge = 9;
+    if (Math.abs(offset) <= boxEdge) return to + offset;
+    const before = sideline - from * direction - boxEdge;
+    const after = sideline - to * direction - boxEdge;
+    return bound(to + direction * (boxEdge + (Math.abs(offset) - boxEdge) * (after / before)), -sideline, sideline);
+  };
+  const path = points => points.map(([x, y]) => [map(x), y]);
+  return { ...player, x: map(player.x), path: path(player.path), ...(player.blockPath ? { blockPath: path(player.blockPath) } : {}) };
+}
+
+export function putPlayerOnHash(player, hash, profile) {
+  const offset = hashOffset(hash, profile);
+  return profile === "hs" ? remapPlayer(player, 0, offset) : shiftedPlayer(player, offset);
+}
+
+export function applyHash(play, hash, profile = play.hashProfile) {
+  const before = gameSituation(play);
+  const from = hashOffset(before.hash, before.hashProfile);
+  const to = hashOffset(hash, profile);
+  const move = player => profile === "hs" || before.hashProfile === "hs"
+    ? remapPlayer(player, from, to) : shiftedPlayer(player, to - from);
+  play.hash = Object.hasOwn(HASHES, hash) ? hash : "middle";
+  if (profile === "hs") play.hashProfile = "hs";
+  else delete play.hashProfile;
+  play.offense = play.offense.map(move);
+  play.defense = play.defense.map(move);
 }
 
 export function spotResult(result, relativeY, situation, canScore = true) {
@@ -67,8 +109,8 @@ export function spotResult(result, relativeY, situation, canScore = true) {
 }
 
 export function newDrive(play, { caller = "manual", seed = 0 } = {}) {
-  const { ballOn, down, toGo, hash } = gameSituation(play);
-  return { start: { ballOn, down, toGo, hash }, status: "active", caller, seed, entries: [] };
+  const { ballOn, down, toGo, hash, hashProfile } = gameSituation(play);
+  return { start: { ballOn, down, toGo, hash, hashProfile }, status: "active", caller, seed, entries: [] };
 }
 
 export function nextDown(play, result) {

@@ -4,18 +4,19 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=8";
+} from "./simulation.js?rev=9";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
-import { HASHES, gameSituation, fieldPosition, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=8";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=8";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=8";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=8";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=8";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=8";
-import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=8";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=8";
-import { runBlockJob } from "./run-action.js?rev=8";
+import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=9";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=9";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=9";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=9";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=9";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=9";
+import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=9";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=9";
+import { runBlockJob } from "./run-action.js?rev=9";
+import { mountPractice } from "./practice-ui.js?rev=9";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -27,6 +28,7 @@ const colors = {
 const draftKey = "blitz-board-draft-v1";
 const bookKey = "blitz-board-playbook-v1";
 const driveKey = "blitz-board-drive-v1";
+const practiceKey = "blitz-board-practice-v1";
 let storageAvailable = true;
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const playerOrigin = player => [player.x, player.y];
@@ -70,7 +72,7 @@ const savedBook = readStorage(bookKey, []);
 let play = validPlay(savedDraft) ? updateSavedDefense(savedDraft) : createPlay("mesh", "quarters");
 const updatedRunTemplates = new Set(["stretch", "power", "counter", "wideZoneLeft", "pinPull", "toss", "qbPower"]);
 if (updatedRunTemplates.has(play.offenseCall) && !play.customOffense) {
-  play.offense = makeOffense(play.offenseCall, play.personnel, play.formation, play.hash);
+  play.offense = makeOffense(play.offenseCall, play.personnel, play.formation, play.hash, play.hashProfile);
 }
 const savedDrive = readStorage(driveKey, null);
 let drive = savedDrive?.start && Array.isArray(savedDrive.entries) ? savedDrive : null;
@@ -85,6 +87,8 @@ let previewSetup = null;
 let previewSituation = null;
 let previewSnap = 0;
 let previewLabPlan = "";
+let previewPractice = null;
+let practiceDrawing = null;
 let motionPreview = null;
 let coveragePreview = null;
 let coverageFocus = [];
@@ -99,6 +103,7 @@ let time = 0;
 let atEdit = true;
 let analysisId = 0;
 let completedLabKey = "";
+let labSetup = play;
 let playing = false;
 let frameHandle = 0;
 let lastFrame = null;
@@ -121,7 +126,7 @@ function makeOptions(select, pairs, value) {
 function updateSavedDefense(setup) {
   if (setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
   const useCurrent = setup.defense.some(player => player.coverageSlot || player.zoneTechnique);
-  return useCurrent ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash) };
+  return useCurrent ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash, setup.hashProfile) };
 }
 
 function availableConcepts() {
@@ -207,6 +212,7 @@ function invalidatePlayback() {
   previewSituation = null;
   previewSnap = 0;
   previewLabPlan = "";
+  previewPractice = null;
   coverageFocus = [];
   fitFocus = null;
   seriesRun = null;
@@ -251,7 +257,7 @@ function undo() {
 
 function loadOffense(call) {
   play.offenseCall = call;
-  play.offense = makeOffense(call, play.personnel, play.formation, play.hash);
+  play.offense = makeOffense(call, play.personnel, play.formation, play.hash, play.hashProfile);
   play.customOffense = false;
   play.qbRead = "auto";
   delete play.runTempo;
@@ -259,8 +265,17 @@ function loadOffense(call) {
 
 function loadDefense(call) {
   play.defenseCall = call;
-  play.defense = makeDefense(call, play.hash);
+  play.defense = makeDefense(call, play.hash, play.hashProfile);
   play.customDefense = false;
+}
+
+function loadBoardSetup(setup) {
+  const previousSpot = gameSituation(play);
+  play = updateSavedDefense(copy(setup));
+  if (activeDrive()) {
+    Object.assign(play, { ballOn: previousSpot.ballOn, down: previousSpot.down, toGo: previousSpot.toGo });
+    applyHash(play, previousSpot.hash, previousSpot.hashProfile);
+  }
 }
 
 function updateMatchup() {
@@ -597,16 +612,27 @@ function updateTransport() {
   const ended = preview && time >= preview.duration - .0001;
   const status = playing ? "running" : ended ? "final" : atEdit ? "pre-snap" : "paused";
   const historical = film();
+  const scripted = historical && previewPractice;
   const shown = historical ? previewSituation : situation;
-  const spot = fieldPosition(shown.ballOn) + " · " + downAndDistance(shown);
+  const spot = (shown.hashProfile === "hs" ? "HS · " : "") + fieldPosition(shown.ballOn) + " · " + downAndDistance(shown);
   if ($("field-situation").textContent !== spot) $("field-situation").textContent = spot;
   const defenseTool = isRunPlay(historical || play) ? "Run fits" : "Coverage";
   if ($("open-coverage").textContent !== defenseTool) $("open-coverage").textContent = defenseTool;
   $("film-caption").hidden = !historical;
   $("return-run-lab").hidden = !historical || !previewLabPlan;
+  $("practice-film-controls").hidden = !scripted;
+  $("practice-film-cue").hidden = !scripted?.cue;
+  $("practice-drawing").hidden = !practiceDrawing || Boolean(historical);
+  if (scripted) {
+    const cue = $("practice-film-cue");
+    if (cue.textContent !== scripted.cue) cue.textContent = scripted.cue;
+    $("practice-prev").disabled = scripted.index === 0;
+    $("practice-next").disabled = scripted.index + 1 >= scripted.count;
+  }
   if (historical) {
     const caption = $("film-matchup");
-    const matchup = OFFENSIVE_CALLS[historical.offenseCall].name + " vs. " + DEFENSIVE_CALLS[historical.defenseCall].name
+    const matchup = scripted ? "Rep " + (scripted.index + 1) + " of " + scripted.count + " · " + scripted.title
+      : OFFENSIVE_CALLS[historical.offenseCall].name + " vs. " + DEFENSIVE_CALLS[historical.defenseCall].name
       + (previewLabPlan ? " · " + previewLabPlan : historical.customDefense ? " · edited defense" : "");
     if (caption.textContent !== matchup) caption.textContent = matchup;
   }
@@ -706,12 +732,13 @@ function resetToEdit() {
   drawField();
 }
 
-function startFilm(setup, rep, snapNumber = 0, labPlan = "") {
+function startFilm(setup, rep, snapNumber = 0, labPlan = "", practiceRep = null) {
   invalidatePlayback();
   previewSetup = setup;
   previewSituation = gameSituation(setup);
   previewSnap = snapNumber;
   previewLabPlan = labPlan;
+  previewPractice = practiceRep;
   preview = rep;
   replayRep();
   if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "nearest" });
@@ -773,8 +800,8 @@ function background(situation) {
   const start = Math.max(0, Math.ceil(situation.ballOn + view.back));
   const end = Math.min(100, Math.floor(situation.ballOn + view.front));
   const monoSize = view.width < 500 ? 11 : 14;
-  const hashLeft = pointOnScreen([HASHES.left.x, 0])[0];
-  const hashRight = pointOnScreen([HASHES.right.x, 0])[0];
+  const hashLeft = pointOnScreen([hashOffset("left", situation.hashProfile), 0])[0];
+  const hashRight = pointOnScreen([hashOffset("right", situation.hashProfile), 0])[0];
   ctx.font = "700 " + monoSize + "px ui-monospace, monospace";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#d7ead597";
@@ -1230,11 +1257,9 @@ function startSituation(caller) {
 }
 
 function updateSituationControls(caller) {
-  const spots = Array.from({ length: 99 }, (_, index) => index + 1);
-  if (!spots.includes(situation.ballOn)) spots.push(situation.ballOn);
-  spots.sort((a, b) => a - b);
-  makeOptions($("ball-on"), spots.map(spot => [spot, fieldPosition(spot)]), situation.ballOn);
+  makeOptions($("ball-on"), fieldSpotChoices(situation.ballOn), situation.ballOn);
   makeOptions($("hash-mark"), optionPairs(HASHES), situation.hash);
+  makeOptions($("hash-profile"), optionPairs(HASH_PROFILES), situation.hashProfile);
   $("down").value = String(situation.down);
   $("to-go").value = String(Number(situation.toGo.toFixed(2)));
   $("to-go").max = String(Number(situation.goal.toFixed(2)));
@@ -1280,12 +1305,13 @@ function updateDriveControls(ended) {
         : active ? (automatic ? "Next · " : "") + next
           : drive.status + " · " + drive.entries.length + (drive.entries.length === 1 ? " snap" : " snaps");
   const label = $("drive-status");
-  $("drive-strip").hidden = !active && !(playing && previewSnap);
+  $("drive-strip").hidden = Boolean(film() && previewPractice) || !active && !(playing && previewSnap);
   if (label.textContent !== status) label.textContent = status;
   $("open-series").hidden = !active || automatic;
   $("open-series").textContent = active ? "Auto offense" : "Start a series";
   $("open-series").disabled = playing;
   $("review-drive").disabled = Boolean(seriesRun);
+  $("open-practice").disabled = Boolean(seriesRun);
   $("count-snap").hidden = !active || automatic;
   $("count-snap").disabled = !ended || !active || Boolean(film());
   $("series-snap").hidden = $("series-run").hidden = !active || !automatic;
@@ -1645,18 +1671,21 @@ function clearRunLab() {
 function showRunLab() {
   stopPlayback();
   updateTransport();
-  if (completedLabKey === JSON.stringify(play)) {
+  const setup = previewLabPlan && film() ? labSetup : previewPractice && film() ? film() : play;
+  if (completedLabKey === JSON.stringify(setup)) {
     openDialog("run-lab-dialog");
     return;
   }
-  const settings = runFitSettings(play);
+  labSetup = setup;
+  const settings = runFitSettings(setup);
+  const spot = gameSituation(setup);
   $("lab-current").textContent = "My plan · " + RUN_FRONTS[settings.front].name + " · " + RUN_EDGES[settings.edge].name;
-  $("lab-situation").textContent = fieldPosition(situation.ballOn) + " · " + downAndDistance(situation) + " · " + DEFENSIVE_CALLS[play.defenseCall].name;
-  const current = isRunPlay();
-  makeOptions($("lab-scope"), current ? [["current", OFFENSIVE_CALLS[play.offenseCall].name], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
+  $("lab-situation").textContent = fieldPosition(spot.ballOn) + " · " + downAndDistance(spot) + " · " + DEFENSIVE_CALLS[setup.defenseCall].name;
+  const current = isRunPlay(setup);
+  makeOptions($("lab-scope"), current ? [["current", OFFENSIVE_CALLS[setup.offenseCall].name], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
   const packages = optionPairs(RUN_PACKAGES).filter(([key]) => {
     const variant = RUN_PACKAGES[key];
-    return settings.front !== variant.front || settings.edge !== variant.edge || play.defense.some(p => p.runRole);
+    return settings.front !== variant.front || settings.edge !== variant.edge || setup.defense.some(p => p.runRole);
   });
   makeOptions($("lab-package"), packages, packages.some(([key]) => key === "titeBox") ? "titeBox" : packages[0][0]);
   clearRunLab();
@@ -1668,8 +1697,8 @@ async function runLab() {
   clearRunLab();
   const current = $("lab-scope").value;
   const alternate = $("lab-package").value;
-  const setupKey = JSON.stringify(play);
-  const calls = runLabCases(copy(play), current, alternate);
+  const setupKey = JSON.stringify(labSetup);
+  const calls = runLabCases(copy(labSetup), current, alternate);
   const status = $("lab-status");
   const button = $("lab-run");
   button.disabled = true;
@@ -1781,14 +1810,7 @@ function showPlaybook() {
     actions.className = "saved-actions";
     actions.append(makeButton("Load", "button outline", () => {
       $("playbook-dialog").close();
-      changed(() => {
-        const previousSpot = gameSituation(play);
-        play = updateSavedDefense(copy(entry.play));
-        if (drive?.status === "active") {
-          Object.assign(play, { ballOn: previousSpot.ballOn, down: previousSpot.down, toGo: previousSpot.toGo });
-          applyHash(play, previousSpot.hash);
-        }
-      });
+      changed(() => loadBoardSetup(entry.play));
       notify("Loaded " + entry.name + ".");
     }));
     const remove = makeButton("✕", "button plain", () => {
@@ -1879,7 +1901,7 @@ async function compareScenarios(title, column, description, scenarios, compariso
 function compareOffenses() {
   const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => ({
     name,
-    trial: { ...play, offenseCall: id, offense: makeOffense(id, play.personnel, play.formation, play.hash), qbRead: "auto" },
+    trial: { ...play, offenseCall: id, offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile), qbRead: "auto" },
     select: () => loadOffense(id)
   }));
   const defense = DEFENSIVE_CALLS[play.defenseCall].name + (play.customDefense ? " (edited)" : "");
@@ -1897,7 +1919,7 @@ function compareProtections() {
 
 function compareDefenses() {
   const scenarios = Object.entries(DEFENSIVE_CALLS).map(([id, { name }]) => ({
-    name, trial: { ...play, defenseCall: id, defense: makeDefense(id, play.hash) }, select: () => loadDefense(id)
+    name, trial: { ...play, defenseCall: id, defense: makeDefense(id, play.hash, play.hashProfile) }, select: () => loadDefense(id)
   }));
   if (play.customDefense) scenarios.unshift({ name: "Current edited call", trial: copy(play), select: () => {} });
   const note = "32 matched reps per defense against " + OFFENSIVE_CALLS[play.offenseCall].name + " at "
@@ -1933,7 +1955,7 @@ function runMetrics(stats) {
 }
 
 async function runStats() {
-  const snapshot = copy(play);
+  const snapshot = copy(previewPractice && film() || play);
   const analysis = ++analysisId;
   stopPlayback();
   updateTransport();
@@ -2016,7 +2038,7 @@ for (const [id, prop] of [["motion-player", "player"], ["motion-spot", "spot"], 
       play.motion = { player: "", spot: "rightSlot", style: "jet", response: "adjust", ...play.motion, [prop]: value };
       if (prop === "player" && value) {
         const mover = play.offense.find(p => p.id === value);
-        if (Math.abs(mover.x - MOTION_SPOTS[play.motion.spot].x) < .75) play.motion.spot = mover.x < 0 ? "rightSlot" : "leftSlot";
+        if (Math.abs(mover.x - motionLandmark(play.motion.spot, play).x) < .75) play.motion.spot = mover.x < 0 ? "rightSlot" : "leftSlot";
         side = "offense";
         selected.offense = value;
       }
@@ -2028,13 +2050,14 @@ $("situation-form").addEventListener("submit", event => {
   const start = event.submitter?.id === "start-drive";
   const spot = Number($("ball-on").value);
   const hash = $("hash-mark").value;
+  const profile = $("hash-profile").value;
   const down = Number($("down").value);
   const toGo = Number($("to-go").value);
   const caller = $("drive-caller").value;
   if (!Number.isFinite(spot) || !Number.isFinite(toGo) || toGo <= 0) return;
   $("situation-dialog").close();
   changed(() => {
-    applyHash(play, hash);
+    applyHash(play, hash, profile);
     Object.assign(play, { ballOn: spot, down, toGo: Math.min(100 - spot, toGo) });
     if (start) drive = newDrive(play, { caller, seed: caller === "manual" ? 0 : newSeed() });
     else if (activeDrive()) {
@@ -2153,6 +2176,49 @@ for (const id of ["stats-dialog", "compare-dialog", "run-lab-dialog"]) {
   $(id).addEventListener("close", () => { if (!$(id).open) analysisId++; });
 }
 $("save-form").addEventListener("submit", saveNamedPlay);
+
+const practice = mountPractice({
+  read: () => readStorage(practiceKey, {}),
+  save: library => writeStorage(practiceKey, library),
+  board: () => play,
+  book: () => playbook,
+  show: openDialog,
+  watch(setup, context) {
+    $("practice-dialog").close();
+    startFilm(setup, simulate(setup, { seed: 0 }), 0, "", context);
+  },
+  loadDrawing(setup, context) {
+    practiceDrawing = context;
+    $("practice-drawing-title").textContent = "Editing " + context.title;
+    changed(() => loadBoardSetup(setup));
+  }
+});
+function openPractice() {
+  if (seriesRun || gesture) return;
+  stopPlayback();
+  updateTransport();
+  practice.open(previewPractice?.scriptID);
+}
+$("open-practice").addEventListener("click", openPractice);
+$("return-practice").addEventListener("click", openPractice);
+$("practice-prev").addEventListener("click", () => practice.step(previewPractice, -1));
+$("practice-next").addEventListener("click", () => practice.step(previewPractice, 1));
+$("practice-drawing-back").addEventListener("click", () => {
+  const context = practiceDrawing;
+  if (!context) return;
+  practiceDrawing = null;
+  updateTransport();
+  practice.open(context.scriptID);
+});
+$("practice-drawing-save").addEventListener("click", () => {
+  const context = practiceDrawing;
+  if (!context) return;
+  stopPlayback();
+  practiceDrawing = null;
+  updateTransport();
+  if (!practice.replaceDrawing(context, play)) notify("This rep is missing from the practice script.");
+});
+
 for (const closer of document.querySelectorAll("[data-close]")) {
   closer.addEventListener("click", () => $(closer.dataset.close).close());
 }

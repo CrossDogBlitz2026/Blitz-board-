@@ -1,0 +1,121 @@
+import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=9";
+import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=9";
+import { MOTION_SPOTS } from "./motion.js?rev=9";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=9";
+
+export const PRACTICE_LIMIT = 64;
+export const PRACTICE_FILE_LIMIT = 6_000_000;
+const PACK_FORMAT = "blitz-board-practice";
+const ATTACK = ["X", "H", "LT", "LG", "C", "RG", "RT", "Y", "Z", "QB", "RB"];
+const DEFEND = ["LE", "NT", "DT", "RE", "WILL", "MIKE", "NCB", "LCB", "RCB", "FS", "SS"];
+
+const newID = () => crypto.randomUUID();
+
+function text(value, limit) {
+  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+}
+
+export function makeScript(name) {
+  return { id: newID(), name: text(name, 70) || "New practice script", hashProfile: "hs", reps: [] };
+}
+
+export function matchupName(play) {
+  return OFFENSIVE_CALLS[play.offenseCall].name + " vs. " + DEFENSIVE_CALLS[play.defenseCall].name;
+}
+
+export function makePracticeRep(play, name = OFFENSIVE_CALLS[play.offenseCall].name, cue = "") {
+  const { ballOn, down, toGo, hash } = gameSituation(play);
+  return { id: newID(), title: text(name, 70) || OFFENSIVE_CALLS[play.offenseCall].name,
+    cue: text(cue, 240), ballOn, down, toGo, hash, play: structuredClone(play) };
+}
+
+export function setupPracticeRep(script, rep) {
+  const play = structuredClone(rep.play);
+  applyHash(play, rep.hash, script.hashProfile);
+  Object.assign(play, { ballOn: rep.ballOn, down: rep.down, toGo: rep.toGo });
+  return play;
+}
+
+export function exampleScript() {
+  const script = makeScript("Situational team period");
+  const examples = [
+    ["inside", "quarters", "doubles", 30, 1, 10, "left", "Press the frontside A gap. Bend back if the linebacker overflows."],
+    ["counter", "cover3", "tight", 48, 2, 5, "right", "Guard kicks out. Tackle wraps. The back stays behind both pullers."],
+    ["stick", "cover2", "tripsRight", 83, 3, 4, "right", "QB keys the flat defender. Stick runner settles at the sticks."],
+    ["flood", "ripLiz", "tripsLeft", 11, 3, 8, "left", "Defensive backs pass off the routes. Keep leverage at the first-down line."],
+    ["power", "overload", "tight", 97, 4, 2, "middle", "Set the edge, then fit inside the force. The back presses the gap behind the guard."]
+  ];
+  for (const [offense, defense, formation, ballOn, down, toGo, hash, cue] of examples) {
+    const play = createPlay(offense, defense);
+    changePersonnel(play, "11", formation);
+    Object.assign(play, { ballOn, down, toGo });
+    applyHash(play, hash, "hs");
+    script.reps.push(makePracticeRep(play, undefined, cue));
+  }
+  return script;
+}
+
+const validNumber = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
+const known = (choices, value) => typeof value === "string" && Object.hasOwn(choices, value);
+const optional = (choices, value) => value == null || known(choices, value);
+
+function validPath(path) {
+  return Array.isArray(path) && path.length <= 512 && path.every(point => Array.isArray(point) && point.length === 2
+    && validNumber(point[0], -35, 35) && validNumber(point[1], -25, 45));
+}
+
+function validSide(roster, ids, defense) {
+  if (!Array.isArray(roster) || roster.length !== ids.length || new Set(roster.map(player => player?.id)).size !== ids.length) return false;
+  return roster.every(player => {
+    if (!player || !ids.includes(player.id) || !validNumber(player.x, -27, 27) || !validNumber(player.y, -17, 33)
+        || !validNumber(player.speed, 1, 15) || !text(player.name, 90) || !text(player.label, 14)
+        || !validPath(player.path) || player.blockPath != null && !validPath(player.blockPath)) return false;
+    if (!defense) return ["receiver", "line", "qb", "back"].includes(player.role) && ["route", "block"].includes(player.kind);
+    if (!["front", "linebacker", "corner", "safety"].includes(player.role) || !["zone", "man", "blitz", "spy"].includes(player.kind)) return false;
+    if (player.kind === "man" && !ATTACK.includes(player.target)) return false;
+    return optional(GAPS, player.gap) && optional(ZONES, player.zone);
+  });
+}
+
+function validPlay(play) {
+  const motion = play?.motion;
+  return Boolean(play && known(OFFENSIVE_CALLS, play.offenseCall) && known(DEFENSIVE_CALLS, play.defenseCall)
+    && optional(HASHES, play.hash) && optional(HASH_PROFILES, play.hashProfile)
+    && optional(PROTECTIONS, play.protection) && optional(PERSONNEL, play.personnel) && optional(FORMATIONS, play.formation)
+    && optional(QB_RESPONSES, play.qbResponse) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
+    && (!motion || typeof motion === "object" && (!motion.player || ATTACK.includes(motion.player)) && optional(MOTION_SPOTS, motion.spot))
+    && validSide(play.offense, ATTACK, false) && validSide(play.defense, DEFEND, true));
+}
+
+function cleanScript(raw, file) {
+  if (!raw || !text(raw.name, 70) || !known(HASH_PROFILES, raw.hashProfile)
+      || !Array.isArray(raw.reps) || raw.reps.length > PRACTICE_LIMIT) return null;
+  const reps = [];
+  const ids = new Set();
+  for (const rep of raw.reps) {
+    if (!rep || !validNumber(rep.ballOn, .05, 99.95) || !Number.isInteger(rep.down) || rep.down < 1 || rep.down > 4
+        || !validNumber(rep.toGo, .05, 100 - rep.ballOn + .001) || !known(HASHES, rep.hash)
+        || !text(rep.title, 70) || !validPlay(rep.play)) return null;
+    const id = file ? newID() : text(rep.id, 72);
+    if (!id || ids.has(id)) return null;
+    ids.add(id);
+    reps.push({ id, title: text(rep.title, 70), cue: text(rep.cue, 240), ballOn: rep.ballOn,
+      down: rep.down, toGo: rep.toGo, hash: rep.hash, play: rep.play });
+  }
+  const id = file ? newID() : text(raw.id, 72);
+  return id ? { id, name: text(raw.name, 70), hashProfile: raw.hashProfile, reps } : null;
+}
+
+export function readPracticeLibrary(raw) {
+  return Array.isArray(raw) ? raw.map(item => cleanScript(item, false)).filter(Boolean) : [];
+}
+
+export function serializePractice(script) {
+  return JSON.stringify({ format: PACK_FORMAT, version: 1, script });
+}
+
+export function importPractice(raw) {
+  if (raw?.format !== PACK_FORMAT || raw.version !== 1) return null;
+  return cleanScript(raw.script, true);
+}

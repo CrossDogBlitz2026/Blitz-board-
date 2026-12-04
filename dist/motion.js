@@ -1,4 +1,4 @@
-import { FIELD, shiftedPlayer } from "./situation.js?rev=8";
+import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=9";
 
 export const MOTION_SPOTS = {
   leftNumbers: { name: "Left numbers", x: -18.5 },
@@ -21,6 +21,12 @@ export const MATCH_KEYS = {
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const point = player => [player.x, player.y];
+
+export function motionLandmark(spot, play) {
+  const mark = MOTION_SPOTS[spot];
+  if (!mark || (spot !== "leftHash" && spot !== "rightHash")) return mark;
+  return { ...mark, x: hashOffset(spot === "leftHash" ? "left" : "right", play.hashProfile) };
+}
 
 export function motionPlayers(play) {
   return play.offense.filter(player => (player.role === "receiver" || player.role === "back")
@@ -49,7 +55,7 @@ export function buildMotion(play) {
   const call = play.motion;
   if (!call?.player) return null;
   const player = motionPlayers(play).find(player => player.id === call.player);
-  const landmark = MOTION_SPOTS[call.spot];
+  const landmark = motionLandmark(call.spot, play);
   if (!player || !landmark) return null;
 
   const offset = landmark.x - player.x;

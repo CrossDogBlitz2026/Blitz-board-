@@ -1,14 +1,14 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, HASHES, gameSituation, shiftedPlayer, spotResult } from "./situation.js?rev=8";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=8";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=8";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=8";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=8";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=8";
+import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=9";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=9";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=9";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=9";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=9";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=9";
 import { alignRunFront, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=8";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=8";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=9";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=9";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -189,7 +189,7 @@ export function callFitsPersonnel(call, personnel = "11") {
   return personnel !== "00" || !preset.needsBack && (preset.type === "pass" || preset.run.carrier === "QB");
 }
 
-export function makeOffense(call, personnel = "11", shape, hash = "middle") {
+export function makeOffense(call, personnel = "11", shape, hash = "middle", hashProfile) {
   const preset = OFFENSIVE_CALLS[call];
   const formation = FORMATIONS[pickFormation(personnel, shape)];
   return offenseLineup.map(([id, label, name, role, x, y, speed]) => {
@@ -214,7 +214,7 @@ export function makeOffense(call, personnel = "11", shape, hash = "middle") {
       const route = preset.group === "shot" ? "streak" : preset.group === "quick" ? "flat" : preset.type === "run" ? "curl" : "out";
       player.path = routeTemplate(player, route);
     }
-    return shiftedPlayer(player, (HASHES[hash] || HASHES.middle).x);
+    return putPlayerOnHash(player, hash, hashProfile);
   });
 }
 
@@ -225,7 +225,7 @@ export function changePersonnel(play, personnel, shape) {
     play.customOffense = false;
     play.qbRead = "auto";
   }
-  const rebuilt = makeOffense(play.offenseCall, personnel, shape, play.hash);
+  const rebuilt = makeOffense(play.offenseCall, personnel, shape, play.hash, play.hashProfile);
   if (play.customOffense) {
     for (const player of rebuilt) {
       const old = play.offense.find(existing => existing.id === player.id);
@@ -244,13 +244,13 @@ export function changePersonnel(play, personnel, shape) {
   if (!canUseProtection(play, play.protection)) play.protection = "five";
 }
 
-export function makeDefense(call, hash = "middle") {
+export function makeDefense(call, hash = "middle", hashProfile) {
   const preset = DEFENSIVE_CALLS[call];
   return defenseLineup.map(([id, label, name, role, x, y, speed]) => {
     const position = preset.align?.[id] || [x, y];
     const job = preset.jobs[id];
     const player = { id, label, name, role, x: position[0], y: position[1], speed, ...job, path: (job.path || []).map(point => [...point]) };
-    return shiftedPlayer(player, (HASHES[hash] || HASHES.middle).x);
+    return putPlayerOnHash(player, hash, hashProfile);
   });
 }
 

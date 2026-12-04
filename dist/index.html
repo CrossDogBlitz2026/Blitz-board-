@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f1f4ef">
-  <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
+  <meta name="description" content="Draw and simulate football plays, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=8">
-  <script type="module" src="./board.js?rev=8"></script>
+  <link rel="stylesheet" href="./styles.css?rev=9">
+  <script type="module" src="./board.js?rev=9"></script>
 </head>
 <body>
   <header class="app-header">
@@ -52,6 +52,19 @@
         <div id="film-caption" class="film-caption" hidden>
           <span id="film-matchup"></span>
           <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
+          <p id="practice-film-cue" class="practice-film-cue" hidden></p>
+          <div id="practice-film-controls" class="practice-film-controls" hidden>
+            <button id="return-practice" class="button plain" type="button">Script</button>
+            <button id="practice-prev" class="button outline" type="button">Previous</button>
+            <button id="practice-next" class="button primary" type="button">Next rep</button>
+          </div>
+        </div>
+        <div id="practice-drawing" class="film-caption practice-drawing" hidden>
+          <span id="practice-drawing-title"></span>
+          <div class="practice-film-controls">
+            <button id="practice-drawing-back" type="button" class="button plain">Back to script</button>
+            <button id="practice-drawing-save" type="button" class="button primary">Save drawing</button>
+          </div>
         </div>
         <div id="pitch" class="pitch">
           <canvas id="field" tabindex="0" aria-label="Football field. Drag a player to draw or move. Tap a player to open their assignment."></canvas>
@@ -82,6 +95,7 @@
           <button id="open-coverage" type="button" class="button plain">Coverage</button>
           <button id="review-drive" type="button" class="button plain">Drive</button>
           <button id="open-film" type="button" class="button plain">Film</button>
+          <button id="open-practice" type="button" class="button plain">Practice</button>
         </nav>
         <div class="drive-strip" id="drive-strip" hidden>
           <div>
@@ -282,6 +296,7 @@
       <div class="situation-controls">
         <label class="input-label"><span>Ball position</span><select id="ball-on"></select></label>
         <label class="input-label"><span>Hash mark</span><select id="hash-mark"></select></label>
+        <label class="input-label"><span>Hash spacing</span><select id="hash-profile"></select></label>
         <label class="input-label"><span>Down</span><select id="down">
           <option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option>
         </select></label>
@@ -295,6 +310,87 @@
         <button id="view-drive" type="button" class="button outline" hidden>Drive log</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="practice-dialog" class="practice-dialog" aria-labelledby="practice-title">
+    <div class="dialog-head"><h2 id="practice-title">Practice</h2><button type="button" class="button plain" data-close="practice-dialog" aria-label="Close">✕</button></div>
+    <div class="practice-picker">
+      <label class="input-label"><span>Practice script</span><select id="practice-scripts"></select></label>
+      <button id="practice-new" type="button" class="button outline">New script</button>
+    </div>
+    <p id="practice-summary" class="dialog-help"></p>
+    <div class="practice-actions">
+      <button id="practice-run" type="button" class="button primary">Run script</button>
+      <button id="practice-add" type="button" class="button outline">Add board play</button>
+      <button id="practice-print-open" type="button" class="button outline">Scout cards</button>
+    </div>
+    <details id="practice-saved" class="practice-fold">
+      <summary>Add from playbook</summary>
+      <div class="practice-picker">
+        <label class="input-label"><span>Saved play</span><select id="practice-saved-play"></select></label>
+        <button id="practice-add-saved" class="button outline" type="button">Add play</button>
+      </div>
+    </details>
+    <div id="practice-empty" class="practice-empty" hidden>
+      <p>Start with a board play, a saved play, or a sample team period.</p>
+      <button id="practice-sample" type="button" class="button outline">Load sample script</button>
+    </div>
+    <ol id="practice-reps" class="practice-reps" aria-label="Scripted reps"></ol>
+    <details id="practice-settings" class="practice-fold">
+      <summary>Script settings and sharing</summary>
+      <div class="practice-settings-grid">
+        <label class="input-label"><span>Script name</span><input id="practice-name" maxlength="70" autocomplete="off"></label>
+        <label class="input-label"><span>Hash spacing</span><select id="practice-profile"></select></label>
+      </div>
+      <div class="practice-actions">
+        <button id="practice-download" type="button" class="button outline">Download script</button>
+        <button id="practice-import" type="button" class="button outline">Import script</button>
+        <button id="practice-remove-script" type="button" class="button plain">Remove script</button>
+        <input id="practice-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="dialog-help">Scripts are saved in this browser. Download a copy for another coach or to move it to another device.</p>
+    </details>
+    <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
+  </dialog>
+
+  <dialog id="practice-rep-dialog" class="practice-dialog" aria-labelledby="practice-rep-title">
+    <div class="dialog-head"><h2 id="practice-rep-title">Edit practice rep</h2><button id="practice-rep-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
+    <form id="practice-rep-form">
+      <div class="practice-editor">
+        <label class="input-label"><span>Call name</span><input id="practice-rep-name" maxlength="70" required autocomplete="off"></label>
+        <div class="practice-settings-grid">
+          <label class="input-label"><span>Ball position</span><select id="practice-rep-spot"></select></label>
+          <label class="input-label"><span>Hash mark</span><select id="practice-rep-hash"></select></label>
+          <label class="input-label"><span>Down</span><select id="practice-rep-down"><option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option></select></label>
+          <label class="input-label"><span>Yards to go</span><input id="practice-rep-yards" type="number" min="0.05" step="any" inputmode="decimal" required></label>
+        </div>
+        <label class="input-label"><span>Coaching cue</span><textarea id="practice-rep-cue" maxlength="240" rows="2"></textarea></label>
+        <p id="practice-rep-matchup" class="dialog-help"></p>
+      </div>
+      <div class="practice-actions">
+        <button id="practice-rep-save" type="submit" class="button primary">Save rep</button>
+        <button id="practice-rep-load" type="button" class="button outline">Edit drawing on board</button>
+      </div>
+      <details id="practice-rep-more" class="practice-fold">
+        <summary>Manage this rep</summary>
+        <div class="practice-actions">
+          <button id="practice-rep-earlier" type="button" class="button outline">Move earlier</button>
+          <button id="practice-rep-later" type="button" class="button outline">Move later</button>
+          <button id="practice-rep-copy" type="button" class="button outline">Duplicate rep</button>
+          <button id="practice-rep-replace" type="button" class="button outline">Use current board drawing</button>
+          <button id="practice-rep-remove" type="button" class="button plain">Remove rep</button>
+        </div>
+      </details>
+    </form>
+  </dialog>
+
+  <dialog id="practice-print-dialog" class="practice-dialog" aria-labelledby="practice-print-title">
+    <div class="dialog-head practice-screen-only"><h2 id="practice-print-title">Scout cards</h2><button id="practice-print-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
+    <div class="practice-picker practice-screen-only">
+      <label class="input-label"><span>Print format</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense paths</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option></select></label>
+      <button id="practice-print" type="button" class="button primary">Print or save PDF</button>
+    </div>
+    <section id="practice-paper" aria-label="Print preview"></section>
   </dialog>
 
   <dialog id="motion-dialog" aria-labelledby="motion-title">
