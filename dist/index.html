@@ -84,14 +84,18 @@
         </div>
         <label class="input-label protection">
           <span id="protection-label">Pass protection</span>
-          <select id="protection">
-            <option value="five">5-man protection</option>
-            <option value="back">Keep RB in (6-man)</option>
-            <option value="left">Slide left (5-man)</option>
-            <option value="right">Slide right (5-man)</option>
-          </select>
+          <select id="protection"></select>
         </label>
         <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
+        <details class="advanced-matchup">
+          <summary>Advanced matchup</summary>
+          <div class="advanced-controls">
+            <label class="input-label"><span>QB response</span><select id="qb-response"></select></label>
+            <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
+            <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
+            <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
+          </div>
+        </details>
       </section>
 
       <section id="assignment-panel" class="panel sidebar-panel assignment" aria-labelledby="assignment-title">
@@ -120,9 +124,13 @@
           <div><dt>Pressure</dt><dd id="pressure-stat">—</dd></div>
           <div><dt>QB release</dt><dd id="release-stat">—</dd></div>
         </dl>
+        <details id="play-breakdown" class="play-breakdown" hidden>
+          <summary>Play breakdown</summary>
+          <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
+        </details>
         <details class="model-note">
           <summary>About the simulation</summary>
-          <p>The model uses simplified blocking, pursuit, and coverage rules. The same setup produces the same result, so you can change one assignment and compare.</p>
+          <p>The model uses simplified blocking, pursuit, and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the quarterback. Identical setups produce identical results.</p>
         </details>
       </section>
     </div>
@@ -147,7 +155,7 @@
     <div class="dialog-head"><h2 id="compare-title">Offense comparison</h2><button type="button" class="button plain" data-close="compare-dialog" aria-label="Close">✕</button></div>
     <p class="dialog-help" id="compare-description"></p>
     <div class="table-wrap">
-      <table><thead><tr><th scope="col">Offense</th><th scope="col">Result</th><th scope="col">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
+      <table><thead><tr><th id="comparison-label" scope="col">Offense</th><th scope="col">Result</th><th scope="col">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
     </div>
   </dialog>
 </body>

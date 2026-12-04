@@ -314,3 +314,37 @@ td:last-child { text-align: right; }
   #clock { font-size: .76rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.advanced-matchup { padding-top: 7px; border-top: 1px solid var(--border); }
+.advanced-matchup summary, .play-breakdown summary { color: #d5e5e2; font-size: .89rem; font-weight: 650; }
+.advanced-controls { display: grid; gap: 9px; margin-top: 9px; }
+.advanced-controls .assignment-help { margin-top: -3px; }
+.assignment-types button { min-width: 0; padding-inline: 7px; }
+.play-breakdown { padding-top: 2px; }
+.play-events {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  padding: 0;
+  margin: 7px 0 0;
+  max-height: 232px;
+  overflow: auto;
+}
+.play-events .button {
+  justify-content: start;
+  min-height: 34px;
+  padding: 5px 6px;
+  width: 100%;
+  text-align: left;
+  font-weight: 520;
+}
+.event-time {
+  flex: 0 0 5.65ch;
+  color: var(--mint);
+  font: .8rem ui-monospace, "SF Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .advanced-matchup { grid-column: 1 / -1; }
+  .advanced-controls select { min-height: 44px; font-size: 1rem; }
+}
