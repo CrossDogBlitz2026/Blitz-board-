@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101519">
   <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=3">
-  <script type="module" src="./board.js?rev=3"></script>
+  <link rel="stylesheet" href="./styles.css?rev=4">
+  <script type="module" src="./board.js?rev=4"></script>
 </head>
 <body>
   <header class="app-header">
@@ -48,12 +48,12 @@
         <div id="pitch" class="pitch">
           <canvas id="field" tabindex="0" aria-label="Football field. Drag from a player in Draw mode to set their path, or select Move to adjust their starting position. Use the player control to edit without dragging."></canvas>
           <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
-          <span class="field-direction" aria-hidden="true">↑ UPFIELD</span>
+          <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
         </div>
 
         <div class="transport">
           <button id="run-play" type="button" class="button primary"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Run play</span></button>
-          <button id="rewind" type="button" class="button plain" aria-label="Reset to the snap" disabled>Reset</button>
+          <button id="rewind" type="button" class="button plain" aria-label="Reset to the starting formation" disabled>Reset</button>
           <div class="timeline">
             <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Replay timeline">
             <output id="clock" for="time-slider">0.00 s</output>
@@ -92,19 +92,15 @@
         </label>
         <p class="protection-callout" id="protection-callout"></p>
         <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
+        <div class="matchup-tools">
+          <button id="open-situation" type="button" class="button outline">Situation</button>
+          <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
+        </div>
         <details class="advanced-matchup">
           <summary>Advanced matchup</summary>
           <div class="advanced-controls">
             <label class="input-label"><span>QB response</span><select id="qb-response"></select></label>
             <label class="input-label"><span>Protection point (Mike ID)</span><select id="protection-point"></select></label>
-            <div class="situation-controls">
-              <label class="input-label"><span>Down</span><select id="down">
-                <option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option>
-              </select></label>
-              <label class="input-label"><span>Yards to go</span><select id="to-go">
-                <option value="1">1 yard</option><option value="2">2 yards</option><option value="3">3 yards</option><option value="5">5 yards</option><option value="7">7 yards</option><option value="10">10 yards</option><option value="15">15 yards</option><option value="20">20 yards</option>
-              </select></label>
-            </div>
             <label class="input-label"><span>Rep mode</span><select id="rep-mode">
               <option value="varied">Varied reps</option>
               <option value="repeatable">Repeatable rep</option>
@@ -112,6 +108,7 @@
             <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
             <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
             <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
+            <button id="compare-defenses" type="button" class="button outline full">Compare defensive calls</button>
           </div>
         </details>
       </section>
@@ -146,6 +143,10 @@
           <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
           <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
         </div>
+        <div id="drive-strip" class="drive-strip" hidden>
+          <div><p id="drive-status"></p><button id="review-drive" type="button" class="button plain">Drive log</button></div>
+          <button id="count-snap" type="button" class="button primary full" disabled>Count this snap</button>
+        </div>
         <details id="play-breakdown" class="play-breakdown" hidden>
           <summary>Play breakdown</summary>
           <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
@@ -158,6 +159,45 @@
     </div>
     <p id="notification" class="notification" role="status" hidden></p>
   </main>
+
+  <dialog id="situation-dialog" aria-labelledby="situation-title">
+    <div class="dialog-head"><h2 id="situation-title">Game situation</h2><button type="button" class="button plain" data-close="situation-dialog" aria-label="Close">✕</button></div>
+    <form id="situation-form">
+      <div class="situation-controls">
+        <label class="input-label"><span>Ball position</span><select id="ball-on"></select></label>
+        <label class="input-label"><span>Hash mark</span><select id="hash-mark"></select></label>
+        <label class="input-label"><span>Down</span><select id="down">
+          <option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option>
+        </select></label>
+        <label class="input-label"><span>Yards to go</span><input id="to-go" type="number" min="0.05" max="99" step="any" inputmode="decimal"></label>
+      </div>
+      <p class="dialog-help" id="situation-help"></p>
+      <div class="dialog-actions">
+        <button id="apply-situation" type="submit" class="button outline">Apply situation</button>
+        <button id="start-drive" type="submit" class="button primary">Start drive here</button>
+        <button id="view-drive" type="button" class="button outline" hidden>Drive log</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="motion-dialog" aria-labelledby="motion-title">
+    <div class="dialog-head"><h2 id="motion-title">Pre-snap motion</h2><button type="button" class="button plain" data-close="motion-dialog" aria-label="Close">✕</button></div>
+    <div class="motion-controls">
+      <label class="input-label"><span>Player in motion</span><select id="motion-player"></select></label>
+      <label class="input-label"><span>Motion destination</span><select id="motion-spot"></select></label>
+      <label class="input-label"><span>Snap timing</span><select id="motion-style"><option value="jet">Snap on the move</option><option value="set">Set for one second</option></select></label>
+      <label class="input-label"><span>Defensive response</span><select id="motion-response"><option value="adjust">Travel in man or bump in zone</option><option value="hold">Hold the pre-snap look</option></select></label>
+    </div>
+    <p id="motion-help" class="dialog-help"></p>
+    <div class="dialog-actions"><button type="button" class="button primary" data-close="motion-dialog">Back to field</button></div>
+  </dialog>
+
+  <dialog id="drive-dialog" class="compare-dialog" aria-labelledby="drive-title">
+    <div class="dialog-head"><h2 id="drive-title">Drive log</h2><button type="button" class="button plain" data-close="drive-dialog" aria-label="Close">✕</button></div>
+    <p id="drive-summary" class="dialog-help"></p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Situation</th><th scope="col">Play</th><th scope="col">Result</th></tr></thead><tbody id="drive-rows"></tbody></table></div>
+    <div class="dialog-actions"><button id="end-drive" type="button" class="button outline">End this drive</button></div>
+  </dialog>
 
   <dialog id="save-dialog" aria-labelledby="save-title">
     <form id="save-form">
