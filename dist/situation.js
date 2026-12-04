@@ -99,7 +99,7 @@ export function applyDriveSnap(drive, play, result, seed) {
     ballOn: state.ballOn, down: state.down, toGo: state.toGo,
     offense: play.offenseCall, defense: play.defenseCall, result: result.title, yards: result.yards,
     spotY: result.spotY ?? result.yards, end: next.ballOn, converted: next.status === "active" && next.down === 1,
-    ...(Number.isInteger(seed) ? { setup: structuredClone(play), seed, coverageRules: true } : {})
+    ...(Number.isInteger(seed) ? { setup: structuredClone(play), seed, coverageRules: true, runFitRules: true } : {})
   };
   return {
     drive: { ...drive, status: next.status, entries: [...drive.entries, entry], end: next.ballOn },

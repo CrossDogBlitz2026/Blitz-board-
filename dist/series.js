@@ -1,6 +1,6 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=6";
+import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=7";
 import { repRoll } from "./rep-stats.js";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=6";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=7";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",

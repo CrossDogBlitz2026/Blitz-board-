@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f1f4ef">
   <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=6">
-  <script type="module" src="./board.js?rev=6"></script>
+  <link rel="stylesheet" href="./styles.css?rev=7">
+  <script type="module" src="./board.js?rev=7"></script>
 </head>
 <body>
   <header class="app-header">
@@ -49,7 +49,10 @@
           </div>
         </div>
 
-        <p id="film-caption" class="film-caption" hidden></p>
+        <div id="film-caption" class="film-caption" hidden>
+          <span id="film-matchup"></span>
+          <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
+        </div>
         <div id="pitch" class="pitch">
           <canvas id="field" tabindex="0" aria-label="Football field. Drag a player to draw or move. Tap a player to open their assignment."></canvas>
           <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
@@ -188,7 +191,10 @@
     <div class="dialog-head"><h2 id="coverage-title">Coverage</h2><button type="button" class="button plain" data-close="coverage-dialog" aria-label="Close">✕</button></div>
     <div class="coverage-intro">
       <div><p id="coverage-name"></p><p class="dialog-help" id="coverage-note"></p></div>
-      <button id="browse-defenses" type="button" class="button outline">Browse defenses</button>
+      <div class="review-tools">
+        <button id="coverage-run-fits" type="button" class="button outline">Run fits</button>
+        <button id="browse-defenses" type="button" class="button outline">Browse defenses</button>
+      </div>
     </div>
     <p id="coverage-check" class="coverage-check" hidden></p>
     <p id="coverage-keys" class="dialog-help"></p>
@@ -207,6 +213,59 @@
       <summary>Coverage notes and sources</summary>
       <p>The board uses one set of coaching rules per call. Teams vary in how they handle releases, landmarks, and formation checks.</p>
       <p><a href="https://blogs.usafootball.com/blog/5054/how-nfl-teams-are-using-the-scissors-concept" target="_blank" rel="noopener">USA Football on Quarters</a> · <a href="https://bleacherreport.com/articles/2486941-nfl-101-introducing-trap-coverage" target="_blank" rel="noopener">Matt Bowen on trap coverage</a> · <a href="https://www.matchquarters.com/p/three-coverages-to-carry-this-fall" target="_blank" rel="noopener">MatchQuarters on Poach</a></p>
+    </details>
+  </dialog>
+
+  <dialog id="run-fits-dialog" class="compare-dialog" aria-labelledby="run-fits-title">
+    <div class="dialog-head"><h2 id="run-fits-title">Run fits</h2><button type="button" class="button plain" data-close="run-fits-dialog" aria-label="Close">✕</button></div>
+    <div class="lineup-settings fit-controls">
+      <label class="input-label"><span>Defensive front</span><select id="run-front"></select></label>
+      <label class="input-label"><span>Edge rule</span><select id="run-edge"></select></label>
+    </div>
+    <p id="fit-note" class="dialog-help"></p>
+    <div id="fit-map" class="fit-map" aria-label="Run gaps and their primary defenders"></div>
+    <div class="review-tools fit-actions">
+      <button id="compare-run-plans" type="button" class="button primary">Compare plans</button>
+      <button id="fit-overlay" type="button" class="button outline">Show fits on field</button>
+      <button id="fit-coverage" type="button" class="button plain">Coverage</button>
+    </div>
+    <div class="segmented coverage-switch" role="group" aria-label="Run fit review">
+      <button id="fit-jobs" type="button" aria-pressed="true">Assignments</button>
+      <button id="fit-film" type="button" aria-pressed="false">Film events</button>
+    </div>
+    <div id="fit-job-view" class="table-wrap">
+      <table class="coverage-table"><thead><tr><th scope="col">Defender</th><th scope="col">Run fit</th></tr></thead><tbody id="fit-job-rows"></tbody></table>
+    </div>
+    <div id="fit-film-view" hidden>
+      <p id="fit-contact" class="dialog-help"></p>
+      <ol id="fit-events" class="play-events" aria-label="Run fit film events"></ol>
+    </div>
+    <details class="model-note coverage-reference">
+      <summary>Front and coaching notes</summary>
+      <p id="fit-front-note"></p>
+      <p>A gaps sit between the center and guards. B gaps sit between the guards and tackles. Attaching a tight end creates a D gap outside him and leaves the C gap between him and the tackle.</p>
+      <p><a href="https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense" target="_blank" rel="noopener">USA Football on force and cutback</a> · <a href="https://blogs.usafootball.com/blog/6144/how-st-john-bosco-s-spread-option-offense-helped-josh-rosen-show-his-stuff-in-high-school" target="_blank" rel="noopener">USA Football on scrape exchange</a></p>
+    </details>
+  </dialog>
+
+  <dialog id="run-lab-dialog" class="compare-dialog" aria-labelledby="run-lab-title">
+    <div class="dialog-head"><h2 id="run-lab-title">Run defense comparison</h2><button type="button" class="button plain" data-close="run-lab-dialog" aria-label="Close">✕</button></div>
+    <p id="lab-current" class="dialog-help"></p>
+    <p id="lab-situation" class="dialog-help"></p>
+    <div class="lineup-settings fit-controls">
+      <label class="input-label"><span>Test against</span><select id="lab-scope"></select></label>
+      <label class="input-label"><span>Alternate plan</span><select id="lab-package"></select></label>
+    </div>
+    <p class="dialog-help" id="lab-status" aria-live="polite"></p>
+    <button id="lab-run" type="button" class="button primary">Run comparison</button>
+    <div class="table-wrap" id="lab-summary" hidden>
+      <table class="lab-summary"><thead><tr><th scope="col">Metric</th><th scope="col">My plan</th><th scope="col">Alternate</th></tr></thead><tbody id="lab-totals"></tbody></table>
+    </div>
+    <div id="lab-results" class="lab-results"></div>
+    <details class="model-note coverage-reference">
+      <summary>How the drill works</summary>
+      <p>Each plan sees the same calls, situation, and rep seeds. The alternate uses the same defensive call with the alternate front and edge rules. It uses automatic run assignments and keeps your drawn alignments.</p>
+      <p>A stuff gains zero yards or loses yards. An explosive run gains at least 10 yards. A situational stop holds the offense below 40% of the yards to go on first down, 60% on second down, or a conversion on third and fourth down. First contact is averaged over reps with contact. Results are simulator estimates.</p>
     </details>
   </dialog>
 

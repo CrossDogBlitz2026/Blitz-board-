@@ -4,15 +4,17 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=6";
+} from "./simulation.js?rev=7";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, gameSituation, fieldPosition, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=6";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=6";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=6";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=6";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=6";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=6";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=7";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=7";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=7";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=7";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=7";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=7";
+import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=7";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=7";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -77,15 +79,21 @@ let preview = null;
 let previewSetup = null;
 let previewSituation = null;
 let previewSnap = 0;
+let previewLabPlan = "";
 let motionPreview = null;
 let coveragePreview = null;
 let coverageFocus = [];
+let fieldSetup = play;
+let fitPreview = null;
+let fitFocus = null;
+let showFitPaths = false;
 let paths = "team";
 let librarySide = "offense";
 let situation = gameSituation(play);
 let time = 0;
 let atEdit = true;
 let analysisId = 0;
+let completedLabKey = "";
 let playing = false;
 let frameHandle = 0;
 let lastFrame = null;
@@ -99,6 +107,7 @@ const activeDrive = () => drive?.status === "active";
 const automaticDrive = () => Boolean(drive?.seed && drive.caller !== "manual");
 const film = () => !atEdit && previewSetup;
 const newSeed = () => Math.floor(Math.random() * 0xffffffff) + 1;
+const isRunPlay = (setup = play) => OFFENSIVE_CALLS[setup.offenseCall].type === "run";
 
 function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
@@ -192,7 +201,9 @@ function invalidatePlayback() {
   previewSetup = null;
   previewSituation = null;
   previewSnap = 0;
+  previewLabPlan = "";
   coverageFocus = [];
+  fitFocus = null;
   seriesRun = null;
   reviewedPreview = null;
   $("play-breakdown").hidden = true;
@@ -467,8 +478,48 @@ function updateEditor() {
   $("player-pill").textContent = player.label;
   const tools = $("assignment-tools");
   tools.replaceChildren();
-  if (side === "defense") defenseAssignment(player, tools);
+  if (side === "defense") {
+    defenseAssignment(player, tools);
+    runAssignment(player, tools);
+  }
   else offenseAssignment(player, tools);
+}
+
+function runAssignment(player, container) {
+  const details = document.createElement("details");
+  details.className = "advanced-matchup";
+  details.open = isRunPlay();
+  const title = document.createElement("summary");
+  title.textContent = "Run assignment";
+  const options = document.createElement("div");
+  options.className = "advanced-controls";
+  const role = player.runRole || "auto";
+  options.append(addSelect("Run job", optionPairs(RUN_ROLES), role, value => {
+    changed(() => {
+      player.runRole = value === "auto" ? undefined : value;
+      if (["auto", "deep"].includes(value)) delete player.runGap;
+      if (["force", "spill", "alley"].includes(value) && player.runGap) {
+        player.runGap = player.runGap.endsWith("Left") ? "cLeft" : "cRight";
+      }
+    }, "defense");
+  }));
+  if (["gap", "cutback", "force", "spill", "alley"].includes(role)) {
+    const gaps = ["gap", "cutback"].includes(role)
+      ? optionPairs(RUN_GAPS).filter(([id]) => fitPreview?.gaps[id] !== undefined)
+      : [["cLeft", "Left edge"], ["cRight", "Right edge"]];
+    options.append(addSelect("Gap or side", [["", "From alignment"], ...gaps], player.runGap || "", value => {
+      changed(() => { player.runGap = value || undefined; }, "defense");
+    }));
+  }
+  const job = fitPreview?.jobs.get(player.id);
+  if (job) {
+    const hint = document.createElement("p");
+    hint.className = "assignment-help";
+    hint.textContent = jobText(job);
+    options.append(hint);
+  }
+  details.append(title, options);
+  container.append(details);
 }
 
 function resultAtTime() {
@@ -506,6 +557,7 @@ function showPlayBreakdown() {
     const button = makeButton("", "button plain", () => {
       $("film-dialog").close();
       coverageFocus = event.links || [];
+      fitFocus = event.fit || null;
       seek(event.time);
       if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "center" });
     });
@@ -529,11 +581,14 @@ function updateTransport() {
   const shown = historical ? previewSituation : situation;
   const spot = fieldPosition(shown.ballOn) + " · " + downAndDistance(shown);
   if ($("field-situation").textContent !== spot) $("field-situation").textContent = spot;
-  const caption = $("film-caption");
-  caption.hidden = !historical;
+  const defenseTool = isRunPlay(historical || play) ? "Run fits" : "Coverage";
+  if ($("open-coverage").textContent !== defenseTool) $("open-coverage").textContent = defenseTool;
+  $("film-caption").hidden = !historical;
+  $("return-run-lab").hidden = !historical || !previewLabPlan;
   if (historical) {
+    const caption = $("film-matchup");
     const matchup = OFFENSIVE_CALLS[historical.offenseCall].name + " vs. " + DEFENSIVE_CALLS[historical.defenseCall].name
-      + (historical.customDefense ? " · edited defense" : "");
+      + (previewLabPlan ? " · " + previewLabPlan : historical.customDefense ? " · edited defense" : "");
     if (caption.textContent !== matchup) caption.textContent = matchup;
   }
   $("pitch").dataset.status = status;
@@ -562,8 +617,11 @@ function updateTransport() {
 function refresh() {
   situation = gameSituation(play);
   play.defense = alignCoverage(play);
-  motionPreview = buildMotion(play);
-  coveragePreview = coveragePlan(motionPreview ? { ...play, offense: motionPreview.offense } : play);
+  fieldSetup = { ...play, defense: alignRunFront(play) };
+  motionPreview = buildMotion(fieldSetup);
+  const atSnap = motionPreview ? { ...fieldSetup, offense: motionPreview.offense, defense: motionPreview.defense } : fieldSetup;
+  coveragePreview = coveragePlan(atSnap);
+  fitPreview = runFitPlan(atSnap, { readID: OFFENSIVE_CALLS[play.offenseCall].run?.read, prepared: true });
   updateMatchup();
   updateEditor();
   updateTransport();
@@ -629,11 +687,12 @@ function resetToEdit() {
   drawField();
 }
 
-function startFilm(setup, rep, snapNumber = 0) {
+function startFilm(setup, rep, snapNumber = 0, labPlan = "") {
   invalidatePlayback();
   previewSetup = setup;
   previewSituation = gameSituation(setup);
   previewSnap = snapNumber;
+  previewLabPlan = labPlan;
   preview = rep;
   replayRep();
   if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "nearest" });
@@ -819,9 +878,11 @@ function fieldPaths(setup) {
   const live = !atEdit && time >= 0;
   const players = atEdit || !preview?.motion ? setup : preview.motion;
   const motion = atEdit ? motionPreview : preview?.motion;
-  const jobs = setup === play ? coveragePreview?.jobs : null;
-  if (!live) drawZones(setup, jobs);
+  const jobs = setup === fieldSetup ? coveragePreview?.jobs : null;
+  const activeRun = isRunPlay(setup);
+  if (!live && !activeRun) drawZones(setup, jobs);
   for (const team of ["offense", "defense"]) {
+    if (activeRun && team === "defense") continue;
     for (const player of players[team]) {
       if (gesture?.tool === "draw" && gesture?.id === player.id && gesture?.team === team && gesture.points.length > 1) continue;
       const active = side === team && selected[team] === player.id;
@@ -862,6 +923,33 @@ function fieldPaths(setup) {
   }
   if (gesture?.tool === "draw" && gesture.points.length > 1) {
     arrow(gesture.points, colors[gesture.team], { width: 2.85 });
+  }
+}
+
+function drawRunFits(setup, frame) {
+  if (fitFocus && frame) {
+    const point = frame.defense[setup.defense.findIndex(player => player.id === fitFocus.id)];
+    if (!point) return;
+    arrow([point, fitFocus.point], "#ffd484", { width: 2.4, dash: [4, 4], head: false });
+    const [x, y] = pointOnScreen(point);
+    ctx.strokeStyle = "#ffe0a8";
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.arc(x, y, 15.5, 0, Math.PI * 2);
+    ctx.stroke();
+    return;
+  }
+  if (!atEdit || !fitPreview || !showFitPaths && (!isRunPlay(setup) || side !== "defense")) return;
+  for (const player of setup.defense) {
+    const job = fitPreview.jobs.get(player.id);
+    const active = selected.defense === player.id;
+    if ((!showFitPaths && paths === "selected" && !active) || !job || job.role === "deep" ||
+        (!showFitPaths && !active && !job.gap)) continue;
+    const y = job.role === "alley" ? 3.4 : ["gap", "dive", "spill"].includes(job.role) ? .12 : .85;
+    arrow([playerOrigin(player), [job.x, y]], "#efce88", {
+      width: active ? 2.6 : 1.45, alpha: active ? .93 : .63,
+      dash: job.level === "line" ? [] : [4, 4]
+    });
   }
 }
 
@@ -923,7 +1011,7 @@ function drawBall(point) {
 
 function drawField() {
   if (!view.width || !view.height) return;
-  const setup = film() || play;
+  const setup = film() || fieldSetup;
   const shown = film() ? previewSituation : situation;
   view.situation = shown;
   view.front = Math.min(FIELD.front, shown.goal + 11.4);
@@ -963,6 +1051,7 @@ function drawField() {
       line(pointOnScreen(from), pointOnScreen(to), coverageFocus.length ? "#b9eaff" : "#b9eaff9d", coverageFocus.length ? 2.4 : 1.3, [4, 4]);
     }
   }
+  drawRunFits(setup, frame);
   const queued = [];
   for (const team of ["offense", "defense"]) {
     setup[team].forEach((player, index) => {
@@ -1002,7 +1091,7 @@ function hitTest(screenPoint) {
   let hit = null;
   let best = Infinity;
   for (const team of [side, side === "defense" ? "offense" : "defense"]) {
-    for (const player of play[team]) {
+    for (const player of fieldSetup[team]) {
       const gap = distance(screenPoint, pointOnScreen([player.x, clamp(player.y, situation.back, situation.front)]));
       if (gap <= radiusFor(player) + 9 && gap < best) {
         best = gap;
@@ -1092,7 +1181,13 @@ function drawEnd(event, commit = true) {
   if (finished.tool === "draw" && finished.points.some(point => distance(finished.initial, point) > .9)) {
     const path = simplify(finished.points, .34).slice(1);
     const field = finished.team === "offense" && protectionJob(play, player.id) === "block" ? "blockPath" : "path";
-    changed(() => { player[field] = path; }, finished.team);
+    changed(() => {
+      if (finished.team === "defense" && distance(playerOrigin(player), finished.initial) > .01) {
+        [player.x, player.y] = finished.initial;
+        player.fixedAlignment = true;
+      }
+      player[field] = path;
+    }, finished.team);
     return;
   }
   drawField();
@@ -1209,7 +1304,7 @@ function showDrive() {
     if (validPlay(entry.setup)) {
       const watch = makeButton("Watch", "button plain watch-snap", () => {
         $("drive-dialog").close();
-        startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed, legacyCoverage: !entry.coverageRules }));
+        startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed, legacyCoverage: !entry.coverageRules, legacyRun: !entry.runFitRules }));
       });
       watch.setAttribute("aria-label", "Watch " + (OFFENSIVE_CALLS[entry.offense]?.name || "the snap") + " · " + down);
       result.append(watch);
@@ -1426,6 +1521,184 @@ function showCoverage() {
       : "No match or handoff triggered on this snap. The zone defenders played their assigned techniques.";
   coverageTab(Boolean(events.childElementCount));
   openDialog("coverage-dialog");
+}
+
+function fitTab(showFilm) {
+  $("fit-jobs").setAttribute("aria-pressed", String(!showFilm));
+  $("fit-film").setAttribute("aria-pressed", String(showFilm));
+  $("fit-job-view").hidden = showFilm;
+  $("fit-film-view").hidden = !showFilm;
+}
+
+function showRunFits(open = true) {
+  stopPlayback();
+  updateTransport();
+  const historical = film();
+  const setup = historical || play;
+  const recorded = !atEdit && preview;
+  const atSnap = historical && recorded?.motion;
+  const plan = historical ? runFitPlan(atSnap ? { ...setup, offense: atSnap.offense, defense: atSnap.defense } : setup,
+    { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read, prepared: Boolean(atSnap) }) : fitPreview;
+  makeOptions($("run-front"), optionPairs(RUN_FRONTS), plan.front);
+  makeOptions($("run-edge"), optionPairs(RUN_EDGES), plan.edge);
+  $("run-front").disabled = $("run-edge").disabled = Boolean(historical);
+  $("fit-overlay").textContent = showFitPaths && atEdit ? "Hide fit paths" : "Show fits on field";
+  $("fit-front-note").textContent = RUN_FRONTS[plan.front].note;
+  const missing = plan.uncovered.map(id => RUN_GAPS[id].name).join(", ");
+  $("fit-note").textContent = RUN_EDGES[plan.edge].note + (missing ? " No primary fit drawn for " + missing + "." : "");
+
+  const map = $("fit-map");
+  map.replaceChildren();
+  map.style.setProperty("--fit-columns", Object.keys(plan.gaps).length);
+  for (const [id, gap] of Object.entries(RUN_GAPS)) {
+    if (plan.gaps[id] === undefined) continue;
+    const cell = document.createElement("div");
+    const title = document.createElement("span");
+    title.textContent = gap.short;
+    const claim = document.createElement("span");
+    const owners = [...plan.jobs.values()].filter(job => job.gap === id);
+    claim.textContent = owners.map(job => job.player.id).join(" · ") || "Open";
+    cell.dataset.open = String(!owners.length);
+    if (id.startsWith("a")) cell.dataset.inner = id.slice(1).toLowerCase();
+    cell.title = gap.name + (owners.length ? " · " + owners.map(job => job.player.name).join(", ") : " · Open");
+    cell.append(title, claim);
+    map.append(cell);
+  }
+
+  const rows = $("fit-job-rows");
+  rows.replaceChildren();
+  const starters = [...plan.jobs.values()].filter(job => job.role !== "deep");
+  for (const job of starters) {
+    const row = rows.insertRow();
+    row.insertCell().textContent = job.player.name;
+    row.insertCell().textContent = jobText(job);
+  }
+
+  const list = $("fit-events");
+  list.replaceChildren();
+  const filmNotes = recorded?.runFit?.notes || [];
+  for (const event of filmNotes) {
+    const row = document.createElement("li");
+    const clock = document.createElement("span");
+    clock.className = "event-time";
+    clock.textContent = formatTime(event.time);
+    const button = makeButton("", "button plain", () => {
+      $("run-fits-dialog").close();
+      coverageFocus = [];
+      fitFocus = event.fit || null;
+      seek(event.time);
+      $("pitch").scrollIntoView({ block: "nearest" });
+    });
+    button.append(clock, document.createTextNode(event.text));
+    row.append(button);
+    list.append(row);
+  }
+  const contact = recorded?.runFit?.contact;
+  const depth = contact && (Math.abs(contact.depth) < .05 ? "at the line"
+    : Math.abs(contact.depth).toFixed(1) + (contact.depth < 0 ? " yd behind the line" : " yd downfield"));
+  $("fit-contact").textContent = contact ? contact.name + " made first contact " + depth + "."
+    : filmNotes.length ? "The runner finished without a recorded contact." : "Run a rushing play to see the fits and first contact on film.";
+  if (open) {
+    fitTab(Boolean(filmNotes.length));
+    openDialog("run-fits-dialog");
+  }
+}
+
+function clearRunLab() {
+  completedLabKey = "";
+  $("lab-run").disabled = false;
+  $("lab-scope").disabled = $("lab-package").disabled = false;
+  $("lab-status").textContent = "32 matched reps per concept and plan.";
+  $("lab-summary").hidden = true;
+  $("lab-totals").replaceChildren();
+  $("lab-results").replaceChildren();
+}
+
+function showRunLab() {
+  stopPlayback();
+  updateTransport();
+  if (completedLabKey === JSON.stringify(play)) {
+    openDialog("run-lab-dialog");
+    return;
+  }
+  const settings = runFitSettings(play);
+  $("lab-current").textContent = "My plan · " + RUN_FRONTS[settings.front].name + " · " + RUN_EDGES[settings.edge].name;
+  $("lab-situation").textContent = fieldPosition(situation.ballOn) + " · " + downAndDistance(situation) + " · " + DEFENSIVE_CALLS[play.defenseCall].name;
+  const current = isRunPlay();
+  makeOptions($("lab-scope"), current ? [["current", OFFENSIVE_CALLS[play.offenseCall].name], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
+  const packages = optionPairs(RUN_PACKAGES).filter(([key]) => {
+    const variant = RUN_PACKAGES[key];
+    return settings.front !== variant.front || settings.edge !== variant.edge || play.defense.some(p => p.runRole);
+  });
+  makeOptions($("lab-package"), packages, packages.some(([key]) => key === "titeBox") ? "titeBox" : packages[0][0]);
+  clearRunLab();
+  openDialog("run-lab-dialog");
+}
+
+async function runLab() {
+  const analysis = ++analysisId;
+  clearRunLab();
+  const current = $("lab-scope").value;
+  const alternate = $("lab-package").value;
+  const setupKey = JSON.stringify(play);
+  const calls = runLabCases(copy(play), current, alternate);
+  const status = $("lab-status");
+  const button = $("lab-run");
+  button.disabled = true;
+  $("lab-scope").disabled = $("lab-package").disabled = true;
+  const plans = { a: [], b: [] };
+  const results = [];
+  for (const [index, entry] of calls.entries()) {
+    status.textContent = "Testing " + entry.name + " · " + (index + 1) + " of " + calls.length;
+    const a = await matchedReps(entry.setup, analysis);
+    if (!a || analysis !== analysisId) return;
+    const b = await matchedReps(entry.alternative, analysis);
+    if (!b || analysis !== analysisId) return;
+    const aRuns = a.map(rep => ({ rep, setup: entry.setup }));
+    const bRuns = b.map(rep => ({ rep, setup: entry.alternative }));
+    plans.a.push(...aRuns);
+    plans.b.push(...bRuns);
+    results.push({ entry, a: summarizeRuns(aRuns), b: summarizeRuns(bRuns) });
+  }
+  const a = summarizeRuns(plans.a);
+  const b = summarizeRuns(plans.b);
+  const metrics = [
+    ["Yards per carry", stat => avg(stat.yards, stat.reps)],
+    ["Stuff rate", stat => rate(stat.stuff, stat.reps)],
+    ["10+ yard runs", stat => rate(stat.explosive, stat.reps)],
+    ["Situational stop rate", stat => rate(stat.stops, stat.reps)],
+    ["First contact (yd)", stat => avg(stat.contactYards, stat.contacted)]
+  ];
+  for (const [label, value] of metrics) {
+    const row = $("lab-totals").insertRow();
+    for (const text of [label, value(a), value(b)]) row.insertCell().textContent = text;
+  }
+  for (const result of results) {
+    const card = document.createElement("div");
+    card.className = "lab-card";
+    const title = document.createElement("p");
+    title.textContent = result.entry.name;
+    const detail = document.createElement("p");
+    detail.className = "dialog-help";
+    detail.textContent = avg(result.a.yards, result.a.reps) + " vs. " + avg(result.b.yards, result.b.reps) + " yd per carry";
+    const watch = document.createElement("div");
+    watch.className = "review-tools";
+    for (const [text, setup, label] of [["Watch mine", result.entry.setup, "My plan"],
+      ["Watch alternate", result.entry.alternative, RUN_PACKAGES[alternate].name]]) {
+      const action = makeButton(text, "button outline", () => {
+        $("run-lab-dialog").close();
+        startFilm(setup, simulate(setup, { seed: repSeeds[0] }), 0, label);
+      });
+      action.setAttribute("aria-label", text + " · " + result.entry.name);
+      watch.append(action);
+    }
+    card.append(title, detail, watch);
+    $("lab-results").append(card);
+  }
+  status.textContent = a.reps + " reps per plan · " + RUN_PACKAGES[alternate].name + ". Film opens the same seed for both plans.";
+  $("lab-summary").hidden = false;
+  $("lab-scope").disabled = $("lab-package").disabled = button.disabled = false;
+  completedLabKey = setupKey;
 }
 
 function openSave() {
@@ -1655,6 +1928,10 @@ async function runStats() {
   description.textContent = OFFENSIVE_CALLS[snapshot.offenseCall].name + " vs. " + DEFENSIVE_CALLS[snapshot.defenseCall].name
     + " · " + fieldPosition(at.ballOn) + " · " + downAndDistance(at) + " · " + stats.reps + " varied reps.";
   const metrics = reps[0].isRun ? runMetrics(stats) : passMetrics(stats);
+  if (reps[0].isRun) {
+    const runs = summarizeRuns(reps.map(rep => ({ rep, setup: snapshot })));
+    metrics.push(["First contact (yd)", avg(runs.contactYards, runs.contacted), "—"]);
+  }
   metrics.push(["Situational success", rate(success, stats.reps), "—"], ["First down or TD", rate(firsts, stats.reps), "—"],
     ["Touchdown rate", rate(touchdowns, stats.reps), "—"], ["Turnover rate", rate(terminated, stats.reps), "—"]);
   for (const [metric, sample, baseline] of metrics) {
@@ -1774,6 +2051,7 @@ $("time-slider").addEventListener("input", event => seek(Number(event.target.val
 $("path-view").addEventListener("change", event => {
   paths = event.target.value;
   coverageFocus = [];
+  fitFocus = null;
   drawField();
 });
 $("expand-field").addEventListener("click", () => {
@@ -1796,7 +2074,30 @@ for (const [button, dialog] of [["open-setup", "setup-dialog"], ["open-film", "f
     openDialog(dialog);
   });
 }
-$("open-coverage").addEventListener("click", showCoverage);
+$("open-coverage").addEventListener("click", () => isRunPlay(film() || play) ? showRunFits() : showCoverage());
+$("coverage-run-fits").addEventListener("click", () => showRunFits());
+$("fit-coverage").addEventListener("click", showCoverage);
+$("run-front").addEventListener("change", event => {
+  changed(() => { play.runFront = event.target.value; });
+  showRunFits(false);
+});
+$("run-edge").addEventListener("change", event => {
+  changed(() => { play.runEdge = event.target.value; });
+  showRunFits(false);
+});
+$("fit-jobs").addEventListener("click", () => fitTab(false));
+$("fit-film").addEventListener("click", () => fitTab(true));
+$("fit-overlay").addEventListener("click", () => {
+  showFitPaths = !(atEdit && showFitPaths);
+  $("run-fits-dialog").close();
+  resetToEdit();
+  $("pitch").scrollIntoView({ block: "nearest" });
+});
+$("compare-run-plans").addEventListener("click", showRunLab);
+$("return-run-lab").addEventListener("click", showRunLab);
+$("lab-run").addEventListener("click", runLab);
+$("lab-scope").addEventListener("change", clearRunLab);
+$("lab-package").addEventListener("change", clearRunLab);
 $("coverage-rules").addEventListener("click", () => coverageTab(false));
 $("coverage-replay").addEventListener("click", () => coverageTab(true));
 $("browse-concepts").addEventListener("click", () => browseConcepts("offense"));
@@ -1820,7 +2121,7 @@ $("replay-rep").addEventListener("click", () => {
   $("film-dialog").close();
   replayRep();
 });
-for (const id of ["stats-dialog", "compare-dialog"]) {
+for (const id of ["stats-dialog", "compare-dialog", "run-lab-dialog"]) {
   $(id).addEventListener("close", () => { if (!$(id).open) analysisId++; });
 }
 $("save-form").addEventListener("submit", saveNamedPlay);

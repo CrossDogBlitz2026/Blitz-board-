@@ -1,0 +1,342 @@
+import { FIELD } from "./situation.js?rev=7";
+
+export const RUN_FRONTS = {
+  drawn: { name: "As drawn", note: "Fit the gaps from the defensive alignment and rush lanes on the board." },
+  over: { name: "Even Over", note: "Put the 3-technique (outside shoulder of the guard) toward the formation strength." },
+  under: { name: "Even Under", note: "Put the nose toward the strength and the 3-technique away from it." },
+  tite: { name: "Tite · 4i–0–4i", note: "Put two linemen on the inside shoulders of the tackles and the nose over the center, with an edge rusher to the right." },
+  wide: { name: "Wide 9", note: "Widen both ends. The second level has more ground to cover inside." }
+};
+
+export const RUN_EDGES = {
+  box: { name: "Box", note: "The edge keeps his outside shoulder free and turns the run back toward the inside fits." },
+  spill: { name: "Spill", note: "The edge gets under a pulling blocker. A second defender outside is responsible for force." },
+  scrape: { name: "Scrape exchange", note: "Against Read Option, the end takes the back while a linebacker loops outside for the quarterback." }
+};
+
+export const RUN_ROLES = {
+  auto: { name: "From the run plan" },
+  gap: { name: "Fill a gap" },
+  force: { name: "Set the edge" },
+  spill: { name: "Spill the puller" },
+  alley: { name: "Fit inside the force" },
+  cutback: { name: "Hold the cutback" },
+  deep: { name: "Deep support" }
+};
+
+export const RUN_GAPS = {
+  dLeft: { name: "Left D", short: "L D" },
+  cLeft: { name: "Left C", short: "L C" },
+  bLeft: { name: "Left B", short: "L B" },
+  aLeft: { name: "Left A", short: "L A" },
+  aRight: { name: "Right A", short: "R A" },
+  bRight: { name: "Right B", short: "R B" },
+  cRight: { name: "Right C", short: "R C" },
+  dRight: { name: "Right D", short: "R D" }
+};
+
+export const RUN_PACKAGES = {
+  overBox: { name: "Over · Box", front: "over", edge: "box" },
+  overSpill: { name: "Over · Spill", front: "over", edge: "spill" },
+  underBox: { name: "Under · Box", front: "under", edge: "box" },
+  titeBox: { name: "Tite · Box", front: "tite", edge: "box" },
+  wideBox: { name: "Wide 9 · Box", front: "wide", edge: "box" },
+  scrape: { name: "As drawn · Scrape", front: "drawn", edge: "scrape" }
+};
+
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const signed = n => n < 0 ? -1 : 1;
+const gapName = (letter, side) => letter + (side < 0 ? "Left" : "Right");
+const inside = ["aLeft", "bLeft", "aRight", "bRight"];
+const sides = [-1, 1];
+const safeX = x => clamp(x, FIELD.left + .58, FIELD.right - .58);
+const perimeterSupport = player => player.kind === "zone" && ["flat", "curl"].some(zone => player.zone?.startsWith(zone));
+
+function lineGeometry(offense) {
+  const x = id => offense.find(player => player.id === id).x;
+  const center = x("C");
+  const left = x("LT");
+  const right = x("RT");
+  const leftEdge = Math.min(left, ...offense.filter(p => p.position === "TE" && p.x < left && p.x >= left - 2.9 && p.y > -2.8).map(p => p.x));
+  const rightEdge = Math.max(right, ...offense.filter(p => p.position === "TE" && p.x > right && p.x <= right + 2.9 && p.y > -2.8).map(p => p.x));
+  const split = offense.filter(p => p.role === "receiver");
+  const rightCount = split.filter(p => p.x > center).length;
+  const strength = left - leftEdge > rightEdge - right + .15 ? -1 : rightEdge - right > left - leftEdge + .15 ? 1
+    : rightCount * 2 >= split.length ? 1 : -1;
+  const gaps = {
+    aLeft: (center + x("LG")) / 2, aRight: (center + x("RG")) / 2,
+    bLeft: (left + x("LG")) / 2, bRight: (right + x("RG")) / 2,
+    cLeft: leftEdge < left ? (leftEdge + left) / 2 : left - 1.1,
+    cRight: rightEdge > right ? (rightEdge + right) / 2 : right + 1.1
+  };
+  if (leftEdge < left) gaps.dLeft = leftEdge - 1.1;
+  if (rightEdge > right) gaps.dRight = rightEdge + 1.1;
+  return { center, strength, gaps, edgeGaps: { [-1]: leftEdge < left ? "dLeft" : "cLeft", 1: rightEdge > right ? "dRight" : "cRight" } };
+}
+
+function frontSpots(play, line) {
+  const name = play.runFront;
+  const { center, strength, gaps, edgeGaps } = line;
+  if (name === "tite") return { LE: [gaps.bLeft - .35, 1.23, "bLeft"], NT: [center, 1.2, gapName("a", strength)],
+    DT: [gaps.bRight + .35, 1.23, "bRight"], RE: [gaps[edgeGaps[1]] + 1.4, 2, edgeGaps[1]] };
+  if (!["over", "under", "wide"].includes(name)) return {};
+  const shade = name === "under" ? strength : -strength;
+  const nose = gapName("a", shade);
+  const tackle = gapName("b", -shade);
+  const width = name === "wide" ? 2.7 : .65;
+  return {
+    LE: [gaps[edgeGaps[-1]] - width, 1.63, edgeGaps[-1]], NT: [gaps[nose], 1.36, nose],
+    DT: [gaps[tackle], 1.36, tackle], RE: [gaps[edgeGaps[1]] + width, 1.63, edgeGaps[1]]
+  };
+}
+
+export function alignRunFront(play) {
+  if (!play.runFront || play.runFront === "drawn") return play.defense;
+  const spots = frontSpots(play, lineGeometry(play.offense));
+  return play.defense.map(player => {
+    const spot = spots[player.id];
+    if (!spot || player.fixedAlignment || player.path.length) return player;
+    return { ...player, x: safeX(spot[0]), y: spot[1], frontFitGap: spot[2] };
+  });
+}
+
+export function runFitSettings(play) {
+  return {
+    front: RUN_FRONTS[play.runFront] ? play.runFront : "drawn",
+    edge: RUN_EDGES[play.runEdge] ? play.runEdge : "box"
+  };
+}
+
+export function runFitPlan(play, { readID, prepared = false } = {}) {
+  const line = lineGeometry(play.offense);
+  const { center, gaps, strength, edgeGaps } = line;
+  const { front, edge } = runFitSettings(play);
+  const defense = prepared ? play.defense : alignRunFront(play);
+  const jobs = new Map();
+  const claimed = new Set();
+  const fitGaps = inside.concat(["cLeft", "cRight"].filter(key => !Object.values(edgeGaps).includes(key)));
+  const put = (player, role, side, gap, level = "support") => {
+    const edgeX = gaps[edgeGaps[side]];
+    const x = gaps[gap] ?? edgeX;
+    jobs.set(player.id, { id: player.id, player, role, side, gap, x, level });
+    if (gap && (role === "gap" || role === "cutback" || role === "force" || role === "spill")) claimed.add(gap);
+  };
+  const sortFrom = (players, x) => players.sort((a, b) =>
+    (Math.abs(a.x - x) + a.y * .27) - (Math.abs(b.x - x) + b.y * .27));
+  for (const p of defense) {
+    if (!RUN_ROLES[p.runRole] || p.runRole === "auto") continue;
+    const side = RUN_GAPS[p.runGap] ? (p.runGap.endsWith("Left") ? -1 : 1) : signed(p.x - center);
+    const gap = ["force", "spill"].includes(p.runRole) ? edgeGaps[side]
+      : ["gap", "cutback"].includes(p.runRole) ? gaps[p.runGap] !== undefined ? p.runGap
+        : p.runGap?.startsWith("d") ? edgeGaps[side] : gapName("b", side)
+        : undefined;
+    put(p, p.runRole, side, gap, p.role === "front" || p.kind === "blitz" ? "line" : "support");
+  }
+  for (const p of defense) {
+    if (jobs.has(p.id) || p.kind !== "blitz") continue;
+    const finish = p.path.at(-1)?.[0] ?? p.x;
+    const sign = signed(finish - center);
+    const gap = p.frontFitGap || (p.path.length
+      ? Object.keys(gaps).reduce((best, key) => Math.abs(gaps[key] - finish) < Math.abs(gaps[best] - finish) ? key : best)
+      : p.gap?.startsWith("c") ? (p.gap.endsWith("Left") ? edgeGaps[-1] : edgeGaps[1])
+        : gaps[p.gap] !== undefined ? p.gap : gapName("b", sign));
+    const side = signed(gaps[gap] - center);
+    const wide = gap === edgeGaps[side] || p.finish === "contain";
+    put(p, wide ? edge === "spill" ? "spill" : "force" : "gap", side, wide ? edgeGaps[side] : gap, "line");
+  }
+  const optionEnd = jobs.get(readID);
+  if (edge === "scrape" && optionEnd && (!optionEnd.player.runRole || optionEnd.player.runRole === "auto")) {
+    const scraper = sortFrom(defense.filter(p => p.role === "linebacker" && !jobs.has(p.id)), optionEnd.x)[0];
+    if (scraper) {
+      jobs.set(readID, { ...optionEnd, role: "dive", x: gaps[gapName("b", optionEnd.side)], gap: gapName("b", optionEnd.side) });
+      put(scraper, "keeper", optionEnd.side, edgeGaps[optionEnd.side]);
+    }
+  }
+  for (const sign of sides) {
+    if ([...jobs.values()].some(j => ["force", "keeper"].includes(j.role) && j.side === sign)) continue;
+    const edgeGap = edgeGaps[sign];
+    const edgeX = gaps[edgeGap];
+    const candidates = defense.filter(p => !jobs.has(p.id) && (p.x - center) * sign >= -.55 &&
+      (p.role === "safety" || p.role === "corner" || p.role === "linebacker") && p.y < 14.8);
+    const near = candidates.filter(p => p.y < 9 && Math.abs(p.x - edgeX) < 9);
+    const first = sortFrom(near.filter(perimeterSupport), edgeX)[0] || sortFrom(near, edgeX)[0] || sortFrom(candidates, edgeX)[0];
+    if (first) put(first, "force", sign, edgeGap);
+  }
+  const backers = defense.filter(p => !jobs.has(p.id) && (p.role === "linebacker" || p.role === "front"));
+  for (const p of backers) {
+    const open = fitGaps.filter(key => !claimed.has(key));
+    const pool = open.length ? open : fitGaps;
+    const gap = pool.reduce((best, key) => Math.abs(gaps[key] - p.x) < Math.abs(gaps[best] - p.x) ? key : best);
+    const side = signed(gaps[gap] - center);
+    put(p, "gap", side, gap);
+  }
+  for (const p of defense) {
+    if (jobs.has(p.id)) continue;
+    const side = signed(p.x - center);
+    put(p, p.role === "safety" || p.id === "NCB" ? "alley" : "deep", side);
+  }
+  return { ...line, front, edge, jobs, uncovered: Object.keys(gaps).filter(key => ![...jobs.values()].some(job => job.gap === key)) };
+}
+
+export function jobText(job) {
+  if (job.role === "dive") return "Crash the dive";
+  if (job.role === "keeper") return "Scrape for the QB";
+  if (job.role === "gap") return RUN_GAPS[job.gap].name + " gap";
+  if (job.role === "force") return job.side < 0 ? "Left force" : "Right force";
+  if (job.role === "spill") return "Spill puller";
+  if (job.role === "alley") return "Alley support";
+  if (job.role === "cutback") return "Hold " + RUN_GAPS[job.gap].name + " cutback";
+  return "Deep support";
+}
+
+function emit(unit, time, text, player, point) {
+  const note = { time, text, ...(player && point ? { fit: { id: player.id, point } } : {}) };
+  unit.notes.push(note);
+  unit.events.push(note);
+}
+
+export function startRunFits(play, context) {
+  const plan = runFitPlan(play, { readID: context.read?.defender.player.id, prepared: true });
+  const unit = { ...plan, events: context.events, notes: [], logged: new Set(), flow: null, contact: null, spill: null, label: context.label };
+  emit(unit, 0, RUN_FRONTS[plan.front].name + " · " + RUN_EDGES[plan.edge].name + ".");
+  return unit;
+}
+
+export function readRunFlow(unit, context, time) {
+  if (unit.flow || time < context.exchange.end + .07) return;
+  const x = context.carrier.pos[0] - unit.center;
+  const vx = context.carrier.velocity?.[0] || 0;
+  const lean = x + vx * .29;
+  if (Math.abs(lean) < 1.10 && time < 1.02) return;
+  unit.flow = Math.abs(lean) >= 1.10 ? signed(lean) : unit.strength;
+  const edge = [...unit.jobs.values()].find(job => ["force", "keeper"].includes(job.role) && job.side === unit.flow);
+  const read = Math.abs(lean) < 1.10 ? "Interior flow" : unit.flow < 0 ? "Flow left" : "Flow right";
+  emit(unit, time, read + (edge ? " · " + unit.label(edge.player) + " has outside leverage." : "."),
+    edge?.player, edge && [edge.x + edge.side * .9, .65]);
+}
+
+export function runFitGoal(unit, defender, context, time) {
+  const job = unit.jobs.get(defender.player.id);
+  const line = job.level === "line";
+  const { carrier, quarterback, off, exchange, read } = context;
+  const [rx, ry] = carrier.pos;
+  const fakePass = exchange.draw && time < (line ? .42 : .91);
+  if (fakePass) return null;
+  if (!line && job.role !== "keeper" && time < Math.min(.46, exchange.end)) return null;
+  const live = time >= exchange.end + (line ? .02 : .16 + (defender.player.role === "safety" ? .17 : 0));
+  if (job.role === "dive") {
+    if (read?.decided && carrier === quarterback && ry > 2.7) return [rx, ry];
+    const dive = off.get("RB").pos;
+    return [clamp(dive[0], unit.center - 4.2, unit.center + 4.2), Math.max(-2.25, dive[1] + .65)];
+  }
+  if (job.role === "keeper") {
+    if (read?.decided && carrier !== quarterback && time >= exchange.end + .26) return [rx, ry + .55];
+    const edge = unit.gaps[unit.edgeGaps[job.side]] + job.side * 1.25;
+    const width = Math.max(Math.abs(edge - unit.center), (quarterback.pos[0] - unit.center) * job.side + .62);
+    return [safeX(unit.center + width * job.side), Math.max(-1.6, quarterback.pos[1] + .85)];
+  }
+  if (job.role === "force" || job.role === "spill") {
+    const edge = unit.gaps[unit.edgeGaps[job.side]];
+    const later = ry > 2.55 || unit.flow && unit.flow !== job.side && ry > 1.08;
+    if (live && later) return [rx + job.side * .36, ry + .18];
+    const reach = (rx - edge) * job.side;
+    const wide = job.role === "spill" ? -.58 : .72;
+    return [safeX(edge + job.side * Math.max(wide, reach + .82)), line ? Math.max(-1.1, ry + 1.1) * .39 + .02 : 1.05];
+  }
+  if (job.role === "gap" || job.role === "cutback") {
+    const holdBackside = job.role === "cutback" || !line && unit.flow && job.side !== unit.flow;
+    const move = live && (ry > (holdBackside ? 1.8 : .82) || !holdBackside && Math.abs(rx - job.x) <= 1.65);
+    if (move) return [rx + job.side * (holdBackside ? .48 : .18), ry + .33];
+    return [job.x, line ? -.22 : holdBackside ? 1.22 : .76];
+  }
+  if (!live) return null;
+  if (job.role === "alley") {
+    if (ry >= 5.6 || distance(defender.pos, carrier.pos) <= 2.15) return [rx, ry + .24];
+    const width = Math.max(1.2, (rx - unit.center) * job.side + .75);
+    const x = unit.center + width * job.side;
+    return [safeX(x), Math.max(2.2, ry + .85)];
+  }
+  return [rx, ry + (ry < 4 ? 2.25 : .48)];
+}
+
+export function runBlockLeverage(unit, blocker, defender, time) {
+  const job = unit.jobs.get(defender.player.id);
+  const puller = blocker.player.role === "line" && blocker.player.path.length >= 2 &&
+    Math.abs(blocker.player.path.at(-1)[0] - blocker.player.x) >= 3.6 &&
+    Math.abs(blocker.pos[0] - blocker.player.x) >= 2.0;
+  if (puller && !unit.logged.has(defender.player.id) && ["force", "spill"].includes(job.role)) {
+    unit.logged.add(defender.player.id);
+    const spill = job.role === "spill";
+    if (spill) unit.spill = { side: job.side, x: defender.pos[0], time };
+    emit(unit, time, unit.label(defender.player) + (spill ? " wrong-arms " : " boxes ") + blocker.player.label +
+      (spill ? " · ball can spill outside." : " · outside shoulder stays free."), defender.player, [...defender.pos]);
+  }
+  if (job.role === "force" || job.role === "keeper") return { x: job.side * .74, hold: puller ? -.11 : .02 };
+  if (job.role === "spill") return { x: job.side * (puller ? -.82 : -.23), hold: puller ? -.17 : .05 };
+  return { x: clamp((job.x - blocker.pos[0]) * .50, -.65, .65), hold: 0 };
+}
+
+export function runContact(runner, defense, roll) {
+  let contact = null;
+  let margin = Infinity;
+  for (const defender of defense) {
+    const range = distance(runner.pos, defender.pos);
+    if (range > 1.34) continue;
+    let finish = 1.06;
+    let canWrap = true;
+    if (defender.blocked) {
+      const blocker = defender.blocked.blocker;
+      const lateral = defender.pos[0] - blocker.pos[0];
+      const lineOpen = Math.abs(lateral) >= .26 && (runner.pos[0] - blocker.pos[0]) * signed(lateral) >= .45;
+      if (!lineOpen || runner.pos[1] < blocker.pos[1] - .40 || range > 1.10) continue;
+      finish = .92;
+      const grade = clamp(.45 + Math.abs(lateral) * .19 + (defender.blockGrade - blocker.blockGrade) * .46, .27, .79);
+      canWrap = roll("arm tackle:" + defender.player.id + ":" + blocker.player.id) <= grade;
+    }
+    const fit = range - finish + (canWrap ? 0 : .4);
+    if (fit >= margin) continue;
+    contact = { defender, finish: canWrap && range <= finish };
+    margin = fit;
+  }
+  return contact;
+}
+
+export function rateRunLane(unit, defense, x, y) {
+  let threat = 6;
+  let support = 6;
+  for (const d of defense) {
+    const job = unit.jobs.get(d.player.id);
+    const projected = moveToward(d.pos, d.intent, d.speed * .27);
+    const reach = d.blocked ? 1.85 : 0;
+    threat = Math.min(threat, distance(projected, [x, y]) + reach);
+    if (job.role !== "deep") support = Math.min(support, distance(projected, [x, y + 2.1]) + reach);
+  }
+  return threat + support * .30;
+}
+
+function moveToward(from, goal, amount) {
+  const length = goal ? distance(from, goal) : 0;
+  if (length <= .001) return from;
+  const share = Math.min(1, amount / length);
+  return [from[0] + (goal[0] - from[0]) * share, from[1] + (goal[1] - from[1]) * share];
+}
+
+export function logRunRead(unit, carrier, lane, time, text) {
+  unit.lane = { x: lane[0], depth: lane[1], text };
+  emit(unit, time, carrier.player.label + " " + text + ".");
+}
+
+export function logRunContact(unit, carrier, defender, time) {
+  if (unit.contact || !defender) return;
+  const job = unit.jobs.get(defender.player.id);
+  const depth = Math.round(carrier.pos[1] * 100) / 100;
+  unit.contact = { id: defender.player.id, name: unit.label(defender.player), depth, time, role: job.role };
+  const description = depth < -.04 ? Math.abs(depth).toFixed(1) + " yd behind the line" : Math.max(0, depth).toFixed(1) + " yd downfield";
+  emit(unit, time, unit.contact.name + " makes first contact · " + description + ".", defender.player, [...carrier.pos]);
+}
+
+export function runFitReview(unit) {
+  return { front: unit.front, edge: unit.edge, contact: unit.contact, lane: unit.lane || null,
+    notes: unit.notes, flow: unit.flow };
+}

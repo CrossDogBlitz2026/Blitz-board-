@@ -1,11 +1,13 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, HASHES, gameSituation, shiftedPlayer, spotResult } from "./situation.js?rev=6";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=6";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=6";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=6";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=6";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=6";
+import { FIELD, HASHES, gameSituation, shiftedPlayer, spotResult } from "./situation.js?rev=7";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=7";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=7";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=7";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=7";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=7";
+import { alignRunFront, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
+  runContact, logRunRead, logRunContact, runFitReview } from "./run-fits.js?rev=7";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -463,6 +465,15 @@ function defensiveGoal(athlete, playContext, time) {
     return [returner.pos[0] + (pos[0] - returner.pos[0]) * .14, returner.pos[1] - 2.6];
   }
   if (playContext.catchRun) return playContext.catchRun.runner.pos;
+  if (isRun && playContext.runFits) {
+    if (player.kind === "blitz" && !rushActive(athlete, time)) return pos;
+    const job = playContext.runFits.jobs.get(player.id);
+    const goal = runFitGoal(playContext.runFits, athlete, playContext, time);
+    const followsRushPath = player.kind === "blitz" && player.path.length && athlete.next < player.path.length
+      && time < exchange.end + .20 && !["dive", "keeper"].includes(job.role);
+    if (followsRushPath) return rushRoute(athlete, routes.get(player.id), goal || pos);
+    if (goal) return goal;
+  }
   if (player.kind === "blitz") {
     if (!rushActive(athlete, time)) return pos;
     const pursuit = isRun && time >= exchange.end + .05 ? carrier.pos : quarterback.pos;
@@ -475,7 +486,7 @@ function defensiveGoal(athlete, playContext, time) {
   }
 
   const runReaction = exchange.draw ? 1.02 : Math.max(.68, exchange.end + .15);
-  if (isRun && time >= runReaction + (player.role === "safety" ? .18 : 0)) return carrier.pos;
+  if (isRun && !playContext.runFits && time >= runReaction + (player.role === "safety" ? .18 : 0)) return carrier.pos;
 
   if (scramble) {
     const reaction = player.kind === "spy" ? .12 : player.role === "safety" ? .65 : .48;
@@ -578,7 +589,8 @@ function engage(blocker, defender, time, context) {
   else if (defender.player.rushMove === "bull") hold -= Math.max(0, .49 - leverage * .27);
   else if (defender.player.rushMove === "counter") hold -= .23;
   hold += blocker.blockGrade - defender.blockGrade - leverage * .18;
-  defender.blocked = { blocker, start: time, until: time + Math.max(.68, hold) };
+  const runLever = context.runFits ? runBlockLeverage(context.runFits, blocker, defender, time) : null;
+  defender.blocked = { blocker, start: time, until: time + Math.max(.68, hold + (runLever?.hold || 0)), runLever };
   defender.hasBeenBlocked = true;
   blocker.opponent = defender;
   blocker.tookBlock = true;
@@ -634,26 +646,31 @@ function assignRunBlocks(blockers, defense, time, context) {
 }
 
 function cutRunner(context, defense, time) {
-  const { run, cut, carrier, off, snapped, events, situation } = context;
-  if (!cut || cut.decided || time < (run.cutAt || .83)) return;
+  const { run, cut, carrier, off, snapped, events, situation, runFits } = context;
+  if (!cut || cut.decided) return;
+  const spill = runFits?.spill;
+  if (run.cut ? time < (run.cutAt || .83) : !spill || time < context.exchange.end + .05) return;
+  if (!run.cut && Math.abs(carrier.pos[0] - spill.x) > 3.5) return;
   cut.decided = true;
-  if (carrier.pos[1] >= 1.2) return;
+  if (carrier.pos[1] >= (run.cut ? 1.2 : 1.95)) return;
   const center = off.get("C").player.x;
   const edge = Math.min(situation.goal + .24, 2.25);
   const next = Math.max(carrier.pos[1] + .4, edge);
-  const lanes = run.cut.map((offset, index) => {
+  const landmark = spill ? spill.x - center : 0;
+  const offsets = run.cut || [landmark - spill.side * .80, landmark + spill.side * 2.45];
+  const lanes = offsets.map((offset, index) => {
     const x = center + offset;
-    const gap = closestDefender([x, next], defense).range;
-    const support = closestDefender([x, next + 2], defense).range;
-    return { x, offset, grade: Math.min(gap, 6) + Math.min(support, 6) * .26
-      - Math.abs(x - carrier.pos[0]) * .29 + (index ? 0 : .28) };
+    const room = runFits ? rateRunLane(runFits, defense, x, next)
+      : Math.min(closestDefender([x, next], defense).range, 6) + Math.min(closestDefender([x, next + 2], defense).range, 6) * .26;
+    return { x, offset, grade: room - Math.abs(x - carrier.pos[0]) * .29 + (index ? 0 : .28) };
   }).sort((a, b) => b.grade - a.grade);
   const lane = lanes[0];
   const points = [[lane.x, next], [lane.x, Math.max(next, Math.min(situation.front, 12))], [lane.x, situation.front - .3]];
   snapped.set(carrier.player.id, makeSampler({ x: carrier.pos[0], y: carrier.pos[1] }, points.map(clampPoint), carrier.speed, time));
-  const read = Math.abs(lane.offset - run.cut[0]) < .01 ? "hit the designed lane"
-    : Math.abs(lane.offset) < Math.abs(run.cut[0]) ? "cut inside the flow" : "bounced outside";
-  events.push({ time, text: carrier.player.label + " read the blocks and " + read + "." });
+  const read = Math.abs(lane.offset - offsets[0]) < .01 ? "hit the designed lane"
+    : Math.abs(lane.offset) < Math.abs(offsets[0]) ? "cut inside the flow" : "bounced outside";
+  if (runFits) logRunRead(runFits, carrier, points[0], time, "read the blocks and " + read);
+  else events.push({ time, text: carrier.player.label + " read the blocks and " + read + "." });
 }
 
 function updateBlocker(blocker, isRun, time) {
@@ -773,11 +790,13 @@ function finishRun(carrier, defender, outOfBounds, situation) {
 }
 
 function readOption(context, time) {
-  const { read, quarterback, snapped, events } = context;
+  const { read, quarterback, snapped, events, runFits } = context;
   if (!read || read.decided || time < .56) return;
   read.decided = true;
   const defensiveEnd = read.defender;
-  const kept = defensiveEnd.pos[0] - quarterback.pos[0] < 5.9;
+  const endJob = runFits?.jobs.get(defensiveEnd.player.id);
+  const edgeX = runFits?.gaps[runFits.edgeGaps[endJob.side]];
+  const kept = runFits ? (defensiveEnd.pos[0] - edgeX) * endJob.side < .38 : defensiveEnd.pos[0] - quarterback.pos[0] < 5.9;
   if (kept) {
     context.carrier = quarterback;
     const [x, y] = quarterback.pos;
@@ -785,7 +804,14 @@ function readOption(context, time) {
   }
   const action = kept ? "QB kept it" : "Handoff to RB";
   const readText = label(defensiveEnd.player) + (kept ? " closed inside." : " held width.");
-  events.push({ time, text: action + " · " + readText });
+  const swap = runFits && [...runFits.jobs.values()].find(job => job.role === "keeper");
+  if (swap) {
+    const note = { time, text: action + " · " + readText + " " + label(swap.player) + " scrapes outside for the QB.",
+      fit: { id: swap.id, point: [swap.x + swap.side * 1.25, .8] } };
+    events.push(note);
+    runFits.notes.push(note);
+  } else if (runFits) logRunRead(runFits, kept ? quarterback : context.carrier, [context.carrier.pos[0], 0], time, "has the ball · " + readText.slice(0, -1));
+  else events.push({ time, text: action + " · " + readText });
 }
 
 function beginScramble(quarterback, defense, time) {
@@ -835,9 +861,10 @@ function finishPick(takeaway, situation) {
   };
 }
 
-export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage = false } = {}) {
+export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage = false, legacyRun = false } = {}) {
   const situation = gameSituation(setup);
-  const aligned = legacyCoverage ? setup.defense : alignCoverage(setup);
+  const players = legacyCoverage ? setup.defense : alignCoverage(setup);
+  const aligned = legacyRun ? players : alignRunFront({ ...setup, defense: players });
   const motion = buildMotion({ ...setup, defense: aligned });
   const play = { ...setup, ...situation, offense: motion?.offense || setup.offense, defense: motion?.defense || aligned };
   const keepInField = ([x, y]) => [x, clamp(y, situation.back, situation.front)];
@@ -878,7 +905,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
   });
   const movers = offense.filter(athlete => !athlete.isBlocking);
   const read = run?.read ? { defender: defense.find(athlete => athlete.player.id === run.read), decided: false } : null;
-  const hasCut = run?.cut && !play.customOffense;
+  const hasCut = run && (run.cut || !legacyRun) && !play.customOffense;
   const snapped = new Map();
   for (const { player, speed } of offense) {
     let route = player.path;
@@ -909,6 +936,8 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, fake: play.personnel === "00" ? 0 : preset.fake,
     pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage };
+  const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
+  context.runFits = runFits;
   if (front) {
     const direction = front.direction > 0 ? "right" : "left";
     const name = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + direction;
@@ -941,7 +970,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
         if ((mover === quarterback && scramble) || mover === context.catchRun?.runner) continue;
         const previous = mover.pos;
         mover.pos = keepInField(snapped.get(mover.player.id)(time));
-        if (mover === quarterback) {
+        if (mover === quarterback || runFits && mover === carrier) {
           mover.velocity = [(mover.pos[0] - previous[0]) / STEP, (mover.pos[1] - previous[1]) / STEP];
         }
       }
@@ -951,7 +980,13 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
 
     if (coverage && !isRun && !pass && !scramble) readCoverage(coverage, time, situation.goal);
     releaseBlocks(defense, blockers, time, context);
-    if (isRun) assignRunBlocks(blockers, defense, time, context);
+    if (isRun) {
+      if (runFits) {
+        readRunFlow(runFits, context, time);
+        for (const defender of defense) defender.intent = defensiveGoal(defender, context, time);
+      }
+      assignRunBlocks(blockers, defense, time, context);
+    }
     else {
       for (const defender of defense) defender.intent = defensiveGoal(defender, context, time);
       if (screen && !escortsReleased && time >= screen.breakAt) {
@@ -994,9 +1029,10 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
 
     const flightPoint = pass ? mix(pass.origin, pass.targetPoint, clamp((time - pass.start) / pass.airTime, 0, 1)) : null;
     for (const defender of defense) {
+      const contact = defender.blocked?.blocker.pos;
       const goal = defender.blocked
-        ? isRun ? [defender.blocked.blocker.pos[0], defender.blocked.blocker.pos[1] + .80] : engagedRushPoint(defender)
-        : isRun ? defensiveGoal(defender, context, time) : defender.intent;
+        ? isRun ? [contact[0] + (defender.blocked.runLever?.x || 0), contact[1] + .80] : engagedRushPoint(defender)
+        : isRun && !runFits ? defensiveGoal(defender, context, time) : defender.intent;
       const burst = Math.min(1, .50 + time * 2.3);
       const speedRush = !isRun && defender.player.kind === "blitz" && defender.player.rushMove === "speed" ? 1.115 : 1;
       const speed = defender.speed * (defender.blocked ? .39 : speedRush);
@@ -1026,10 +1062,13 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
           : exchange.pitch ? "QB pitched to RB." : exchange.draw ? "Delayed handoff to RB." : "Handoff to RB." });
       }
       const runner = context.carrier;
-      const nearest = closestDefender(runner.pos, defense);
+      const contact = runFits ? runContact(runner, defense, roll) : null;
+      const nearest = runFits ? null : closestDefender(runner.pos, defense);
+      const tackler = contact?.finish ? contact.defender : nearest?.range <= 1.06 ? nearest.found : null;
+      if (contact && runner.pos[1] < situation.goal) logRunContact(runFits, runner, contact.defender, time);
       const reachedSideline = Math.abs(runner.pos[0]) >= FIELD.right - .48;
-      if (nearest.range <= 1.06 || reachedSideline || runner.pos[1] >= Math.min(29.45, situation.goal)) {
-        result = finishRun(runner, nearest.range <= 1.06 ? nearest.found : null, reachedSideline, situation);
+      if (tackler || reachedSideline || runner.pos[1] >= Math.min(29.45, situation.goal)) {
+        result = finishRun(runner, tackler, reachedSideline, situation);
       }
     }
 
@@ -1138,6 +1177,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
   if (result.spotY === undefined) result.spotY = 0;
   events.push({ time: duration, text: result.title });
   return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
+    runFit: runFits && runFitReview(runFits),
     motion: recordFrames ? motion : null, duration, seed,
     rushers: defense.filter(athlete => athlete.player.kind === "blitz").length, isRun };
 }

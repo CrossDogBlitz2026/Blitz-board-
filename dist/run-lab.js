@@ -1,0 +1,40 @@
+import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=7";
+import { playSucceeded } from "./situation.js?rev=7";
+import { RUN_PACKAGES } from "./run-fits.js?rev=7";
+
+const MENU = ["inside", "stretch", "duo", "power", "counter", "read", "qbPower"];
+
+export function runLabCases(play, scope, alternate) {
+  const current = OFFENSIVE_CALLS[play.offenseCall].type === "run";
+  const compatible = MENU.filter(id => callFitsPersonnel(id, play.personnel));
+  const calls = scope === "current" && current ? [play.offenseCall] : compatible;
+  return calls.map(id => {
+    const setup = id === play.offenseCall ? play : {
+      ...play, offenseCall: id, customOffense: false, motion: null, qbRead: "auto",
+      offense: makeOffense(id, play.personnel, play.formation, play.hash)
+    };
+    const variant = RUN_PACKAGES[alternate];
+    const defense = setup.defense.map(({ runRole, runGap, ...player }) => player);
+    return {
+      call: id, name: OFFENSIVE_CALLS[id].name, setup,
+      alternative: { ...setup, defense, runFront: variant.front, runEdge: variant.edge }
+    };
+  });
+}
+
+export function summarizeRuns(runs) {
+  const result = { reps: 0, yards: 0, stuff: 0, explosive: 0, stops: 0, contacted: 0, contactYards: 0 };
+  for (const { rep, setup } of runs) {
+    const yards = rep.result.spotY ?? rep.result.yards;
+    result.reps++;
+    result.yards += yards;
+    if (yards <= 0) result.stuff++;
+    if (yards >= 10) result.explosive++;
+    if (!playSucceeded(rep.result, setup)) result.stops++;
+    if (rep.runFit?.contact) {
+      result.contacted++;
+      result.contactYards += rep.runFit.contact.depth;
+    }
+  }
+  return result;
+}
