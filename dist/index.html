@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101519">
+  <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
+  <title>Blitz Board</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./board.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>Blitz Board</span></div>
+      <div class="header-actions">
+        <button id="open-playbook" class="button quiet" type="button">Playbook <span id="saved-count" class="saved-count"></span></button>
+        <button id="open-save" class="button outline" type="button">Save play</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <div class="page-heading">
+      <h1>Play designer</h1>
+      <div class="legend" aria-label="Field key">
+        <span><i class="team-marker defense" aria-hidden="true"></i> Defense</span>
+        <span><i class="team-marker offense" aria-hidden="true"></i> Offense</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="field-panel panel" aria-label="Play drawing and simulation">
+        <div class="toolbar">
+          <div class="segmented team-switch" role="group" aria-label="Team to edit">
+            <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
+            <button id="edit-offense" type="button" aria-pressed="false">Offense</button>
+          </div>
+          <div class="tools">
+            <div class="segmented" role="group" aria-label="Drawing tool">
+              <button id="draw-mode" type="button" aria-pressed="true">Draw</button>
+              <button id="move-mode" type="button" aria-pressed="false">Move</button>
+            </div>
+            <button id="undo" class="button plain" type="button" disabled>Undo</button>
+          </div>
+        </div>
+
+        <div id="pitch" class="pitch">
+          <canvas id="field" tabindex="0" aria-label="Football field. Drag from a player in Draw mode to set their path, or select Move to adjust their starting position. Use the player control to edit without dragging."></canvas>
+          <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
+          <span class="field-direction" aria-hidden="true">↑ UPFIELD</span>
+        </div>
+
+        <div class="transport">
+          <button id="run-play" type="button" class="button primary"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Run play</span></button>
+          <button id="rewind" type="button" class="button plain" aria-label="Reset to the snap" disabled>Reset</button>
+          <div class="timeline">
+            <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Replay timeline">
+            <output id="clock" for="time-slider">0.00 s</output>
+          </div>
+          <label class="speed-control">
+            <span class="sr-only">Playback speed</span>
+            <select id="speed" aria-label="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+        <p class="field-hint" id="field-hint">Drag from a player to draw their path. Use Move to adjust the formation.</p>
+      </section>
+
+      <section class="panel sidebar-panel matchup" aria-labelledby="matchup-title">
+        <h2 id="matchup-title">Matchup</h2>
+        <div class="matchup-calls">
+          <label class="input-label call">
+            <span><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
+            <select id="offense-call"></select>
+          </label>
+          <label class="input-label call">
+            <span><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
+            <select id="defense-call"></select>
+          </label>
+        </div>
+        <label class="input-label protection">
+          <span id="protection-label">Pass protection</span>
+          <select id="protection">
+            <option value="five">5-man protection</option>
+            <option value="back">Keep RB in (6-man)</option>
+            <option value="left">Slide left (5-man)</option>
+            <option value="right">Slide right (5-man)</option>
+          </select>
+        </label>
+        <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
+      </section>
+
+      <section id="assignment-panel" class="panel sidebar-panel assignment" aria-labelledby="assignment-title">
+        <div class="assignment-head">
+          <h2 id="assignment-title">Player assignment</h2>
+          <span id="player-pill" class="player-pill defense">M</span>
+        </div>
+        <label class="input-label">
+          <span class="sr-only">Selected player</span>
+          <select id="players" aria-label="Selected player"></select>
+        </label>
+        <div id="assignment-tools"></div>
+      </section>
+
+      <section class="panel sidebar-panel result" aria-labelledby="result-title">
+        <div class="result-heading">
+          <h2 id="result-title">Play result</h2>
+          <span id="result-state" class="result-state">Ready</span>
+        </div>
+        <div id="result-detail" class="result-detail" aria-live="polite">
+          <p id="result-outcome">Run a play to see the outcome.</p>
+          <p id="result-note" hidden></p>
+        </div>
+        <dl class="metrics">
+          <div><dt>Rushers</dt><dd id="rushers-stat">6</dd></div>
+          <div><dt>Pressure</dt><dd id="pressure-stat">—</dd></div>
+          <div><dt>QB release</dt><dd id="release-stat">—</dd></div>
+        </dl>
+        <details class="model-note">
+          <summary>About the simulation</summary>
+          <p>The model uses simplified blocking, pursuit, and coverage rules. The same setup produces the same result, so you can change one assignment and compare.</p>
+        </details>
+      </section>
+    </div>
+    <p id="notification" class="notification" role="status" hidden></p>
+  </main>
+
+  <dialog id="save-dialog" aria-labelledby="save-title">
+    <form id="save-form">
+      <div class="dialog-head"><h2 id="save-title">Save matchup</h2><button type="button" class="button plain" data-close="save-dialog" aria-label="Close">✕</button></div>
+      <label class="input-label"><span>Play name</span><input id="play-name" name="play-name" maxlength="70" required autocomplete="off"></label>
+      <p class="dialog-help">Saves the offense, defense, and assignments in this browser.</p>
+      <button class="button primary" type="submit">Save play</button>
+    </form>
+  </dialog>
+
+  <dialog id="playbook-dialog" aria-labelledby="playbook-title">
+    <div class="dialog-head"><h2 id="playbook-title">Playbook</h2><button type="button" class="button plain" data-close="playbook-dialog" aria-label="Close">✕</button></div>
+    <div id="saved-plays"></div>
+  </dialog>
+
+  <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+    <div class="dialog-head"><h2 id="compare-title">Offense comparison</h2><button type="button" class="button plain" data-close="compare-dialog" aria-label="Close">✕</button></div>
+    <p class="dialog-help" id="compare-description"></p>
+    <div class="table-wrap">
+      <table><thead><tr><th scope="col">Offense</th><th scope="col">Result</th><th scope="col">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
+    </div>
+  </dialog>
+</body>
+</html>
