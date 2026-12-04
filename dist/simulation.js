@@ -1,11 +1,13 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, HASHES, gameSituation, shiftedPlayer, spotResult } from "./situation.js?rev=5";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=5";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=5";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=5";
+import { FIELD, HASHES, gameSituation, shiftedPlayer, spotResult } from "./situation.js?rev=6";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=6";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=6";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=6";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=6";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=6";
 
-export { FIELD, PROTECTIONS, protectionFront };
+export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
 
 export const PERSONNEL = {
@@ -54,25 +56,6 @@ export const GAPS = {
   bRight: { name: "Right B gap", x: 3.7 },
   cLeft: { name: "Left edge", x: -8.4 },
   cRight: { name: "Right edge", x: 8.4 }
-};
-
-export const ZONES = {
-  flatLeft: { name: "Left flat", point: [-18.5, 4] },
-  flatRight: { name: "Right flat", point: [18.5, 4] },
-  hookLeft: { name: "Left hook", point: [-8, 8] },
-  hook: { name: "Middle hook", point: [0, 7.5] },
-  hookRight: { name: "Right hook", point: [8, 8] },
-  curlLeft: { name: "Left curl", point: [-14, 10] },
-  curlRight: { name: "Right curl", point: [14, 10] },
-  thirdLeft: { name: "Deep left third", point: [-17, 19] },
-  deep: { name: "Deep middle", point: [0, 21] },
-  thirdRight: { name: "Deep right third", point: [17, 19] },
-  halfLeft: { name: "Deep left half", point: [-11, 21] },
-  halfRight: { name: "Deep right half", point: [11, 21] },
-  quarterLO: { name: "Left outside quarter", point: [-20, 18.5] },
-  quarterLI: { name: "Left inside quarter", point: [-6.8, 18.5] },
-  quarterRI: { name: "Right inside quarter", point: [6.8, 18.5] },
-  quarterRO: { name: "Right outside quarter", point: [20, 18.5] }
 };
 
 const offenseLineup = [
@@ -187,78 +170,6 @@ export const OFFENSIVE_CALLS = {
   ...BUILT_IN_CONCEPTS,
   blank: { name: "Blank Pass", group: "custom", type: "pass", ready: 1.45, reads: ["X", "Y", "H", "Z", "RB"], routes: {},
     note: "Start with a legal formation and draw your own routes and quarterback path." }
-};
-
-const rush = (gap, delay = 0) => ({ kind: "blitz", gap, delay });
-const cover = zone => ({ kind: "zone", zone });
-const man = target => ({ kind: "man", target });
-const match = (zone, target) => ({ kind: "zone", zone, match: target });
-const front = { LE: rush("cLeft"), NT: rush("aLeft"), DT: rush("bRight"), RE: rush("cRight") };
-
-export const DEFENSIVE_CALLS = {
-  overload: {
-    name: "Nickel Overload",
-    align: { MIKE: [2.25, 3.4], SS: [11, 3.55], FS: [-.3, 14.75] },
-    jobs: { ...front, WILL: cover("hook"), MIKE: rush("aRight"), NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("deep"), SS: rush("cRight", .15) }
-  },
-  doubleA: {
-    name: "Double A-gap Blitz",
-    align: { MIKE: [1.22, 2.65], WILL: [-1.5, 2.95] },
-    jobs: { ...front, NT: rush("bLeft"), MIKE: rush("aRight"), WILL: rush("aLeft"), NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("halfLeft"), SS: cover("halfRight") }
-  },
-  firezone: {
-    name: "Nickel Fire Zone",
-    align: { WILL: [-4.5, 3.45], NCB: [-10.8, 3.3], FS: [0, 13.9], SS: [11, 6.7] },
-    jobs: { ...front, LE: cover("hookLeft"), WILL: rush("bLeft"), NCB: rush("cLeft", .12), MIKE: cover("hook"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
-  },
-  crossdog: {
-    name: "Cross Dog Blitz",
-    align: { WILL: [-2.8, 4.2], MIKE: [2.8, 4.2] },
-    jobs: {
-      ...front, NT: rush("bLeft"),
-      WILL: { ...rush("aRight"), path: [[.25, 2.45], [1.2, .06]] },
-      MIKE: { ...rush("aLeft", .25), path: [[-.25, 2.7], [-1.2, .06]] },
-      NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("halfLeft"), SS: cover("halfRight")
-    }
-  },
-  simMug: {
-    name: "Double Mug · Sim Pressure",
-    align: { WILL: [-1.3, 2.45], MIKE: [1.3, 2.45], FS: [0, 14.2], SS: [11.2, 6.25] },
-    jobs: { ...front, LE: cover("flatLeft"), WILL: rush("aLeft"), MIKE: cover("hook"),
-      NCB: cover("curlLeft"), SS: cover("curlRight"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
-  },
-  zero: {
-    name: "Cover 0 · Six-man Pressure",
-    align: { WILL: [-3.55, 3.2], MIKE: [3.45, 3.2], FS: [-5.35, 5.9], SS: [9.55, 5.25] },
-    jobs: { ...front, WILL: rush("aLeft"), MIKE: rush("aRight", .12), NCB: man("H"),
-      LCB: man("X"), RCB: man("Z"), FS: man("RB"), SS: man("Y") }
-  },
-  cover2: {
-    name: "Cover 2",
-    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("hook"), LCB: cover("flatLeft"), RCB: cover("flatRight"), FS: cover("halfLeft"), SS: cover("halfRight") }
-  },
-  cover3: {
-    name: "Cover 3",
-    align: { FS: [-.15, 13.9], SS: [12.1, 5.2] },
-    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlLeft"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
-  },
-  quarters: {
-    name: "Cover 4 Match",
-    align: { LCB: [-20.4, 7.2], RCB: [20.4, 7.2], FS: [-8.4, 12.9], SS: [8.4, 12.9] },
-    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("flatLeft"),
-      LCB: match("quarterLO", "left1"), FS: match("quarterLI", "left2"), SS: match("quarterRI", "right2"), RCB: match("quarterRO", "right1") }
-  },
-  cover6: {
-    name: "Cover 6 · Quarters right",
-    align: { RCB: [20.7, 7.1], FS: [-10.5, 13.8], SS: [8.4, 12.8] },
-    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hook"), NCB: cover("flatRight"), LCB: cover("flatLeft"),
-      FS: cover("halfLeft"), SS: match("quarterRI", "right2"), RCB: match("quarterRO", "right1") }
-  },
-  cover1: {
-    name: "Cover 1 Robber",
-    align: { FS: [0, 14.2], SS: [3.6, 10] },
-    jobs: { ...front, WILL: man("RB"), MIKE: man("Y"), NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("deep"), SS: cover("hook") }
-  }
 };
 
 export const ELIGIBLE = ["X", "H", "Y", "Z", "RB"];
@@ -578,6 +489,7 @@ function defensiveGoal(athlete, playContext, time) {
   }
 
   if (pass && breaksOnPass(athlete, pass, time)) return pass.targetPoint;
+  if (athlete.coverage && athlete.matched) return coverageGoal(playContext.coverage, athlete, time);
 
   if (player.kind === "spy") {
     const shadow = spyPoint(player, quarterback.pos[0]);
@@ -598,6 +510,7 @@ function defensiveGoal(athlete, playContext, time) {
     return [player.x + fake * .75, Math.max(1.75, player.y - 1.55)];
   }
 
+  if (athlete.coverage) return coverageGoal(playContext.coverage, athlete, time);
   const matchTarget = athlete.matchTarget;
   if (matchTarget && !isRun && !pass) {
     const receiver = off.get(matchTarget);
@@ -922,10 +835,11 @@ function finishPick(takeaway, situation) {
   };
 }
 
-export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
+export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage = false } = {}) {
   const situation = gameSituation(setup);
-  const motion = buildMotion(setup);
-  const play = { ...setup, ...situation, offense: motion?.offense || setup.offense, defense: motion?.defense || setup.defense };
+  const aligned = legacyCoverage ? setup.defense : alignCoverage(setup);
+  const motion = buildMotion({ ...setup, defense: aligned });
+  const play = { ...setup, ...situation, offense: motion?.offense || setup.offense, defense: motion?.defense || aligned };
   const keepInField = ([x, y]) => [x, clamp(y, situation.back, situation.front)];
   const preset = OFFENSIVE_CALLS[play.offenseCall];
   const isRun = preset.type === "run";
@@ -943,11 +857,11 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
     const [, y] = keepInField(origin(player));
     return makeAthlete({ ...player, position, y }, variation);
   });
-  const distribution = receiverDistribution(play.offense);
+  const distribution = legacyCoverage ? receiverDistribution(play.offense) : null;
   const defense = play.defense.map(player => {
     const [, y] = keepInField(origin(player));
     const athlete = makeAthlete({ ...player, y }, variation);
-    athlete.matchTarget = matchReceiver(player.match, distribution);
+    if (distribution) athlete.matchTarget = matchReceiver(player.match, distribution);
     return athlete;
   });
   const off = new Map(offense.map(athlete => [athlete.player.id, athlete]));
@@ -980,6 +894,7 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
   const routes = new Map(play.defense.map(player => [player.id, rushEntry(player, snap.pos[0])]));
   const frames = [];
   const events = [...(motion?.calls || []), { time: 0, text: "Snap" }];
+  const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label);
   const checkRelease = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
   let checkComplete = false;
   let escortsReleased = false;
@@ -993,7 +908,7 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
   const qbPlan = isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, fake: play.personnel === "00" ? 0 : preset.fake,
-    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll };
+    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage };
   if (front) {
     const direction = front.direction > 0 ? "right" : "left";
     const name = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + direction;
@@ -1005,7 +920,7 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
     if (!recordFrames) return;
     frames.push({
       offense: offense.map(athlete => [...athlete.pos]), defense: defense.map(athlete => [...athlete.pos]),
-      ball: [...ball], blocks: defense.flatMap((defender, index) => (
+      ball: [...ball], matches: coverage ? coverageLinks(coverage) : [], blocks: defense.flatMap((defender, index) => (
         defender.blocked ? [[offense.indexOf(defender.blocked.blocker), index]] : []
       ))
     });
@@ -1034,6 +949,7 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
       if (context.catchRun) advanceCatch(context.catchRun, defense, situation);
     }
 
+    if (coverage && !isRun && !pass && !scramble) readCoverage(coverage, time, situation.goal);
     releaseBlocks(defense, blockers, time, context);
     if (isRun) assignRunBlocks(blockers, defense, time, context);
     else {
@@ -1221,6 +1137,7 @@ export function simulate(setup, { seed = 0, recordFrames = true } = {}) {
   if (!result) result = { code: "incomplete", yards: 0, kind: "neutral", title: "Play ended", note: "The replay reached its 7.2 s limit." };
   if (result.spotY === undefined) result.spotY = 0;
   events.push({ time: duration, text: result.title });
-  return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, motion: recordFrames ? motion : null, duration, seed,
+  return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
+    motion: recordFrames ? motion : null, duration, seed,
     rushers: defense.filter(athlete => athlete.player.kind === "blitz").length, isRun };
 }

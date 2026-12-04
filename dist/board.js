@@ -2,15 +2,17 @@ import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
   PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES, PERSONNEL, FORMATIONS,
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
-  clamp, clampPoint, defaultGap, defaultMan, defaultZone, zonePoint, defensePath, routeTemplate, simulate,
+  clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=5";
+} from "./simulation.js?rev=6";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, gameSituation, fieldPosition, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=5";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=5";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=5";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=5";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=6";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=6";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=6";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=6";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=6";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=6";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -62,7 +64,7 @@ function validPlay(candidate) {
 
 const savedDraft = readStorage(draftKey, null);
 const savedBook = readStorage(bookKey, []);
-let play = validPlay(savedDraft) ? savedDraft : createPlay("mesh", "doubleA");
+let play = validPlay(savedDraft) ? updateSavedDefense(savedDraft) : createPlay("mesh", "quarters");
 const savedDrive = readStorage(driveKey, null);
 let drive = savedDrive?.start && Array.isArray(savedDrive.entries) ? savedDrive : null;
 let playbook = Array.isArray(savedBook) ? savedBook.filter(entry => entry.id && typeof entry.name === "string" && validPlay(entry.play)) : [];
@@ -76,6 +78,10 @@ let previewSetup = null;
 let previewSituation = null;
 let previewSnap = 0;
 let motionPreview = null;
+let coveragePreview = null;
+let coverageFocus = [];
+let paths = "team";
+let librarySide = "offense";
 let situation = gameSituation(play);
 let time = 0;
 let atEdit = true;
@@ -98,25 +104,34 @@ function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
 }
 
+function updateSavedDefense(setup) {
+  if (setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
+  const useCurrent = setup.defense.some(player => player.coverageSlot || player.zoneTechnique);
+  return useCurrent ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash) };
+}
+
 function availableConcepts() {
+  return librarySide === "defense" ? Object.entries(DEFENSIVE_CALLS) : offensiveConcepts();
+}
+
+function offensiveConcepts() {
   return Object.entries(OFFENSIVE_CALLS).filter(([id]) => callFitsPersonnel(id, play.personnel));
 }
 
-function fillOffenseMenu() {
-  const concepts = availableConcepts();
+function fillCallMenu(select, concepts, families, current, edited) {
   const groups = [];
-  for (const [id, title] of Object.entries(CONCEPT_GROUPS)) {
+  for (const [id, title] of Object.entries(families)) {
     const entries = concepts.filter(([, call]) => call.group === id);
     if (!entries.length) continue;
     const group = document.createElement("optgroup");
     group.label = title;
     for (const [key, { name }] of entries) {
-      const selected = key === play.offenseCall;
-      group.append(new Option(name + (selected && play.customOffense ? " (edited)" : ""), key, false, selected));
+      const selected = key === current;
+      group.append(new Option(name + (selected && edited ? " (edited)" : ""), key, false, selected));
     }
     groups.push(group);
   }
-  $("offense-call").replaceChildren(...groups);
+  select.replaceChildren(...groups);
 }
 
 function addSelect(text, options, value, onChange) {
@@ -177,6 +192,7 @@ function invalidatePlayback() {
   previewSetup = null;
   previewSituation = null;
   previewSnap = 0;
+  coverageFocus = [];
   seriesRun = null;
   reviewedPreview = null;
   $("play-breakdown").hidden = true;
@@ -200,6 +216,7 @@ function changed(action, editedSide) {
   if (editedSide === "defense") play.customDefense = true;
   if (play.qbRead !== "auto" && !canTarget(play.qbRead)) play.qbRead = "auto";
   if (play.motion?.player && !motionPlayers(play).some(p => p.id === play.motion.player)) play.motion = null;
+  play.defense = alignCoverage(play);
   invalidatePlayback();
   saveDraft();
   refresh();
@@ -231,11 +248,8 @@ function loadDefense(call) {
 
 function updateMatchup() {
   const personnel = play.personnel || "11";
-  const defenseOptions = optionPairs(DEFENSIVE_CALLS).map(([id, label]) => [
-    id, label + (id === play.defenseCall && play.customDefense ? " (edited)" : "")
-  ]);
-  fillOffenseMenu();
-  makeOptions($("defense-call"), defenseOptions, play.defenseCall);
+  fillCallMenu($("offense-call"), offensiveConcepts(), CONCEPT_GROUPS, play.offenseCall, play.customOffense);
+  fillCallMenu($("defense-call"), Object.entries(DEFENSIVE_CALLS), DEFENSE_FAMILIES, play.defenseCall, play.customDefense);
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
   makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), pickFormation(personnel, play.formation));
@@ -318,9 +332,29 @@ function defenseAssignment(player, container) {
       if (zone === "custom") return;
       changed(() => { player.zone = zone; player.path = []; }, "defense");
     }));
-    options.append(addSelect("Vertical match", [["", "No match"], ...optionPairs(MATCH_KEYS), ...eligibleOptions()], player.match || "", target => {
-      changed(() => { player.match = target || undefined; }, "defense");
-    }));
+    const job = coveragePreview?.jobs.get(player.id);
+    const current = player.matchRule || (player.match ? "vertical" : "call");
+    options.append(
+      addSelect("Zone technique", [["", "Use call or landmark"], ...optionPairs(ZONE_TECHNIQUES)], player.zoneTechnique || "", technique => {
+        changed(() => { player.zoneTechnique = technique || undefined; }, "defense");
+      }),
+      addSelect("Match rule", optionPairs(MATCH_RULES), current, rule => {
+        changed(() => {
+          player.matchRule = rule;
+          if (["vertical", "seam", "lock"].includes(rule)) player.match ||= (player.x < 0 ? "left2" : "right2");
+        }, "defense");
+      })
+    );
+    if (["vertical", "seam", "lock"].includes(current)) options.append(
+      addSelect("Match key at the snap", [...optionPairs(MATCH_KEYS), ...eligibleOptions()], player.match || "right2", target => {
+        changed(() => { player.match = target; }, "defense");
+      })
+    );
+    if (options.childElementCount) container.append(options);
+    const note = current === "call" && player.coverageSlot ? job?.name
+      : current === "call" || current === "off" ? ZONE_TECHNIQUES[job?.technique || "drop"].note : MATCH_RULES[current]?.note;
+    appendPathActions(container, player, note || "Choose a drop or read rule.");
+    return;
   }
   if (options.childElementCount) container.append(options);
   const help = {
@@ -424,8 +458,8 @@ function updateEditor() {
   const issue = formationIssue(play.offense);
   const hint = $("field-hint");
   hint.dataset.issue = String(Boolean(issue));
-  hint.textContent = issue || (mode === "move" ? "Drag a player to change where they line up."
-    : "Drag from a player to draw their path. Use Move to adjust the formation.");
+  hint.textContent = issue;
+  hint.hidden = !issue;
   makeOptions($("players"), play[side].map(player => [player.id, player.label + " · " + player.name]), selected[side]);
 
   const player = selectedPlayer();
@@ -457,6 +491,7 @@ function resultAtTime() {
   $("rushers-stat").textContent = rushers;
   $("pressure-stat").textContent = keyPressure;
   $("release-stat").textContent = keyPass;
+  $("open-film").dataset.ready = String(Boolean(ended));
 }
 
 function showPlayBreakdown() {
@@ -469,6 +504,8 @@ function showPlayBreakdown() {
     clock.className = "event-time";
     clock.textContent = formatTime(event.time);
     const button = makeButton("", "button plain", () => {
+      $("film-dialog").close();
+      coverageFocus = event.links || [];
       seek(event.time);
       if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "center" });
     });
@@ -524,7 +561,9 @@ function updateTransport() {
 
 function refresh() {
   situation = gameSituation(play);
+  play.defense = alignCoverage(play);
   motionPreview = buildMotion(play);
+  coveragePreview = coveragePlan(motionPreview ? { ...play, offense: motionPreview.offense } : play);
   updateMatchup();
   updateEditor();
   updateTransport();
@@ -748,7 +787,8 @@ function arrow(points, color, opts = {}) {
   ctx.restore();
 }
 
-function drawZones(setup) {
+function drawZones(setup, jobs) {
+  if (paths !== "all" && side !== "defense") return;
   const upper = pointOnScreen([0, view.situation.front])[1];
   const lower = pointOnScreen([0, view.situation.back])[1];
   ctx.save();
@@ -757,10 +797,11 @@ function drawZones(setup) {
   ctx.clip();
   for (const player of setup.defense) {
     if (player.kind !== "zone") continue;
-    const point = zonePoint(player);
+    const active = side === "defense" && selected.defense === player.id;
+    if (paths !== "all" && !active) continue;
+    const point = zoneAnchor(player, jobs?.get(player.id)?.zone);
     const [x, y] = pointOnScreen(displayPoint(point));
     const isDeep = point[1] > 13;
-    const active = side === "defense" && selected.defense === player.id;
     ctx.beginPath();
     ctx.ellipse(x, y, (isDeep ? 5.65 : 4.2) * view.scaleX, (isDeep ? 4.4 : 2.9) * view.scaleY, 0, 0, Math.PI * 2);
     ctx.fillStyle = active ? "#a6bcfa2c" : "#a6bcfa19";
@@ -778,16 +819,19 @@ function fieldPaths(setup) {
   const live = !atEdit && time >= 0;
   const players = atEdit || !preview?.motion ? setup : preview.motion;
   const motion = atEdit ? motionPreview : preview?.motion;
-  if (!live) drawZones(setup);
+  const jobs = setup === play ? coveragePreview?.jobs : null;
+  if (!live) drawZones(setup, jobs);
   for (const team of ["offense", "defense"]) {
     for (const player of players[team]) {
       if (gesture?.tool === "draw" && gesture?.id === player.id && gesture?.team === team && gesture.points.length > 1) continue;
       const active = side === team && selected[team] === player.id;
+      if (paths !== "all" && (live || (paths === "selected" ? !active : side !== team))) continue;
       const color = player.kind === "zone" ? colors.zone : player.kind === "spy" ? colors.spy : colors[team];
       const passJob = team === "offense" ? protectionJob(setup, player.id) : null;
       const isBlock = player.kind === "block" || passJob === "block";
       const blockRoute = isBlock && team === "offense" ? blockingPath(player, setup) : [];
-      let path = team === "defense" ? defensePath(player, players.offense) : player.path;
+      const zone = jobs?.get(player.id)?.zone;
+      let path = team === "defense" ? defensePath(zone ? { ...player, zone } : player, players.offense) : player.path;
       if (isBlock) path = blockRoute.length ? blockRoute : passJob === "block" ? [blockingPoint(player, setup)] : [];
       const alpha = live ? .17 : active ? .98 : side === team ? .66 : .55;
       const dashed = ["zone", "man", "spy"].includes(player.kind) || player.finish === "contain" || passJob === "check";
@@ -909,7 +953,14 @@ function drawField() {
   }
   if (frame) {
     for (const [blocker, defender] of frame.blocks) {
-      line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), "#eff8ffd0", 2);
+      line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), paths === "all" ? "#eff8ffb0" : "#eff8ff4e", 1.6);
+    }
+    const links = coverageFocus.length ? coverageFocus : paths === "all" ? frame.matches || [] : [];
+    for (const [defender, receiver] of links) {
+      const from = frame.defense[setup.defense.findIndex(player => player.id === defender)];
+      const to = frame.offense[setup.offense.findIndex(player => player.id === receiver)];
+      if (!from || !to) continue;
+      line(pointOnScreen(from), pointOnScreen(to), coverageFocus.length ? "#b9eaff" : "#b9eaff9d", coverageFocus.length ? 2.4 : 1.3, [4, 4]);
     }
   }
   const queued = [];
@@ -1032,6 +1083,7 @@ function drawEnd(event, commit = true) {
       const dy = y - player.y;
       player.x = x;
       player.y = y;
+      if (finished.team === "defense") player.fixedAlignment = true;
       player.path = player.path.map(([px, py]) => clampPoint([px + dx, py + dy]));
       if (player.blockPath) player.blockPath = player.blockPath.map(([px, py]) => clampPoint([px + dx, py + dy]));
     }, finished.team);
@@ -1044,10 +1096,14 @@ function drawEnd(event, commit = true) {
     return;
   }
   drawField();
+  openDialog("assignment-panel");
 }
 
 function openDialog(id) {
   const dialog = $(id);
+  for (const current of document.querySelectorAll("dialog[open]")) {
+    if (current !== dialog) current.close();
+  }
   if (!dialog.open) dialog.showModal();
 }
 
@@ -1109,11 +1165,11 @@ function updateDriveControls(ended) {
         : active ? (automatic ? "Next · " : "") + next
           : drive.status + " · " + drive.entries.length + (drive.entries.length === 1 ? " snap" : " snaps");
   const label = $("drive-status");
+  $("drive-strip").hidden = !active && !(playing && previewSnap);
   if (label.textContent !== status) label.textContent = status;
-  $("open-series").hidden = active && automatic;
+  $("open-series").hidden = !active || automatic;
   $("open-series").textContent = active ? "Auto offense" : "Start a series";
   $("open-series").disabled = playing;
-  $("review-drive").hidden = !drive;
   $("review-drive").disabled = Boolean(seriesRun);
   $("count-snap").hidden = !active || automatic;
   $("count-snap").disabled = !ended || !active || Boolean(film());
@@ -1128,6 +1184,7 @@ function showDrive() {
   stopPlayback();
   updateTransport();
   $("end-drive").hidden = !activeDrive();
+  $("drive-new").hidden = activeDrive();
   const entries = drive.entries;
   const title = drive.status === "active" ? "Drive in progress" : drive.status;
   const yards = Math.round(entries.reduce((sum, entry) => sum + (entry.spotY ?? entry.yards ?? 0), 0));
@@ -1152,7 +1209,7 @@ function showDrive() {
     if (validPlay(entry.setup)) {
       const watch = makeButton("Watch", "button plain watch-snap", () => {
         $("drive-dialog").close();
-        startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed }));
+        startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed, legacyCoverage: !entry.coverageRules }));
       });
       watch.setAttribute("aria-label", "Watch " + (OFFENSIVE_CALLS[entry.offense]?.name || "the snap") + " · " + down);
       result.append(watch);
@@ -1245,53 +1302,130 @@ function showReads() {
   openDialog("reads-dialog");
 }
 
-function browseConcepts() {
+function browseConcepts(team) {
   stopPlayback();
   updateTransport();
+  librarySide = team;
+  const defensive = team === "defense";
+  $("concept-title").textContent = defensive ? "Defensive calls" : "Offensive concepts";
   $("concept-search").value = "";
-  makeOptions($("concept-family"), [["", "All families"], ...Object.entries(CONCEPT_GROUPS)], "");
+  makeOptions($("concept-family"), [["", "All families"], ...Object.entries(defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS)], "");
   renderConcepts();
   openDialog("concept-dialog");
 }
 
 function renderConcepts() {
+  const defensive = librarySide === "defense";
+  const families = defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS;
   const query = $("concept-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const family = $("concept-family").value;
   const matching = availableConcepts().filter(([, call]) => {
-    const searchable = (call.name + " " + call.note + " " + CONCEPT_GROUPS[call.group]).toLowerCase();
+    const searchable = (call.name + " " + call.note + " " + families[call.group]).toLowerCase();
     return (!family || call.group === family) && query.every(term => searchable.includes(term));
   });
-  $("concept-summary").textContent = matching.length + (matching.length === 1 ? " concept" : " concepts")
-    + " · " + (PERSONNEL[play.personnel || "11"].name);
+  $("concept-summary").textContent = matching.length + (matching.length === 1 ? " call" : " calls")
+    + (defensive ? "" : " · " + PERSONNEL[play.personnel || "11"].name);
   const list = $("concept-list");
   list.replaceChildren();
   if (!matching.length) {
     const empty = document.createElement("p");
     empty.className = "dialog-help";
-    empty.textContent = "No matching concepts for this personnel group.";
+    empty.textContent = defensive ? "No matching defensive calls." : "No matching concepts for this personnel group.";
     list.append(empty);
     return;
   }
   for (const [id, call] of matching) {
     const button = makeButton("", "concept-card", () => {
       $("concept-dialog").close();
-      changed(() => loadOffense(id));
-      $("offense-call").focus({ preventScroll: true });
+      changed(() => {
+        side = defensive ? "defense" : "offense";
+        if (defensive) loadDefense(id);
+        else loadOffense(id);
+      });
+      $(defensive ? "defense-call" : "offense-call").focus({ preventScroll: true });
     });
     const top = document.createElement("span");
     top.className = "concept-card-top";
     const name = document.createElement("strong");
     name.textContent = call.name;
     const group = document.createElement("span");
-    group.textContent = CONCEPT_GROUPS[call.group];
+    group.textContent = families[call.group];
     top.append(name, group);
     const description = document.createElement("span");
     description.className = "concept-note";
     description.textContent = call.note;
     button.append(top, description);
-    if (id === play.offenseCall) button.dataset.current = "true";
+    if (id === (defensive ? play.defenseCall : play.offenseCall)) button.dataset.current = "true";
     list.append(button);
   }
+}
+
+function coverageTab(showFilm) {
+  $("coverage-rules").setAttribute("aria-pressed", String(!showFilm));
+  $("coverage-replay").setAttribute("aria-pressed", String(showFilm));
+  $("coverage-assignment-view").hidden = showFilm;
+  $("coverage-replay-view").hidden = !showFilm;
+}
+
+function showCoverage() {
+  stopPlayback();
+  updateTransport();
+  const setup = film() || play;
+  const call = DEFENSIVE_CALLS[setup.defenseCall];
+  const recorded = atEdit ? null : preview;
+  const motion = atEdit ? motionPreview : recorded?.motion;
+  const planned = motion ? { ...setup, offense: motion.offense, defense: motion.defense } : setup;
+  const { read, jobs } = coveragePlan(planned);
+  $("coverage-name").textContent = call.name + (setup.customDefense ? " · edited" : "");
+  $("coverage-note").textContent = call.note;
+  const check = recorded?.coverage?.check || read.text;
+  $("coverage-check").hidden = !check;
+  $("coverage-check").textContent = check;
+  $("coverage-keys").textContent = ["left", "right"].map(side => {
+    const numbered = read[side].map((receiver, index) => (index + 1) + " " + receiver.label).join(" · ");
+    return (side === "left" ? "Left" : "Right") + " " + (numbered || "—");
+  }).join("  /  ");
+  const rows = $("coverage-rows");
+  rows.replaceChildren();
+  const matching = recorded?.coverage?.carries || [];
+  for (const player of planned.defense.filter(player => player.kind !== "blitz")) {
+    const row = rows.insertRow();
+    const defender = row.insertCell();
+    defender.textContent = player.name;
+    const job = jobs.get(player.id);
+    const summary = row.insertCell();
+    const man = planned.offense.find(receiver => receiver.id === player.target);
+    summary.textContent = job?.name || (player.kind === "man" ? "Man · " + (man?.label || "receiver") : "QB spy");
+    const carry = matching.find(option => option.id === player.id);
+    if (carry || job?.zone) {
+      const extra = document.createElement("small");
+      extra.textContent = carry ? carry.assignment : ZONES[job.zone]?.name || "";
+      summary.append(extra);
+    }
+  }
+  const events = $("coverage-events");
+  events.replaceChildren();
+  for (const event of recorded?.coverage?.notes || []) {
+    const row = document.createElement("li");
+    const clock = document.createElement("span");
+    clock.className = "event-time";
+    clock.textContent = formatTime(event.time);
+    const button = makeButton("", "button plain", () => {
+      $("coverage-dialog").close();
+      coverageFocus = event.links;
+      seek(event.time);
+      $("pitch").scrollIntoView({ block: "nearest" });
+    });
+    button.append(clock, document.createTextNode(event.text));
+    row.append(button);
+    events.append(row);
+  }
+  $("coverage-empty").hidden = Boolean(events.childElementCount);
+  $("coverage-empty").textContent = !recorded ? "Run a play to see the reads and exchanges on film."
+    : !recorded.coverage ? "This saved snap uses the earlier coverage model. Its events are in Film."
+      : "No match or handoff triggered on this snap. The zone defenders played their assigned techniques.";
+  coverageTab(Boolean(events.childElementCount));
+  openDialog("coverage-dialog");
 }
 
 function openSave() {
@@ -1348,7 +1482,7 @@ function showPlaybook() {
       $("playbook-dialog").close();
       changed(() => {
         const previousSpot = gameSituation(play);
-        play = copy(entry.play);
+        play = updateSavedDefense(copy(entry.play));
         if (drive?.status === "active") {
           Object.assign(play, { ballOn: previousSpot.ballOn, down: previousSpot.down, toGo: previousSpot.toGo });
           applyHash(play, previousSpot.hash);
@@ -1534,8 +1668,14 @@ async function runStats() {
   }
 }
 
-$("offense-call").addEventListener("change", event => changed(() => loadOffense(event.target.value)));
-$("defense-call").addEventListener("change", event => changed(() => loadDefense(event.target.value)));
+$("offense-call").addEventListener("change", event => changed(() => {
+  side = "offense";
+  loadOffense(event.target.value);
+}));
+$("defense-call").addEventListener("change", event => changed(() => {
+  side = "defense";
+  loadDefense(event.target.value);
+}));
 $("personnel").addEventListener("change", event => {
   const personnel = event.target.value;
   changed(() => {
@@ -1600,7 +1740,8 @@ $("situation-form").addEventListener("submit", event => {
   if (start) notify(caller === "manual" ? "Drive started. Run a play, then count the snap." : "Series ready. Choose Next snap or Run drive.");
 });
 $("view-drive").addEventListener("click", () => { $("situation-dialog").close(); showDrive(); });
-$("review-drive").addEventListener("click", showDrive);
+$("review-drive").addEventListener("click", () => drive ? showDrive() : startSituation("balanced"));
+$("drive-new").addEventListener("click", () => startSituation("balanced"));
 $("count-snap").addEventListener("click", countSnap);
 $("series-snap").addEventListener("click", runNextSnap);
 $("series-run").addEventListener("click", runWholeDrive);
@@ -1630,6 +1771,11 @@ $("undo").addEventListener("click", undo);
 $("rewind").addEventListener("click", resetToEdit);
 $("run-play").addEventListener("click", togglePlayback);
 $("time-slider").addEventListener("input", event => seek(Number(event.target.value)));
+$("path-view").addEventListener("change", event => {
+  paths = event.target.value;
+  coverageFocus = [];
+  drawField();
+});
 $("expand-field").addEventListener("click", () => {
   const expanded = $("workspace").classList.toggle("field-expanded");
   const button = $("expand-field");
@@ -1639,10 +1785,22 @@ $("expand-field").addEventListener("click", () => {
   button.title = label;
 });
 $("jump-assignment").addEventListener("click", () => {
-  $("assignment-panel").scrollIntoView({ block: "start" });
-  $("players").focus({ preventScroll: true });
+  stopPlayback();
+  updateTransport();
+  openDialog("assignment-panel");
 });
-$("browse-concepts").addEventListener("click", browseConcepts);
+for (const [button, dialog] of [["open-setup", "setup-dialog"], ["open-film", "film-dialog"]]) {
+  $(button).addEventListener("click", () => {
+    stopPlayback();
+    updateTransport();
+    openDialog(dialog);
+  });
+}
+$("open-coverage").addEventListener("click", showCoverage);
+$("coverage-rules").addEventListener("click", () => coverageTab(false));
+$("coverage-replay").addEventListener("click", () => coverageTab(true));
+$("browse-concepts").addEventListener("click", () => browseConcepts("offense"));
+$("browse-defenses").addEventListener("click", () => browseConcepts("defense"));
 $("concept-search").addEventListener("input", renderConcepts);
 $("concept-family").addEventListener("change", renderConcepts);
 $("review-reads").addEventListener("click", showReads);
@@ -1658,7 +1816,10 @@ $("compare").addEventListener("click", compareOffenses);
 $("compare-protections").addEventListener("click", compareProtections);
 $("compare-defenses").addEventListener("click", compareDefenses);
 $("run-stats").addEventListener("click", runStats);
-$("replay-rep").addEventListener("click", replayRep);
+$("replay-rep").addEventListener("click", () => {
+  $("film-dialog").close();
+  replayRep();
+});
 for (const id of ["stats-dialog", "compare-dialog"]) {
   $(id).addEventListener("close", () => { if (!$(id).open) analysisId++; });
 }

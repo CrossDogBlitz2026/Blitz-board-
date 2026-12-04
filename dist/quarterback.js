@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js";
-import { FIELD } from "./situation.js?rev=5";
+import { FIELD } from "./situation.js?rev=6";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -31,7 +31,16 @@ function throwReaction(defender) {
 
 const BREAK_RANGE = 5.85;
 
+function holdingCoverage(defender, receiver, depth) {
+  const job = defender.coverage;
+  if (!job) return false;
+  const target = receiver.player.id;
+  if (defender.matched) return defender.matched !== target;
+  return job.technique === "cap" && job.target && job.target !== target && depth < defender.pos[1] - 2.5;
+}
+
 export function breaksOnPass(defender, pass, time) {
+  if (holdingCoverage(defender, pass.receiver, pass.targetPoint[1])) return false;
   return time >= pass.start + throwReaction(defender) &&
     (keyedTo(defender, pass.receiver) || distance(defender.pos, pass.targetPoint) < BREAK_RANGE);
 }
@@ -56,7 +65,8 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
     const drift = Math.min(airTime * .52, reaction + .13);
     const atReaction = [defender.pos[0] + dx * drift, defender.pos[1] + dy * drift];
     const range = distance(targetPoint, atReaction);
-    const canBreak = defender.player.kind !== "blitz" && (range < BREAK_RANGE || keyedTo(defender, receiver));
+    const occupied = holdingCoverage(defender, receiver, targetPoint[1]);
+    const canBreak = !occupied && defender.player.kind !== "blitz" && (range < BREAK_RANGE || keyedTo(defender, receiver));
     const closing = canBreak ? clamp((airTime - reaction) * defender.speed * .56, 0, 3.25) : 0;
     separation = Math.min(separation, Math.max(.12, range - closing));
 
