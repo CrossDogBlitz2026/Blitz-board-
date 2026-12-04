@@ -66,9 +66,9 @@ export function spotResult(result, relativeY, situation, canScore = true) {
   return { ...result, spotY, yards: Math.round(cappedY) };
 }
 
-export function newDrive(play) {
-  const { ballOn, down, toGo } = gameSituation(play);
-  return { start: { ballOn, down, toGo }, status: "active", entries: [] };
+export function newDrive(play, { caller = "manual", seed = 0 } = {}) {
+  const { ballOn, down, toGo, hash } = gameSituation(play);
+  return { start: { ballOn, down, toGo, hash }, status: "active", caller, seed, entries: [] };
 }
 
 export function nextDown(play, result) {
@@ -91,13 +91,15 @@ export function nextDown(play, result) {
   return { status: "active", ballOn: newBall, down: state.down + 1, toGo: Math.max(.05, Math.round((state.toGo - yards) * 100) / 100) };
 }
 
-export function applyDriveSnap(drive, play, result) {
+export function applyDriveSnap(drive, play, result, seed) {
   if (!drive || drive.status !== "active") return null;
   const state = gameSituation(play);
   const next = nextDown(play, result);
   const entry = {
     ballOn: state.ballOn, down: state.down, toGo: state.toGo,
-    offense: play.offenseCall, defense: play.defenseCall, result: result.title, yards: result.yards, end: next.ballOn
+    offense: play.offenseCall, defense: play.defenseCall, result: result.title, yards: result.yards,
+    spotY: result.spotY ?? result.yards, end: next.ballOn, converted: next.status === "active" && next.down === 1,
+    ...(Number.isInteger(seed) ? { setup: structuredClone(play), seed } : {})
   };
   return {
     drive: { ...drive, status: next.status, entries: [...drive.entries, entry], end: next.ballOn },

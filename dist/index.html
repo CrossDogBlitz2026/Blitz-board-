@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101519">
   <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=4">
-  <script type="module" src="./board.js?rev=4"></script>
+  <link rel="stylesheet" href="./styles.css?rev=5">
+  <script type="module" src="./board.js?rev=5"></script>
 </head>
 <body>
   <header class="app-header">
@@ -29,8 +29,19 @@
       </div>
     </div>
 
-    <div class="workspace">
+    <div class="workspace" id="workspace">
       <section class="field-panel panel" aria-label="Play drawing and simulation">
+        <div class="field-calls">
+          <label class="input-label call">
+            <span><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
+            <select id="offense-call"></select>
+          </label>
+          <label class="input-label call">
+            <span><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
+            <select id="defense-call"></select>
+          </label>
+          <button id="expand-field" class="button outline" type="button" aria-label="Expand field" aria-pressed="false" title="Expand field"><span class="expand-icon" aria-hidden="true"></span></button>
+        </div>
         <div class="toolbar">
           <div class="segmented team-switch" role="group" aria-label="Team to edit">
             <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
@@ -43,12 +54,6 @@
             </div>
             <button id="undo" class="button plain" type="button" disabled>Undo</button>
           </div>
-        </div>
-
-        <div id="pitch" class="pitch">
-          <canvas id="field" tabindex="0" aria-label="Football field. Drag from a player in Draw mode to set their path, or select Move to adjust their starting position. Use the player control to edit without dragging."></canvas>
-          <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
-          <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
         </div>
 
         <div class="transport">
@@ -67,21 +72,38 @@
             </select>
           </label>
         </div>
-        <p class="field-hint" id="field-hint">Drag from a player to draw their path. Use Move to adjust the formation.</p>
+        <p id="film-caption" class="film-caption" hidden></p>
+        <div id="pitch" class="pitch">
+          <canvas id="field" tabindex="0" aria-label="Football field. Drag from a player in Draw mode to set their path, or select Move to adjust their starting position. Use the player control to edit without dragging."></canvas>
+          <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
+          <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
+        </div>
+
+        <div class="field-footer">
+          <p class="field-hint" id="field-hint">Drag from a player to draw their path. Use Move to adjust the formation.</p>
+          <div class="field-footer-actions">
+            <button id="browse-concepts" type="button" class="button plain">Browse concepts</button>
+            <button id="jump-assignment" type="button" class="button plain">Edit player</button>
+            <button id="review-reads" type="button" class="button outline" hidden>QB reads</button>
+          </div>
+        </div>
+        <div class="drive-strip" id="drive-strip">
+          <div>
+            <h2>Drive</h2>
+            <p id="drive-status">Call an offensive series.</p>
+          </div>
+          <div class="drive-actions">
+            <button id="open-series" type="button" class="button outline">Start a series</button>
+            <button id="review-drive" type="button" class="button plain" hidden>Drive log</button>
+            <button id="count-snap" type="button" class="button primary" hidden disabled>Count snap</button>
+            <button id="series-run" type="button" class="button outline" hidden>Run drive</button>
+            <button id="series-snap" type="button" class="button primary" hidden>Next snap</button>
+          </div>
+        </div>
       </section>
 
       <section class="panel sidebar-panel matchup" aria-labelledby="matchup-title">
-        <h2 id="matchup-title">Matchup</h2>
-        <div class="matchup-calls">
-          <label class="input-label call">
-            <span><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
-            <select id="offense-call"></select>
-          </label>
-          <label class="input-label call">
-            <span><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
-            <select id="defense-call"></select>
-          </label>
-        </div>
+        <h2 id="matchup-title">Matchup setup</h2>
         <div class="lineup-settings">
           <label class="input-label"><span>Offensive personnel</span><select id="personnel"></select></label>
           <label class="input-label"><span>Formation</span><select id="formation"></select></label>
@@ -91,7 +113,6 @@
           <select id="protection"></select>
         </label>
         <p class="protection-callout" id="protection-callout"></p>
-        <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
         <div class="matchup-tools">
           <button id="open-situation" type="button" class="button outline">Situation</button>
           <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
@@ -107,6 +128,7 @@
             </select></label>
             <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
             <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
+            <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
             <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
             <button id="compare-defenses" type="button" class="button outline full">Compare defensive calls</button>
           </div>
@@ -143,10 +165,6 @@
           <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
           <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
         </div>
-        <div id="drive-strip" class="drive-strip" hidden>
-          <div><p id="drive-status"></p><button id="review-drive" type="button" class="button plain">Drive log</button></div>
-          <button id="count-snap" type="button" class="button primary full" disabled>Count this snap</button>
-        </div>
         <details id="play-breakdown" class="play-breakdown" hidden>
           <summary>Play breakdown</summary>
           <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
@@ -171,6 +189,7 @@
         </select></label>
         <label class="input-label"><span>Yards to go</span><input id="to-go" type="number" min="0.05" max="99" step="any" inputmode="decimal"></label>
       </div>
+      <label class="input-label caller-setting"><span>Offensive play calling</span><select id="drive-caller"></select></label>
       <p class="dialog-help" id="situation-help"></p>
       <div class="dialog-actions">
         <button id="apply-situation" type="submit" class="button outline">Apply situation</button>
@@ -195,8 +214,26 @@
   <dialog id="drive-dialog" class="compare-dialog" aria-labelledby="drive-title">
     <div class="dialog-head"><h2 id="drive-title">Drive log</h2><button type="button" class="button plain" data-close="drive-dialog" aria-label="Close">✕</button></div>
     <p id="drive-summary" class="dialog-help"></p>
-    <div class="table-wrap"><table><thead><tr><th scope="col">Situation</th><th scope="col">Play</th><th scope="col">Result</th></tr></thead><tbody id="drive-rows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Situation</th><th scope="col">Matchup</th><th scope="col">Result</th></tr></thead><tbody id="drive-rows"></tbody></table></div>
     <div class="dialog-actions"><button id="end-drive" type="button" class="button outline">End this drive</button></div>
+  </dialog>
+
+  <dialog id="concept-dialog" class="compare-dialog" aria-labelledby="concept-title">
+    <div class="dialog-head"><h2 id="concept-title">Offensive concepts</h2><button type="button" class="button plain" data-close="concept-dialog" aria-label="Close">✕</button></div>
+    <div class="concept-filters">
+      <label class="input-label"><span>Find a concept</span><input id="concept-search" type="search" placeholder="Search plays" autocomplete="off"></label>
+      <label class="input-label"><span>Family</span><select id="concept-family"></select></label>
+    </div>
+    <p class="dialog-help" id="concept-summary" aria-live="polite"></p>
+    <div id="concept-list" class="concept-list"></div>
+  </dialog>
+
+  <dialog id="reads-dialog" class="compare-dialog" aria-labelledby="reads-title">
+    <div class="dialog-head"><h2 id="reads-title">QB reads</h2><button type="button" class="button plain" data-close="reads-dialog" aria-label="Close">✕</button></div>
+    <p class="dialog-help" id="reads-summary"></p>
+    <div class="table-wrap"><table class="reads-table"><thead><tr><th scope="col">Receiver</th><th scope="col">Depth</th><th scope="col">Window</th><th scope="col">xComp</th></tr></thead><tbody id="reads-rows"></tbody></table></div>
+    <p class="dialog-help">Window is the projected separation at the catch. xComp is the board’s chance of completing that throw.</p>
+    <div class="dialog-actions"><button id="seek-read" type="button" class="button primary">Show decision on field</button></div>
   </dialog>
 
   <dialog id="save-dialog" aria-labelledby="save-title">

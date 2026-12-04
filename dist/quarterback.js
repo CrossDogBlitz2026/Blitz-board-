@@ -1,0 +1,203 @@
+import { expectedCompletion } from "./rep-stats.js";
+import { FIELD } from "./situation.js?rev=5";
+
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+export function buildReadPlan(play, concept, offense, eligible, variation) {
+  const reads = [...new Set([...concept.reads, ...eligible])]
+    .filter(id => offense.get(id)?.player.kind === "route" && offense.get(id).player.path.length);
+  const primary = play.qbRead;
+  const designed = concept.screen?.target;
+  const first = reads.includes(designed) ? designed : reads.includes(primary) ? primary : reads[0];
+  const order = first ? [first, ...reads.filter(id => id !== first)] : reads;
+  const quick = play.qbResponse === "quick";
+  const settle = designed ? 0 : quick ? -.07 : concept.group === "shot" ? .23 : .15;
+  const ready = Math.max(.55, concept.ready + settle + variation("eyes") * (quick ? .18 : .36));
+  return {
+    order, ready, nextLook: ready, nextScan: 0, index: 0, screen: designed,
+    hotLogged: false, review: null
+  };
+}
+
+function keyedTo(defender, receiver) {
+  return defender.matched === receiver.player.id ||
+    defender.player.kind === "man" && defender.player.target === receiver.player.id;
+}
+
+function throwReaction(defender) {
+  return defender.player.kind === "man" || defender.matched ? .28 : defender.player.role === "safety" ? .23 : .20;
+}
+
+const BREAK_RANGE = 5.85;
+
+export function breaksOnPass(defender, pass, time) {
+  return time >= pass.start + throwReaction(defender) &&
+    (keyedTo(defender, pass.receiver) || distance(defender.pos, pass.targetPoint) < BREAK_RANGE);
+}
+
+function flightWindow(quarterback, receiver, route, time) {
+  let flight = clamp(distance(quarterback, receiver) / 29, .23, 1.63);
+  for (let step = 0; step < 3; step++) flight = clamp(distance(quarterback, route(time + flight)) / 29, .23, 1.63);
+  const targetPoint = route(time + flight);
+  return { targetPoint, airTime: flight, airDistance: distance(quarterback, targetPoint) };
+}
+
+function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
+  const x = targetPoint[0] - origin[0];
+  const y = targetPoint[1] - origin[1];
+  const span = x * x + y * y || 1;
+  let separation = 8;
+  let lane = 0;
+  for (const defender of defense) {
+    if (defender.blocked) continue;
+    const [dx, dy] = defender.velocity || [0, 0];
+    const reaction = throwReaction(defender);
+    const drift = Math.min(airTime * .52, reaction + .13);
+    const atReaction = [defender.pos[0] + dx * drift, defender.pos[1] + dy * drift];
+    const range = distance(targetPoint, atReaction);
+    const canBreak = defender.player.kind !== "blitz" && (range < BREAK_RANGE || keyedTo(defender, receiver));
+    const closing = canBreak ? clamp((airTime - reaction) * defender.speed * .56, 0, 3.25) : 0;
+    separation = Math.min(separation, Math.max(.12, range - closing));
+
+    const fraction = ((atReaction[0] - origin[0]) * x + (atReaction[1] - origin[1]) * y) / span;
+    const withinReach = targetPoint[1] <= 6.5 ? fraction >= .27 : fraction >= (targetPoint[1] > 15 ? .74 : .54);
+    if (!withinReach || fraction > .92) continue;
+    const inLane = distance(atReaction, [origin[0] + x * fraction, origin[1] + y * fraction]);
+    lane = Math.max(lane, clamp((1.55 - inLane) / 1.55, 0, 1));
+  }
+  return { separation, lane };
+}
+
+function scoutWindows(context, defense, time, hot) {
+  const { play, quarterback, off, snapped, qbPlan } = context;
+  const atMarker = play.toGo;
+  const needsConversion = play.down >= 3 || play.goal <= 3;
+  const options = [];
+  for (const id of qbPlan.order) {
+    const receiver = off.get(id);
+    if (receiver.isBlocking) {
+      options.push({ id, name: receiver.player.label, blocked: true });
+      continue;
+    }
+    const flight = flightWindow(quarterback.pos, receiver.pos, snapped.get(id), time);
+    const [x, depth] = flight.targetPoint;
+    const { separation, lane } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime);
+    const boundary = Math.min(x - FIELD.left, FIELD.right - x, play.goal + 10 - depth, depth - play.ownGoal + 10);
+    const [lateral, retreat] = quarterback.velocity || [0, 0];
+    const onMove = Math.hypot(lateral, retreat) > 1.6;
+    const acrossBody = Math.abs(lateral) > 1.65 && (x - quarterback.pos[0]) * lateral < -17;
+    const expected = clamp(expectedCompletion(flight.airDistance, separation, hot, boundary)
+      - lane * .17 - (onMove ? .035 : 0) - (acrossBody ? .055 : 0), .05, .97);
+    const availableYac = Math.min(5, Math.max(0, separation - 1.15) * 1.05);
+    const canConvert = depth >= atMarker - .10 || depth + availableYac >= atMarker + .25;
+    const clear = separation >= 3.65 && lane < .32 && expected >= .62;
+    const isHot = depth <= 13.5 && depth >= -8.5 && flight.airTime <= 1.03;
+    const value = expected + clamp((depth - 3) * .007, -.075, .125)
+      + (needsConversion ? (canConvert ? .16 : -.18) : 0);
+    options.push({ ...flight, id, name: receiver.player.label, receiver, separation, lane, expected, clear, isHot, canConvert, value, onMove, acrossBody });
+  }
+  return options;
+}
+
+function noteFor(window, winner, reason, needsConversion) {
+  if (window.blocked) return "In protection";
+  if (window.id === winner) return reason;
+  if (needsConversion && !window.canConvert) return "Short of the marker";
+  if (window.lane >= .47) return "Defender in the throwing lane";
+  if (window.separation < 1.85) return "Tight coverage";
+  if (window.acrossBody) return "Across the QB’s body";
+  if (window.clear) return winner ? "Another window won the read" : "Open when the play ended";
+  return "Smaller window";
+}
+
+function recordRead(context, options, time, window, reason) {
+  const needsConversion = context.play.down >= 3 || context.play.goal <= 3;
+  context.qbPlan.review = {
+    time, target: window?.id, reason, reads: options.map(option => ({
+      id: option.id, name: option.name, depth: option.targetPoint?.[1], separation: option.separation,
+      expected: option.expected, note: noteFor(option, window?.id, reason, needsConversion)
+    }))
+  };
+}
+
+export function finishRead(context, defense, time, reason) {
+  if (!context.qbPlan?.review) recordRead(context, scoutWindows(context, defense, time, true), time, null, reason);
+}
+
+function releasePass(window, options, context, time, hot, reason) {
+  const { receiver, separation, expected, airDistance, targetPoint, id, onMove, acrossBody } = window;
+  const { quarterback, variation, roll } = context;
+  const accuracy = .42 + airDistance * .022 + (hot ? .48 : 0) + (onMove ? .13 : 0) + (acrossBody ? .17 : 0);
+  const point = [
+    targetPoint[0] + variation("placement:x:" + id) * accuracy * 2,
+    targetPoint[1] + variation("placement:y:" + id) * accuracy * 2
+  ];
+  const label = receiver.player.label;
+  recordRead(context, options, time, window, reason);
+  context.events.push({ time, text: "QB " + (hot ? "threw hot" : "released") + " to " + label + " · " + reason + " · " + Math.round(expected * 100) + "% model xComp." });
+  return { ...window, targetPoint: point, expectedGap: separation, hot, start: time, end: time + window.airTime,
+    origin: [...quarterback.pos], catchRoll: roll("catch:" + id), turnoverRoll: roll("pick:" + id) };
+}
+
+export function choosePass(context, defense, time, { hot, closing, late }) {
+  const { qbPlan: plan, variation, play, events } = context;
+  if (time < plan.nextScan && !late || !plan.order.length) return null;
+  const quick = play.qbResponse === "quick";
+  const aggressive = play.qbResponse === "aggressive";
+  const early = time < plan.ready;
+  const screenTime = plan.screen && time >= plan.ready - .08;
+  if (early && !hot && !screenTime && time < plan.ready - .20) return null;
+  if (time < (hot ? .52 : .47)) return null;
+  plan.nextScan = time + .105;
+
+  const options = scoutWindows(context, defense, time, hot);
+  const live = options.filter(window => !window.blocked);
+  if (!live.length) return null;
+  const release = (window, why) => releasePass(window, options, context, time, hot, why);
+  const top = candidates => candidates.reduce((best, option) => !best || option.value > best.value ? option : best, null);
+  const screen = screenTime ? live.find(option => option.id === plan.screen && option.targetPoint[1] <= .05) : null;
+  if (screen && screen.expected >= (hot ? .28 : .37)) return release(screen, "Designed screen");
+  if (plan.screen && time < plan.ready + .28 && !hot) return null;
+
+  if (hot) {
+    if (!plan.hotLogged) {
+      plan.hotLogged = true;
+      events.push({ time, text: "QB checked the hot outlets." });
+    }
+    const bestHot = top(live.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
+    if (bestHot) return release(bestHot, "Hot answer under pressure");
+    if (early && !late) return null;
+  }
+
+  const atMarker = play.down >= 3 || play.goal <= 3;
+  const current = live.find(option => option.id === plan.order[plan.index]);
+  const bestClear = top(live.filter(option => option.clear && (!atMarker || option.canConvert)));
+  const priority = plan.index === 0 ? play.qbRead !== "auto" ? .27 : .23 : .12;
+  const better = bestClear && bestClear.id !== current?.id
+    && (!current || bestClear.value > current.value + priority)
+    && (!early || bestClear.separation >= 5.35 && bestClear.expected >= .79);
+  if (better) return release(bestClear, "Clear window off the progression");
+  if (early && !late) return null;
+
+  const movingOn = closing || late || plan.index >= plan.order.length || time >= (quick ? 2.05 : 2.53);
+  if (movingOn) {
+    const threshold = late || closing ? (aggressive || play.down === 4 ? .27 : .34) : .49;
+    const best = top(live.filter(window => window.expected >= threshold));
+    if (best) return release(best, best.clear ? "Clearest late window" : closing ? "Outlet before pressure" : "Best available outlet");
+  }
+  if (time < plan.nextLook || plan.index >= plan.order.length) return null;
+
+  const read = plan.order[plan.index++];
+  plan.nextLook = time + (quick ? .17 : .25) + variation("read:" + read) * .085;
+  const floor = (aggressive ? .48 : quick ? .53 : .59) + variation("decision:" + read) * .09;
+  const fitsSituation = !atMarker || current?.canConvert || !live.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
+  if (current && fitsSituation && (current.clear || current.expected >= floor)) {
+    return release(current, plan.index === 1 ? "Took the first read" : "Took the next read");
+  }
+  const label = context.off.get(read).player.label;
+  const why = !current ? "stayed in protection" : !fitsSituation ? "short of the marker"
+    : current.lane >= .47 ? "throwing lane closed" : "coverage held";
+  events.push({ time, text: "QB checked " + label + " · " + why + "." });
+  return null;
+}
