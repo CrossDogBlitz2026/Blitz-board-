@@ -1,6 +1,6 @@
-import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=7";
-import { playSucceeded } from "./situation.js?rev=7";
-import { RUN_PACKAGES } from "./run-fits.js?rev=7";
+import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=8";
+import { playSucceeded } from "./situation.js?rev=8";
+import { RUN_PACKAGES } from "./run-fits.js?rev=8";
 
 const MENU = ["inside", "stretch", "duo", "power", "counter", "read", "qbPower"];
 

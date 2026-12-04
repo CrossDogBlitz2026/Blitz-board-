@@ -1,0 +1,162 @@
+const pullJobs = {
+  power: { LG: "wrap" },
+  counter: { RG: "kick", RT: "wrap" },
+  trap: { LG: "kick" },
+  pinPull: { LG: "kick", C: "wrap" },
+  qbPower: { LG: "wrap", RB: "lead" },
+  toss: { RT: "reach", Y: "lead" },
+  splitZone: { Y: "sift" }
+};
+
+const depthAtTurn = { kick: -.36, wrap: .08, lead: .08, reach: .08, sift: -.3 };
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+export function runBlockJob(call, player) {
+  const { path, x, y } = player;
+  if (player.kind !== "block" || path.length < 2) return null;
+  const end = path.at(-1);
+  const width = Math.abs(end[0] - x);
+  if (width < 2.7 || end[1] < -1.35) return null;
+  const preset = pullJobs[call]?.[player.id];
+  if (preset === "reach" || preset === "lead") return preset;
+  if (player.role !== "line" && preset !== "sift") return null;
+  const crossesBehind = path.some(([px, py]) => py < -.88 && y - py >= .45 &&
+    (Math.abs(px - x) >= 1.05 || py <= -1.65));
+  return crossesBehind ? preset || "wrap" : null;
+}
+
+function track(start, points) {
+  let length = 0;
+  const segments = points.map((end, index) => {
+    const from = index ? points[index - 1] : start;
+    const size = distance(end, from);
+    const leg = { from, end, offset: length, size, index };
+    length += size;
+    return leg;
+  });
+  return { segments, length };
+}
+
+function along(leg, share) {
+  return [leg.from[0] + (leg.end[0] - leg.from[0]) * share, leg.from[1] + (leg.end[1] - leg.from[1]) * share];
+}
+
+function crossing(plan, depth, minIndex = 0) {
+  const leg = plan.segments.find(part => part.index >= minIndex && part.from[1] < depth && part.end[1] >= depth);
+  if (!leg) return null;
+  const share = (depth - leg.from[1]) / (leg.end[1] - leg.from[1]);
+  return { part: leg.index, distance: leg.offset + leg.size * share, point: along(leg, share) };
+}
+
+export function leadBlockSpeed(blocker, time) {
+  const type = blocker.runLead.type;
+  const speed = blocker.speed * (type === "lead" || type === "sift" ? 1.01 : 1.73);
+  return speed * (.67 + .33 * clamp(time / .21, 0, 1));
+}
+
+function createLead(blocker, type) {
+  const route = track(blocker.pos, blocker.player.path);
+  const last = route.segments.at(-1);
+  const rise = Math.min(depthAtTurn[type], last.end[1] - .10);
+  const lastBack = route.segments.findLastIndex(leg => leg.from[1] < -.80);
+  const turn = crossing(route, rise, Math.max(0, lastBack)) ||
+    { part: last.index, distance: last.offset + last.size * .85, point: along(last, .85) };
+  return { blocker, route, type, turn, progress: 0, readyAt: null };
+}
+
+export function startRunAction(context, blockers, runnerRoute) {
+  const { play, carrier, exchange, read } = context;
+  const leads = blockers.flatMap(blocker => {
+    const type = runBlockJob(play.offenseCall, blocker.player);
+    if (!type) return [];
+    const lead = createLead(blocker, type);
+    blocker.runLead = lead;
+    return [lead];
+  });
+  if (!leads.length) return null;
+  const runnerTrack = track(carrier.pos, runnerRoute.points);
+  const gate = crossing(runnerTrack, .04);
+  const nearby = leads.filter(lead => lead.type !== "sift" && gate && Math.abs(lead.turn.point[0] - gate.point[0]) <= 4.25);
+  const pace = Boolean(nearby.length && !read && play.runTempo !== "direct");
+  const deadline = Math.max(exchange.end + .74, ...nearby.map(lead => lead.turn.distance / leadBlockSpeed(lead.blocker, 1) + .65));
+  return { leads, nearby, gate, runner: carrier, track: runnerTrack, pace, deadline, wait: runnerRoute.wait,
+    topSpeed: runnerRoute.speed, progress: 0, speed: 0, slowedAt: null, releasedAt: null, gateTime: null, tookOff: false };
+}
+
+function leadEta(lead, time) {
+  const remaining = Math.max(0, lead.turn.distance - lead.progress);
+  const block = lead.blocker.opponent?.blocked;
+  const delay = block ? Math.max(0, block.until - time) : 0;
+  return (remaining / leadBlockSpeed(lead.blocker, time)) + delay;
+}
+
+export function runTrackPoint(action, runner, time, step) {
+  if (!action?.pace || action.tookOff || action.runner !== runner) return null;
+  if (time <= action.wait) return runner.pos;
+  const remaining = action.gate.distance - action.progress;
+  const unready = action.nearby.filter(lead => lead.readyAt === null);
+  const holding = unready.length && time < action.deadline && !action.releasedAt;
+  const top = action.topSpeed * clamp((time - action.wait) / .22, .18, 1);
+  let speed = top;
+  if (holding && remaining <= 8.0) {
+    const wait = Math.max(.18, ...unready.map(lead => leadEta(lead, time))) + .17;
+    speed = Math.min(top, Math.max(1.05, (remaining - .48) / wait));
+    if (speed < top - 1.05) action.slowedAt ??= time;
+  }
+  action.speed = Math.min(speed, action.speed + step * 23);
+  const limit = holding ? Math.max(0, action.gate.distance - .48) : action.track.length;
+  action.progress = Math.min(limit, action.progress + action.speed * step);
+  const leg = action.track.segments.find(part => part.offset + part.size > action.progress);
+  return leg ? along(leg, (action.progress - leg.offset) / leg.size) : action.track.segments.at(-1).end;
+}
+
+export function updateLeadBlock(lead) {
+  const { blocker, route } = lead;
+  const leg = route.segments[blocker.next];
+  const [x, y] = blocker.pos;
+  if (!leg) lead.progress = route.length;
+  else if (leg.size > .001) {
+    const share = ((x - leg.from[0]) * (leg.end[0] - leg.from[0]) + (y - leg.from[1]) * (leg.end[1] - leg.from[1])) / (leg.size * leg.size);
+    lead.progress = Math.max(lead.progress, leg.offset + leg.size * clamp(share, 0, 1));
+  }
+}
+
+export function isAtTurn(lead, buffer = .24) {
+  return lead.progress >= lead.turn.distance - buffer;
+}
+
+export function stepRunAction(action, time, note, exchange, situation) {
+  const { runner, leads, nearby } = action;
+  for (const lead of leads) {
+    updateLeadBlock(lead);
+    if (lead.readyAt !== null) continue;
+    const met = lead.blocker.opponent && isAtTurn(lead, 2.55) && lead.blocker.pos[1] >= -1.47;
+    if (!met && !isAtTurn(lead)) continue;
+    lead.readyAt = time;
+    const text = met ? "engaged a defender at the lane"
+      : { kick: "arrived to kick out", wrap: "turned up to lead", lead: "reached the lead lane", reach: "reached the edge", sift: "crossed to seal the backside" }[lead.type];
+    note(time, lead.blocker.player.label + " " + text + ".", lead.blocker.player, lead.blocker.pos);
+  }
+  if (time < exchange.end) return;
+  const waiting = nearby.filter(lead => lead.readyAt === null);
+  if (action.pace && !action.tookOff && action.releasedAt === null && (!waiting.length || time >= action.deadline)) {
+    action.releasedAt = time;
+    if (action.slowedAt !== null) note(time, runner.player.label + (waiting.length
+      ? " took the lane as the lead block stalled." : " accelerated behind the lead block" + (nearby.length === 1 ? "." : "s.")),
+    runner.player, runner.pos);
+  }
+  if (!nearby.length || action.gateTime !== null || runner.pos[1] < Math.min(.04, situation.goal)) return;
+  action.gateTime = time;
+  const names = waiting.map(lead => lead.blocker.player.label).join(" and ");
+  note(time, runner.player.label + (waiting.length ? " crossed before " + names + " reached the lane." : " crossed behind the lead blocks."),
+    runner.player, runner.pos);
+}
+
+export function runActionReview(action) {
+  if (!action) return null;
+  const { leads, nearby, gateTime, slowedAt } = action;
+  const latest = nearby.length && nearby.every(lead => lead.readyAt !== null) ? Math.max(...nearby.map(lead => lead.readyAt)) : null;
+  return { leads: leads.map(lead => ({ player: lead.blocker.player.label, type: lead.type, time: lead.readyAt })),
+    tracked: nearby.length, readyAt: latest, crossedAt: gateTime, slowedAt, player: action.runner.player.label };
+}

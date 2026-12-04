@@ -1,6 +1,6 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=7";
+import { OFFENSIVE_CALLS, callFitsPersonnel, makeOffense, simulate } from "./simulation.js?rev=8";
 import { repRoll } from "./rep-stats.js";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=7";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=8";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
@@ -59,7 +59,7 @@ export function nextSeriesSnap(editor, drive, { recordFrames = false } = {}) {
   const recent = drive.entries.slice(-2).map(entry => entry.offense);
   const offenseCall = randomOffensiveCall(editor, drive.caller, recent, seed);
   const setup = {
-    ...editor, offenseCall, customOffense: false, qbRead: "auto", motion: null,
+    ...editor, offenseCall, customOffense: false, qbRead: "auto", motion: null, runTempo: undefined,
     offense: makeOffense(offenseCall, editor.personnel, editor.formation, editor.hash)
   };
   const rep = simulate(setup, { seed, recordFrames });

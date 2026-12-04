@@ -1,4 +1,4 @@
-import { FIELD } from "./situation.js?rev=7";
+import { FIELD } from "./situation.js?rev=8";
 
 export const RUN_FRONTS = {
   drawn: { name: "As drawn", note: "Fit the gaps from the defensive alignment and rush lanes on the board." },
@@ -204,16 +204,75 @@ export function startRunFits(play, context) {
 }
 
 export function readRunFlow(unit, context, time) {
-  if (unit.flow || time < context.exchange.end + .07) return;
+  if (time < context.exchange.end + .07) return;
   const x = context.carrier.pos[0] - unit.center;
   const vx = context.carrier.velocity?.[0] || 0;
   const lean = x + vx * .29;
+  if (unit.flow) {
+    if (!context.liveRun || signed(lean) === unit.flow || Math.abs(x) < 1.65 || Math.abs(lean) < 2.45) {
+      unit.flowChangeAt = null;
+      return;
+    }
+    unit.flowChangeAt ??= time;
+    if (time < unit.flowChangeAt + .16) return;
+    unit.flow = signed(lean);
+    unit.flowChangeAt = null;
+    emit(unit, time, "Ball cut back " + (unit.flow < 0 ? "left." : "right."));
+    return;
+  }
   if (Math.abs(lean) < 1.10 && time < 1.02) return;
   unit.flow = Math.abs(lean) >= 1.10 ? signed(lean) : unit.strength;
   const edge = [...unit.jobs.values()].find(job => ["force", "keeper"].includes(job.role) && job.side === unit.flow);
   const read = Math.abs(lean) < 1.10 ? "Interior flow" : unit.flow < 0 ? "Flow left" : "Flow right";
   emit(unit, time, read + (edge ? " · " + unit.label(edge.player) + " has outside leverage." : "."),
     edge?.player, edge && [edge.x + edge.side * .9, .65]);
+}
+
+function pursuitGoal(unit, defender, context, time) {
+  const { exchange, carrier, quarterback, read } = context;
+  const p = defender.player;
+  const job = unit.jobs.get(p.id);
+  const line = job.level === "line";
+  const confirmed = time >= exchange.end + (line ? .07 : p.role === "safety" ? .31 : .16);
+  if (!confirmed || defender.blocked) return null;
+
+  const [rx, ry] = carrier.pos;
+  const [vx, vy] = carrier.velocity || [0, 0];
+  const range = distance(defender.pos, carrier.pos);
+  const width = Math.abs(rx - unit.center);
+  const away = Math.abs(rx - job.x) > 3.8 && (rx - job.x) * vx > 3.5;
+  const wide = width > 6.6 && (Math.abs(vx) > 2.25 || ry >= -.55) && time >= exchange.end + .28;
+  const past = ry >= Math.max(-.82, defender.pos[1] + .52) && vy > .35;
+  const through = ry >= (job.role === "cutback" ? 1.03 : .62);
+  const near = range < 2.1 && ry >= -1.80;
+  let release = through || wide || past || near;
+  if (job.role === "cutback") release = through || wide || near;
+  else if (job.role === "force" || job.role === "spill") {
+    const outside = (rx - job.x) * job.side > .95 && (vx * job.side > 1.15 || ry > -.15);
+    const crossedFace = near && range < 1.55 && ry >= -.68;
+    release = outside || crossedFace || past || ry >= (unit.flow === job.side ? 1.45 : .65) || wide && away;
+  } else if (job.role === "dive" || job.role === "keeper") {
+    const wrongKey = (carrier === quarterback) === (job.role === "dive");
+    release = Boolean(read?.decided) && (wrongKey ? time >= exchange.end + .25 && (away || through || near)
+      : near || through || job.role === "keeper" && (rx - job.x) * job.side >= 0);
+  } else if (job.role === "alley" || job.role === "deep") release = true;
+
+  unit.pursuing ??= new Set();
+  if (!unit.pursuing.has(p.id)) {
+    if (!release) return null;
+    unit.pursuing.add(p.id);
+    const leftFit = !["alley", "deep", "dive", "keeper"].includes(job.role);
+    if (leftFit && (away || past || wide) && (unit.pursuitNotes || 0) < 3) {
+      unit.pursuitNotes = (unit.pursuitNotes || 0) + 1;
+      const overTop = ry < defender.pos[1] && Math.abs(rx - defender.pos[0]) > 3;
+      const text = overTop ? " scrapes across in pursuit." : " turns to pursue the runner.";
+      emit(unit, time, unit.label(p) + text, p, [rx, ry]);
+    }
+  }
+
+  const lead = clamp((range - 1.35) / (defender.speed * 1.6), 0, .51);
+  const hip = Math.sign(defender.pos[0] - rx) * Math.min(.26, lead * .85);
+  return [safeX(rx + vx * lead + hip), ry + vy * lead + Math.min(.28, lead * .80)];
 }
 
 export function runFitGoal(unit, defender, context, time) {
@@ -223,6 +282,10 @@ export function runFitGoal(unit, defender, context, time) {
   const [rx, ry] = carrier.pos;
   const fakePass = exchange.draw && time < (line ? .42 : .91);
   if (fakePass) return null;
+  if (context.liveRun) {
+    const pursuit = pursuitGoal(unit, defender, context, time);
+    if (pursuit) return pursuit;
+  }
   if (!line && job.role !== "keeper" && time < Math.min(.46, exchange.end)) return null;
   const live = time >= exchange.end + (line ? .02 : .16 + (defender.player.role === "safety" ? .17 : 0));
   if (job.role === "dive") {
@@ -262,7 +325,7 @@ export function runFitGoal(unit, defender, context, time) {
 
 export function runBlockLeverage(unit, blocker, defender, time) {
   const job = unit.jobs.get(defender.player.id);
-  const puller = blocker.player.role === "line" && blocker.player.path.length >= 2 &&
+  const puller = blocker.runLead ? ["kick", "wrap"].includes(blocker.runLead.type) : blocker.player.role === "line" && blocker.player.path.length >= 2 &&
     Math.abs(blocker.player.path.at(-1)[0] - blocker.player.x) >= 3.6 &&
     Math.abs(blocker.pos[0] - blocker.player.x) >= 2.0;
   if (puller && !unit.logged.has(defender.player.id) && ["force", "spill"].includes(job.role)) {
@@ -336,7 +399,13 @@ export function logRunContact(unit, carrier, defender, time) {
   emit(unit, time, unit.contact.name + " makes first contact · " + description + ".", defender.player, [...carrier.pos]);
 }
 
-export function runFitReview(unit) {
+export function logRunAction(unit, time, text, player, point) {
+  const event = { time, text, fit: { id: player.id, point: [...point], team: "offense" } };
+  unit.notes.push(event);
+  unit.events.push(event);
+}
+
+export function runFitReview(unit, action) {
   return { front: unit.front, edge: unit.edge, contact: unit.contact, lane: unit.lane || null,
-    notes: unit.notes, flow: unit.flow };
+    notes: unit.notes, flow: unit.flow, ...(action ? { action } : {}) };
 }

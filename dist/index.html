@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f1f4ef">
   <meta name="description" content="Draw football plays and test your coverage and blitzes against different offensive concepts.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=7">
-  <script type="module" src="./board.js?rev=7"></script>
+  <link rel="stylesheet" href="./styles.css?rev=8">
+  <script type="module" src="./board.js?rev=8"></script>
 </head>
 <body>
   <header class="app-header">
@@ -218,34 +218,41 @@
 
   <dialog id="run-fits-dialog" class="compare-dialog" aria-labelledby="run-fits-title">
     <div class="dialog-head"><h2 id="run-fits-title">Run fits</h2><button type="button" class="button plain" data-close="run-fits-dialog" aria-label="Close">✕</button></div>
-    <div class="lineup-settings fit-controls">
-      <label class="input-label"><span>Defensive front</span><select id="run-front"></select></label>
-      <label class="input-label"><span>Edge rule</span><select id="run-edge"></select></label>
-    </div>
-    <p id="fit-note" class="dialog-help"></p>
-    <div id="fit-map" class="fit-map" aria-label="Run gaps and their primary defenders"></div>
-    <div class="review-tools fit-actions">
-      <button id="compare-run-plans" type="button" class="button primary">Compare plans</button>
-      <button id="fit-overlay" type="button" class="button outline">Show fits on field</button>
-      <button id="fit-coverage" type="button" class="button plain">Coverage</button>
-    </div>
     <div class="segmented coverage-switch" role="group" aria-label="Run fit review">
       <button id="fit-jobs" type="button" aria-pressed="true">Assignments</button>
       <button id="fit-film" type="button" aria-pressed="false">Film events</button>
     </div>
-    <div id="fit-job-view" class="table-wrap">
-      <table class="coverage-table"><thead><tr><th scope="col">Defender</th><th scope="col">Run fit</th></tr></thead><tbody id="fit-job-rows"></tbody></table>
+    <div id="fit-job-view">
+      <div class="lineup-settings fit-controls">
+        <label class="input-label"><span>Defensive front</span><select id="run-front"></select></label>
+        <label class="input-label"><span>Edge rule</span><select id="run-edge"></select></label>
+      </div>
+      <p id="fit-note" class="dialog-help"></p>
+      <div id="fit-map" class="fit-map" aria-label="Run gaps and their primary defenders"></div>
+      <div class="review-tools fit-actions">
+        <button id="compare-run-plans" type="button" class="button primary">Compare plans</button>
+        <button id="fit-overlay" type="button" class="button outline">Show fits on field</button>
+        <button id="fit-coverage" type="button" class="button plain">Coverage</button>
+      </div>
+      <div class="table-wrap">
+        <table class="coverage-table"><thead><tr><th scope="col">Defender</th><th scope="col">Run fit</th></tr></thead><tbody id="fit-job-rows"></tbody></table>
+      </div>
+      <details class="model-note coverage-reference">
+        <summary>Front and coaching notes</summary>
+        <p id="fit-front-note"></p>
+        <p>A gaps sit between the center and guards. B gaps sit between the guards and tackles. Attaching a tight end creates a D gap outside him and leaves the C gap between him and the tackle.</p>
+        <p><a href="https://www.afca.com/using-pullers-to-control-space-and-create-running-lanes/" target="_blank" rel="noopener">AFCA on pullers</a> · <a href="https://www.afca.com/simplifying-your-2nd-level-run-fits/" target="_blank" rel="noopener">AFCA on run fits and pursuit</a></p>
+        <p><a href="https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense" target="_blank" rel="noopener">USA Football on force and cutback</a> · <a href="https://blogs.usafootball.com/blog/6144/how-st-john-bosco-s-spread-option-offense-helped-josh-rosen-show-his-stuff-in-high-school" target="_blank" rel="noopener">USA Football on scrape exchange</a></p>
+      </details>
     </div>
     <div id="fit-film-view" hidden>
+      <dl id="run-timing-review" class="run-timing" hidden>
+        <div><dt>Lead blocks reach lane</dt><dd id="lead-arrival"></dd></div>
+        <div><dt>Runner crosses line</dt><dd id="runner-crossing"></dd></div>
+      </dl>
       <p id="fit-contact" class="dialog-help"></p>
       <ol id="fit-events" class="play-events" aria-label="Run fit film events"></ol>
     </div>
-    <details class="model-note coverage-reference">
-      <summary>Front and coaching notes</summary>
-      <p id="fit-front-note"></p>
-      <p>A gaps sit between the center and guards. B gaps sit between the guards and tackles. Attaching a tight end creates a D gap outside him and leaves the C gap between him and the tackle.</p>
-      <p><a href="https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense" target="_blank" rel="noopener">USA Football on force and cutback</a> · <a href="https://blogs.usafootball.com/blog/6144/how-st-john-bosco-s-spread-option-offense-helped-josh-rosen-show-his-stuff-in-high-school" target="_blank" rel="noopener">USA Football on scrape exchange</a></p>
-    </details>
   </dialog>
 
   <dialog id="run-lab-dialog" class="compare-dialog" aria-labelledby="run-lab-title">

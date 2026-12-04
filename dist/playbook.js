@@ -144,9 +144,9 @@ export const BUILT_IN_CONCEPTS = {
       X: [[-21.8, 12.7]], H: [[-10.7, 8.25]], Z: [[21.8, 13.75]] }
   },
   wideZoneLeft: {
-    name: "Wide Zone Left", group: "run", type: "run", run: { shift: -2.5, cut: [-7.4, -4.2, -10.9], cutAt: .94 },
+    name: "Wide Zone Left", group: "run", type: "run", run: { shift: -2.5, cut: [-7.4, -4.2, -10.9], cutAt: .94, block: ["X", "H"] },
     note: "The back stretches the front left and can bend inside, hit the designed lane or bounce outside.",
-    routes: { RB: [[-5.4, -4.7], [-8.4, -2.5], [-9.2, 1.4], [-11.5, 10.5], [-12.2, 29.5]], X: [[-22, 13.5]], H: [[-13, 7.5]], Y: [[8.6, 6.3]], Z: [[22.1, 12]] }
+    routes: { RB: [[-5.4, -4.7], [-8.4, -2.5], [-9.2, 1.4], [-11.5, 10.5], [-12.2, 29.5]], X: [[-21.6, 2.7], [-21.1, 5.6]], H: [[-12, .95], [-13.1, 4]], Y: [[8.6, 6.3]], Z: [[22.1, 12]] }
   },
   trap: {
     name: "Guard Trap", group: "run", type: "run", run: { shift: -.16, landmarks: { C: [-.95, 1.65], RG: [4.15, 1.48], RT: [5.85, 1.8] } },
@@ -155,17 +155,17 @@ export const BUILT_IN_CONCEPTS = {
       X: [[-21.75, 14]], H: [[-10.2, 6.8]], Y: [[10.2, 7]], Z: [[21.8, 13.4]] }
   },
   pinPull: {
-    name: "Pin-and-Pull Left", group: "run", type: "run", run: { shift: -.47, landmarks: { LT: [-4, 1.65], RG: [.8, 1.85], RT: [4.8, 1.7] } },
+    name: "Pin-and-Pull Left", group: "run", type: "run", run: { shift: -.47, block: ["H", "X"], landmarks: { LT: [-4, 1.65], RG: [.8, 1.85], RT: [4.8, 1.7] } },
     note: "Covered linemen pin inside. The center and left guard pull around them to lead.",
-    routes: { LG: [[-3.1, -2.75], [-8.1, -2.9], [-10.35, .55]], C: [[-.9, -2.65], [-6.5, -3.1], [-10.3, -1.45], [-12.1, 3.25]],
-      RB: [[-3.7, -5.75], [-7.2, -5.05], [-10.45, -2.9], [-13.1, 1.9], [-13.5, 9.3], [-13.6, 29.5]], X: [[-22, 15]], H: [[-10.85, 9]], Y: [[10.1, 6.25]], Z: [[21.8, 14]] }
+    routes: { LG: [[-3.1, -1.65], [-7.7, -1.7], [-10.45, .65]], C: [[-.80, -2.27], [-7.6, -2.40], [-10.45, -.12], [-11.8, 3]],
+      RB: [[-3.7, -5.75], [-7.2, -5.05], [-10.45, -2.9], [-12, 1.9], [-13.5, 9.3], [-13.6, 29.5]], X: [[-21.8, 2.7], [-21, 5.2]], H: [[-12.8, .85], [-14.6, 3.7]], Y: [[10.1, 6.25]], Z: [[21.8, 14]] }
   },
   toss: {
-    name: "Toss Sweep Right", group: "run", type: "run", run: { shift: 1.65, exchange: "pitch", cut: [11, 8.25, 14], cutAt: 1.03, block: ["Y"] },
-    note: "An early pitch gives the back width as the right tackle and slot work to seal the edge.",
+    name: "Toss Sweep Right", group: "run", type: "run", run: { shift: 1.65, exchange: "pitch", cut: [11, 8.25, 14], cutAt: 1.03, block: ["Y", "Z"] },
+    note: "An early pitch gives the back width while the tackle and tight end seal the edge and the receiver stalks the corner.",
     routes: { RT: [[5.6, -.64], [8, .2], [10, 2.5]], Y: [[12.35, .25], [15.4, 2.25]],
       RB: [[-.2, -6.2], [5.7, -5.55], [10.35, -3.45], [12.4, .25], [14.1, 9.6], [16.7, 29.5]],
-      X: [[-21.65, 14]], H: [[-10.45, 8.65]], Z: [[22.85, 13.6]] }
+      X: [[-21.65, 14]], H: [[-10.45, 8.65]], Z: [[21.5, 2.8], [21, 5.2]] }
   },
   rbDraw: {
     name: "RB Draw", group: "run", type: "run", run: { shift: .17, delay: .79, cut: [1.9, -.85, 4.1], cutAt: 1.02 },
@@ -175,8 +175,8 @@ export const BUILT_IN_CONCEPTS = {
   },
   qbPower: {
     name: "QB Power Right", group: "run", type: "run", run: { shift: .38, carrier: "QB", direct: true, block: ["RB"], landmarks: { RT: [5.2, 1.85], RG: [2.8, 1.75] } },
-    note: "The quarterback follows a pulling guard into the right-side gap. A back can lead if one is in the formation.",
-    routes: { LG: [[-2.2, -1.7], [2.6, -1.9], [6.9, .75]], RB: [[-.8, -4.9], [4.25, -2.35], [6.9, .95]],
-      QB: [[1.4, -4.45], [4.65, -2.75], [6.85, .2], [7.45, 8.5], [8, 29.5]], X: [[-21.8, 12.6]], H: [[-10.3, 7.85]], Y: [[10.15, 8.25]], Z: [[22.15, 13.8]] }
+    note: "The guard wraps through the gap for the quarterback. When a back is present, he leads toward the outside shoulder.",
+    routes: { LG: [[-2.2, -1.56], [3.9, -1.58], [6.08, .94], [6.25, 3.3]], RB: [[-.8, -4.9], [4.1, -3.08], [7.95, -.26], [8.05, 1.6]],
+      QB: [[1.4, -4.45], [4.5, -2.85], [6.05, .2], [6.9, 8.5], [8, 29.5]], X: [[-21.8, 12.6]], H: [[-10.3, 7.85]], Y: [[10.15, 8.25]], Z: [[22.15, 13.8]] }
   }
 };
