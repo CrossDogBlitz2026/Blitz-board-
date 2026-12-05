@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=20">
-  <script type="module" src="./board.js?rev=21"></script>
+  <link rel="stylesheet" href="./styles.css?rev=22">
+  <script type="module" src="./board.js?rev=22"></script>
 </head>
 <body>
   <header class="app-header">
@@ -130,6 +130,7 @@
           <div id="field-fit-view" class="field-fit-view" role="group" aria-label="Run gaps and assigned defenders" hidden></div>
           <p id="field-fit-selection" class="sr-only" role="status"></p>
           <div class="pitch-surface">
+            <canvas id="field-turf" aria-hidden="true"></canvas>
             <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
             <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
           </div>
@@ -628,7 +629,7 @@
       <label class="input-label"><span>Player in motion</span><select id="motion-player"></select></label>
       <label class="input-label"><span>Motion destination</span><select id="motion-spot"></select></label>
       <label class="input-label"><span>Snap timing</span><select id="motion-style"><option value="jet">Snap on the move</option><option value="set">Set for one second</option></select></label>
-      <label class="input-label"><span>Defensive response</span><select id="motion-response"><option value="adjust">Travel in man or bump in zone</option><option value="hold">Hold the pre-snap look</option></select></label>
+      <label class="input-label"><span>Defensive response</span><select id="motion-response"><option value="adjust">Adjust to motion</option><option value="hold">Hold the pre-snap look</option></select></label>
     </div>
     <p id="motion-help" class="dialog-help"></p>
     <div class="dialog-actions"><button type="button" class="button primary" data-close="motion-dialog">Back to field</button></div>

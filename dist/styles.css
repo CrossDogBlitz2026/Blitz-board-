@@ -337,8 +337,9 @@ select:hover:not(:disabled), input:hover:not(:disabled) { border-color: #9fb4a7;
 }
 .field-expanded .pitch { --pitch-height: clamp(360px, calc(100dvh - 250px), 850px); }
 .pitch[data-run-fits] { --fit-strip-space: 53px; }
-.pitch-surface { height: calc(var(--pitch-height) - var(--fit-strip-space, 0px)); background: #1d4d3f; }
-#field { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.pitch-surface { position: relative; height: calc(var(--pitch-height) - var(--fit-strip-space, 0px)); background: #1d4d3f; }
+#field-turf { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#field { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #field.is-moving, #field.is-panning { cursor: grab; }
 #field.is-moving:active, #field.is-panning:active { cursor: grabbing; }
 #field:focus-visible { outline-offset: -3px; outline-color: #b3f8d3; }

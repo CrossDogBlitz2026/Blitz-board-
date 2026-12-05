@@ -55,25 +55,26 @@ export function passSet(player, play, front = protectionFront(play)) {
 }
 
 function liveThreats(defense, time, passer, front) {
-  return defense.filter(defender => defender.player.kind === "blitz" && !defender.chuck && time >= (defender.player.delay || 0))
-    .filter(defender => defender.pos[1] <= 10.5 && Math.abs(defender.pos[0] - passer[0]) <= 17)
-    .map(defender => {
-      const [x, y] = defender.pos;
-      const intent = defender.intent || passer;
-      const anticipate = clamp((intent[0] - x) * .33, -1.35, 1.35);
-      const lane = x + anticipate;
-      const fit = [lane + clamp((passer[0] - x) * .15, -.78, .78), clamp(y - .95, passer[1] + .22, .25)];
-      const timeToQb = distance([x, y], passer) / defender.speed;
-      const priority = timeToQb + Math.abs(lane - passer[0]) * .049 - (front.point?.id === defender.player.id ? .18 : 0);
-      return { defender, fit, lane, priority };
-    }).sort((a, b) => a.priority - b.priority);
+  const threats = [];
+  for (const defender of defense) {
+    if (defender.player.kind !== "blitz" || defender.chuck || time < (defender.player.delay || 0)) continue;
+    const [x, y] = defender.pos;
+    if (y > 10.5 || Math.abs(x - passer[0]) > 17) continue;
+    const intent = defender.intent || passer;
+    const anticipate = clamp((intent[0] - x) * .33, -1.35, 1.35);
+    const lane = x + anticipate;
+    const fit = [lane + clamp((passer[0] - x) * .15, -.78, .78), clamp(y - .95, passer[1] + .22, .25)];
+    const timeToQb = distance(defender.pos, passer) / defender.speed;
+    const priority = timeToQb + Math.abs(lane - passer[0]) * .049 - (front.point?.id === defender.player.id ? .18 : 0);
+    threats.push({ defender, fit, lane, priority });
+  }
+  return threats.sort((a, b) => a.priority - b.priority);
 }
 
-function setPoint(blocker, context, threats, time) {
-  const { play, front } = context;
+function setPoint(blocker, play, front, threats, overloadSide, time) {
   const { player } = blocker;
   if (blocker.drawnSet) return blocker.drawnSet;
-  const base = passSet(player, play, front);
+  const base = blocker.passLandmark ? [...blocker.passLandmark] : passSet(player, play, front);
   const dx = player.x - front.center;
   if (player.role === "back" && front.scheme.slide !== "full") {
     const deepest = threats.find(t => !t.defender.blocked && t.defender.pos[1] < 4);
@@ -84,24 +85,23 @@ function setPoint(blocker, context, threats, time) {
   if (declaredOverload && (front.scheme.slide === "full" || Math.abs(dx) < 3)) {
     base[0] += front.direction * (front.scheme.slide === "full" ? 1.35 : 1.10);
   }
-  if (time < .20) return base;
-
-  const overloadSide = getLoadSide(threats, front.center);
+  if (!overloadSide) return base;
   const blockersSide = flank(dx);
-  const localThreat = threats.some(t => flank(t.lane - front.center) === blockersSide && Math.abs(t.lane - front.center) >= .75);
-  if (overloadSide && blockersSide !== overloadSide && !localThreat) {
-    const timeToHelp = clamp((time - .19) / .62, 0, 1);
+  if (blockersSide !== overloadSide && !threats.some(t => flank(t.lane - front.center) === blockersSide && Math.abs(t.lane - front.center) >= .75)) {
     const width = Math.min(Math.abs(dx) * .69 + .38, 3.25);
-    base[0] += overloadSide * width * timeToHelp;
+    base[0] += overloadSide * width * clamp((time - .19) / .62, 0, 1);
   }
   return base;
 }
 
 function getLoadSide(threats, center) {
-  const near = threats.filter(t => t.defender.pos[1] < 5.2);
-  const right = near.filter(t => t.lane > center + .55).length;
-  const left = near.filter(t => t.lane < center - .55).length;
-  return Math.abs(right - left) >= 2 ? flank(right - left) : 0;
+  let balance = 0;
+  for (const threat of threats) {
+    if (threat.defender.pos[1] >= 5.2) continue;
+    if (threat.lane > center + .55) balance++;
+    else if (threat.lane < center - .55) balance--;
+  }
+  return Math.abs(balance) >= 2 ? flank(balance) : 0;
 }
 
 function passOff(blockers, threats, context, time) {
@@ -135,12 +135,13 @@ function fitCost(blocker, threat, context, time) {
   const sideMismatch = flank(blocker.player.x - center) !== flank(lane - center);
   const slideHelp = scheme.slide !== "man" && (scheme.slide === "full" || time >= .30);
   const allowedWidth = blocker.player.role === "back" ? 6.25 : blocker.player.role !== "line" ? 3.65 : slideHelp ? 5.15 : 3.45;
-  if (setDx > allowedWidth || distance(blocker.pos, fit) > (blocker.player.role === "back" ? 8.3 : 6.75)) return Infinity;
+  if (setDx > allowedWidth) return Infinity;
   if (blocker.player.role === "line" && Math.abs(blocker.player.x - center) >= 4.2 && sideMismatch
       && (scheme.slide === "man" || Math.abs(lane - center) > 2.8)) return Infinity;
   const stickWith = blocker.marked === defender ? .58 : 0;
   const backAcross = blocker.player.role === "back" && scheme.slide === "full" && flank(lane - center) === direction ? .94 : 0;
   const depth = distance(blocker.pos, fit);
+  if (depth > (blocker.player.role === "back" ? 8.3 : 6.75)) return Infinity;
   return depth + setDx * .44 + (sideMismatch ? .41 : 0) + backAcross - stickWith;
 }
 
@@ -228,10 +229,12 @@ function slideAssignments(blockers, threats, context, time, engage) {
 }
 
 export function coordinateProtection(blockers, defense, time, context, engage) {
-  const threats = liveThreats(defense, time, context.quarterback.pos, context.front);
+  const { front } = context;
+  const threats = liveThreats(defense, time, context.quarterback.pos, front);
+  const overloadSide = front.scheme.slide !== "man" && time >= .20 ? getLoadSide(threats, front.center) : 0;
   for (const blocker of blockers) {
     blocker.fit = null;
-    blocker.setPoint = setPoint(blocker, context, threats, time);
+    blocker.setPoint = setPoint(blocker, context.play, front, threats, overloadSide, time);
   }
   if (context.pass || context.catchRun) return;
   passOff(blockers, threats, context, time);

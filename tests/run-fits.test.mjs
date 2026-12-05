@@ -42,6 +42,31 @@ test("an attached tight end changes the fit map and intentional overloads can le
   assert.equal(plan.jobs.get("WILL").gap, "aRight");
 });
 
+test("motion updates the fit lanes and only the automatic front resets after a set shift", () => {
+  const play = front("inside", "cover3", "even43", "box");
+  changePersonnel(play, "11", "wingRight");
+  const nose = play.defense.find(player => player.id === "NT");
+  Object.assign(nose, { fixedAlignment: true, x: -1.8, y: 1.5 });
+  const endIndex = play.defense.findIndex(player => player.id === "RE");
+  const noseIndex = play.defense.indexOf(nose);
+  assert.equal(runFitPlan(play).jobs.get("RE").gap, "dRight");
+  for (const [style, response, resets] of [["set", "adjust", true], ["set", "hold", false], ["jet", "adjust", false]]) {
+    play.motion = { player: "Y", spot: "leftSlot", style, response };
+    const rep = simulate(play);
+    const { motion } = rep;
+    const preSnap = { ...play, offense: motion.offense, defense: motion.defense };
+    const plan = runFitPlan(preSnap, { prepared: true });
+    assert.equal(plan.jobs.get("RE").gap, "cRight");
+    assert.ok(!Object.hasOwn(plan.gaps, "dRight"));
+    assert.equal(motion.calls.some(call => call.text.includes("front reset")), resets);
+    assert.equal(motion.frame(-.01).defense[endIndex][0] < motion.frame(-motion.duration).defense[endIndex][0], resets);
+    assert.deepEqual(motion.frame(0).defense, rep.frames[0].defense);
+    assert.deepEqual(rep.frames[0].defense[noseIndex], [-1.8, 1.5]);
+  }
+  const legacy = simulate(play, { runFitVersion: 2 });
+  assert.equal(legacy.motion.defense[endIndex].frontFitGap, "dRight");
+});
+
 test("the end plays the QB in box and exchanges dive and QB in both the 4–3 and 3–4", () => {
   for (const [personnel, edgeID] of [["even43", "RE"], ["odd34", "DT"]]) {
     const play = front("read", "cover3", personnel, "box");

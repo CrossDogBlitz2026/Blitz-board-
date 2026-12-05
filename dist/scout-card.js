@@ -1,9 +1,9 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=21";
-import { gameSituation, hashOffset } from "./situation.js?rev=21";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=21";
-import { alignRunFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=21";
-import { buildMotion } from "./motion.js?rev=21";
-import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=21";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=22";
+import { gameSituation, hashOffset } from "./situation.js?rev=22";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=22";
+import { alignRunFront, checkMotionFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=22";
+import { buildMotion } from "./motion.js?rev=22";
+import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=22";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
@@ -81,7 +81,7 @@ export function drawScoutCard(canvas, play, focus) {
   }
   const linedUp = { ...play, defense: alignRunFront({ ...play, defense: alignCoverage(play) }) };
   const prepared = { ...linedUp, defense: alignPress(linedUp) };
-  const motion = buildMotion(prepared);
+  const motion = checkMotionFront(prepared, buildMotion(prepared));
   const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;
   const call = OFFENSIVE_CALLS[play.offenseCall];
   const run = call.run;

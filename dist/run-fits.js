@@ -1,4 +1,4 @@
-import { FIELD, RUN_FIT_VERSION } from "./situation.js?rev=21";
+import { FIELD, RUN_FIT_VERSION } from "./situation.js?rev=22";
 import { defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const RUN_FRONTS = {
@@ -163,6 +163,51 @@ export function alignRunFront(play) {
   });
 }
 
+function snapFrontGap(player, line) {
+  if (player.path.length || player.rushGapOverride || !RUN_GAPS[player.frontFitGap]) return undefined;
+  const gap = player.frontFitGap;
+  return Object.hasOwn(line.gaps, gap) ? gap : line.edgeGaps[gap.endsWith("Left") ? -1 : 1];
+}
+
+export function checkMotionFront(play, motion) {
+  if (!motion) return motion;
+  const before = lineGeometry(play.offense);
+  const line = lineGeometry(motion.offense);
+  const newStrength = line.strength !== before.strength;
+  const newEdge = sides.some(side => line.gaps[line.edgeGaps[side]] !== before.gaps[before.edgeGaps[side]]);
+  if (!newStrength && !newEdge) return motion;
+
+  const adjust = motion.hold && play.motion.response !== "hold" && runFitSettings(play).front !== "drawn";
+  const snapped = adjust ? alignRunFront({ ...play, offense: motion.offense, defense: motion.defense }) : motion.defense;
+  const shifted = [];
+  const defense = motion.defense.map((player, index) => {
+    const automatic = player.kind === "blitz" && !player.path.length && !player.rushGapOverride;
+    const eligible = automatic && !player.fixedAlignment && (player.role === "front" || player.frontRushX !== undefined);
+    const snap = adjust && eligible ? snapped[index] : player;
+    if (snap.x !== player.x || snap.y !== player.y) shifted.push([index, snap]);
+    const gap = snapFrontGap(snap, line);
+    if (!gap || !automatic) return snap;
+    return { ...snap, frontFitGap: gap,
+      ...(snap.frontRushX !== undefined ? { frontRushX: safeX(line.gaps[gap]) } : {}) };
+  });
+  if (!shifted.length) return { ...motion, defense };
+
+  const calls = [...motion.calls, { time: -motion.hold, text: "The defensive front reset its lanes after the shift." }]
+    .sort((a, b) => a.time - b.time);
+  return {
+    ...motion, defense, calls,
+    frame(time) {
+      const frame = motion.frame(time);
+      const step = clamp(1 + time / motion.hold, 0, 1);
+      for (const [index, player] of shifted) {
+        const [x, y] = frame.defense[index];
+        frame.defense[index] = [x + (player.x - x) * step, y + (player.y - y) * step];
+      }
+      return frame;
+    }
+  };
+}
+
 export function runFrontFitsPackage(play, front) {
   const key = defensePackageID(play);
   if (key === "odd34") return front === "odd" || front === "tite";
@@ -244,7 +289,7 @@ export function runFitPlan(play, { readID, prepared = false, backManRules = true
     if (jobs.has(p.id) || p.kind !== "blitz") continue;
     const finish = p.path.at(-1)?.[0] ?? p.x;
     const sign = signed(finish - center);
-    const gap = p.frontFitGap || (p.path.length
+    const gap = (version >= 3 ? snapFrontGap(p, line) : p.frontFitGap) || (p.path.length
       ? nearestGap(line, Object.keys(gaps), finish)
       : p.gap?.startsWith("c") ? (readFits && p.role === "front" && edgeGaps[sign] !== p.gap
         && (p.x - gaps[p.gap]) * sign <= .85 && p.finish !== "contain" && !p.rushGapOverride
@@ -342,6 +387,7 @@ function emit(unit, time, text, player, point) {
 export function startRunFits(play, context) {
   const plan = runFitPlan(play, { readID: context.read?.defender.player.id, prepared: true, backManRules: context.backManRules,
     version: context.runFitVersion });
+  if (plan.version >= 2) for (const job of plan.jobs.values()) job.landmark = fitLandmark(job);
   const unit = { ...plan, events: context.events, notes: [], logged: new Set(), flow: null, contact: null, spill: null, label: context.label };
   emit(unit, 0, RUN_FRONTS[plan.front].name + " · " + RUN_EDGES[plan.edge].name + ".");
   return unit;
@@ -444,7 +490,7 @@ function readFitGoal(unit, job, defender, context, time) {
   const live = time >= exchange.end + (line ? .035 : defender.player.role === "safety" || job.role === "deep" ? .24 : .10)
     && (!read || read.decided);
   if (exchange.draw && time < (line ? .42 : .85)) return null;
-  const [x, y] = fitLandmark(job);
+  const [x, y] = job.landmark;
   const flank = (rx - unit.center) * job.side;
   const playSide = unit.flow || unit.cue?.side;
 
