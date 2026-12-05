@@ -4,7 +4,7 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, exampleScript, importPractice, makePracticeRep, makeScript,
   matchupName, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=10";
-import { drawScoutCard } from "./scout-card.js?rev=10";
+import { drawScoutCard } from "./scout-card.js?rev=11";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=10";
 
 const $ = id => document.getElementById(id);

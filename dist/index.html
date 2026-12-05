@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f1f4ef">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=10">
-  <script type="module" src="./board.js?rev=10"></script>
+  <link rel="stylesheet" href="./styles.css?rev=11">
+  <script type="module" src="./board.js?rev=11"></script>
 </head>
 <body>
   <header class="app-header">
@@ -45,7 +45,10 @@
               <button id="draw-mode" type="button" aria-pressed="true">Draw</button>
               <button id="move-mode" type="button" aria-pressed="false">Move</button>
             </div>
-            <button id="undo" class="button plain" type="button" disabled>Undo</button>
+            <div class="edit-history" role="group" aria-label="Drawing history">
+              <button id="undo" class="button plain" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
+              <button id="redo" class="button plain" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
+            </div>
           </div>
         </div>
 
@@ -67,9 +70,30 @@
           </div>
         </div>
         <div id="pitch" class="pitch">
-          <canvas id="field" tabindex="0" aria-label="Football field. Drag a player to draw or move. Tap a player to open their assignment."></canvas>
-          <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
-          <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
+          <div class="pitch-bar">
+            <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
+            <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
+          </div>
+          <div class="pitch-surface">
+            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-instructions"></canvas>
+            <span id="field-instructions" class="sr-only">Drag a player to draw or move. Tap a player to open their assignment. Use the zoom controls to work on tight alignments. Turn on Pan to drag the field, or use the arrow keys while zoomed in.</span>
+          </div>
+          <div class="pitch-controls">
+            <label class="field-paths"><span>Paths</span><select id="path-view">
+              <option value="team">Editing side</option>
+              <option value="all">Both sides</option>
+              <option value="selected">Selected only</option>
+              <option value="none">Hidden</option>
+            </select></label>
+            <div class="field-camera" role="group" aria-label="Field zoom">
+              <button id="pan-field" type="button" aria-pressed="false" title="Drag the field to pan" hidden>Pan</button>
+              <div class="zoom-controls">
+                <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+                <button id="fit-field" type="button" aria-label="Fit field (100%)" title="Fit field" disabled>100%</button>
+                <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="transport">
@@ -130,11 +154,6 @@
           <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
           <button id="browse-concepts" type="button" class="button outline">Offense library</button>
         </div>
-        <label class="input-label"><span>Paths on field</span><select id="path-view">
-          <option value="team">Editing side</option>
-          <option value="all">Both teams</option>
-          <option value="selected">Selected player</option>
-        </select></label>
         <details class="advanced-matchup">
           <summary>Advanced matchup</summary>
           <div class="advanced-controls">

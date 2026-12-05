@@ -114,10 +114,10 @@ export function drawScoutCard(canvas, play, focus) {
     }
   }
 
+  const r = 14;
   for (const team of ["offense", "defense"]) {
     for (const p of prepared[team]) {
       const [x, y] = point(origin(p));
-      const r = p.role === "line" || p.role === "front" ? 13 : 14;
       ctx.fillStyle = "#fff";
       ctx.strokeStyle = ink[team];
       ctx.lineWidth = 2.2;
@@ -130,7 +130,7 @@ export function drawScoutCard(canvas, play, focus) {
       ctx.font = "700 15px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(p.label, x, y + .4);
+      ctx.fillText(p.label, x, y + .4, r * 1.67);
     }
   }
 }
