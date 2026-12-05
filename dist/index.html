@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f1f4ef">
+  <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=13">
-  <script type="module" src="./board.js?rev=13"></script>
+  <link rel="stylesheet" href="./styles.css?rev=14">
+  <script type="module" src="./board.js?rev=14"></script>
 </head>
 <body>
   <header class="app-header">
@@ -15,7 +15,7 @@
       <div class="brand"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>Blitz Board</span></div>
       <div class="header-actions">
         <button id="open-playbook" class="button quiet" type="button">Playbook <span id="saved-count" class="saved-count"></span></button>
-        <button id="open-save" class="button outline" type="button">Save play</button>
+        <button id="open-save" class="button header-save" type="button">Save play</button>
       </div>
     </div>
   </header>
@@ -25,20 +25,29 @@
     <div class="workspace" id="workspace">
       <section class="field-panel panel" aria-label="Play drawing and simulation">
         <div class="field-calls">
-          <label class="input-label call">
-            <span><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
-            <select id="offense-call"></select>
-          </label>
-          <label class="input-label call">
-            <span><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
-            <select id="defense-call"></select>
-          </label>
-          <button id="expand-field" class="button outline" type="button" aria-label="Expand field" aria-pressed="false" title="Expand field"><span class="expand-icon" aria-hidden="true"></span></button>
+          <button id="offense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="offense-call-label offense-call-name offense-call-edited">
+            <span class="call-label" id="offense-call-label"><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
+            <strong id="offense-call-name"></strong>
+            <span class="call-detail"><span id="offense-call-detail"></span><span id="offense-call-edited" hidden>Edited</span></span>
+          </button>
+          <button id="defense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="defense-call-label defense-call-name defense-call-edited">
+            <span class="call-label" id="defense-call-label"><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
+            <strong id="defense-call-name"></strong>
+            <span class="call-detail"><span id="defense-call-detail"></span><span id="defense-call-edited" hidden>Edited</span></span>
+          </button>
+          <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
         </div>
         <div class="toolbar">
           <div class="segmented team-switch" role="group" aria-label="Team to edit">
             <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
             <button id="edit-offense" type="button" aria-pressed="false">Offense</button>
+          </div>
+          <div id="inspector-inline">
+            <nav class="inspector-tabs" id="inspector-tabs" aria-label="Board inspector">
+              <button id="jump-assignment" type="button" class="button plain" aria-haspopup="dialog" aria-controls="assignment-panel">Player</button>
+              <button id="open-setup" type="button" class="button plain" aria-haspopup="dialog" aria-controls="setup-dialog">Setup</button>
+              <button id="open-film" type="button" class="button plain" aria-haspopup="dialog" aria-controls="film-dialog">Film</button>
+            </nav>
           </div>
           <div class="tools">
             <div class="segmented" role="group" aria-label="Drawing tool">
@@ -52,16 +61,18 @@
             </div>
           </div>
         </div>
-        <div id="point-tools" class="point-tools" hidden>
-          <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
-          <div class="point-controls">
-            <label class="input-label"><span>Waypoint</span><select id="waypoint-choice"></select></label>
-            <label class="input-label"><span>Snap grid</span><select id="field-grid">
-              <option value="0">Off</option>
-              <option value=".5">½ yd</option>
-              <option value="1">1 yd</option>
-            </select></label>
-            <button id="remove-waypoint" class="button outline" type="button" disabled>Remove</button>
+        <div id="waypoints-inline">
+          <div id="point-tools" class="point-tools" hidden>
+            <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
+            <div class="point-controls">
+              <label class="input-label"><span>Waypoint</span><select id="waypoint-choice"></select></label>
+              <label class="input-label"><span>Snap grid</span><select id="field-grid">
+                <option value="0">Off</option>
+                <option value=".5">½ yd</option>
+                <option value="1">1 yd</option>
+              </select></label>
+              <button id="remove-waypoint" class="button outline" type="button" disabled>Remove</button>
+            </div>
           </div>
         </div>
 
@@ -127,15 +138,14 @@
           </label>
         </div>
         <p class="field-hint" id="field-hint" hidden></p>
-        <nav class="board-tools" aria-label="Board tools">
-          <button id="open-setup" type="button" class="button plain">Setup</button>
-          <button id="jump-assignment" type="button" class="button plain">Player</button>
-          <button id="open-coverage" type="button" class="button plain">Coverage</button>
-          <button id="review-drive" type="button" class="button plain">Drive</button>
-          <button id="open-film" type="button" class="button plain">Film</button>
-          <button id="open-practice" type="button" class="button plain">Practice</button>
-          <button id="open-game-plan" type="button" class="button plain">Game plan</button>
-        </nav>
+        <div id="workflows-inline">
+          <nav class="board-tools" id="board-workflows" aria-label="Practice and review">
+            <button id="open-coverage" type="button" class="button plain">Coverage</button>
+            <button id="review-drive" type="button" class="button plain">Drive</button>
+            <button id="open-practice" type="button" class="button plain">Practice</button>
+            <button id="open-game-plan" type="button" class="button plain">Game plan</button>
+          </nav>
+        </div>
         <div class="drive-strip" id="drive-strip" hidden>
           <div>
             <p id="drive-status">Call an offensive series.</p>
@@ -148,93 +158,95 @@
           </div>
         </div>
       </section>
+      <aside id="board-inspector" class="inspector" aria-label="Board inspector">
+        <div id="inspector-tabs-slot"></div>
+        <div id="waypoints-slot"></div>
+        <dialog id="setup-dialog" class="coach-dialog" data-board-pane aria-labelledby="matchup-title">
+          <div class="dialog-head"><h2 id="matchup-title">Setup</h2><button type="button" class="button plain" data-close="setup-dialog" aria-label="Close">✕</button></div>
+          <div class="drawer-content">
+            <div class="lineup-settings">
+              <label class="input-label"><span>Offensive personnel</span><select id="personnel"></select></label>
+              <label class="input-label"><span>Formation</span><select id="formation"></select></label>
+            </div>
+            <label class="input-label protection">
+              <span id="protection-label">Pass protection</span>
+              <select id="protection"></select>
+            </label>
+            <p class="protection-callout" id="protection-callout"></p>
+            <div class="matchup-tools">
+              <button id="open-situation" type="button" class="button outline">Situation</button>
+              <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
+              <button id="open-qb-order" type="button" class="button outline">QB progression</button>
+              <button id="browse-concepts" type="button" class="button outline">Offense library</button>
+            </div>
+            <details class="advanced-matchup">
+              <summary>Advanced matchup</summary>
+              <div class="advanced-controls">
+                <label class="input-label"><span>QB response</span><select id="qb-response"></select></label>
+                <label class="input-label"><span>Protection point (Mike ID)</span><select id="protection-point"></select></label>
+                <label class="input-label"><span>Rep mode</span><select id="rep-mode">
+                  <option value="varied">Varied reps</option>
+                  <option value="repeatable">Repeatable rep</option>
+                </select></label>
+                <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
+                <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
+                <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
+                <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
+                <button id="compare-defenses" type="button" class="button outline full">Compare defensive calls</button>
+              </div>
+            </details>
+          </div>
+        </dialog>
+
+        <dialog id="assignment-panel" class="coach-dialog" data-board-pane aria-labelledby="assignment-title">
+          <div class="dialog-head">
+            <div class="assignment-head"><h2 id="assignment-title">Player assignment</h2><span id="player-pill" class="player-pill defense">M</span></div>
+            <button type="button" class="button plain" data-close="assignment-panel" aria-label="Close">✕</button>
+          </div>
+          <div class="drawer-content">
+            <label class="input-label">
+              <span class="sr-only">Selected player</span>
+              <select id="players" aria-label="Selected player"></select>
+            </label>
+            <div id="assignment-tools"></div>
+          </div>
+        </dialog>
+
+        <dialog id="film-dialog" class="coach-dialog" data-board-pane aria-labelledby="result-title">
+          <div class="dialog-head">
+            <div class="result-heading"><h2 id="result-title">Film</h2><span id="result-state" class="result-state">Ready</span></div>
+            <button type="button" class="button plain" data-close="film-dialog" aria-label="Close">✕</button>
+          </div>
+          <div class="drawer-content">
+            <div id="result-detail" class="result-detail" aria-live="polite">
+              <p id="result-outcome">Run a play to see the outcome.</p>
+              <p id="result-note" hidden></p>
+            </div>
+            <dl class="metrics">
+              <div><dt>Rushers</dt><dd id="rushers-stat">6</dd></div>
+              <div><dt>Pressure</dt><dd id="pressure-stat">—</dd></div>
+              <div><dt>QB release</dt><dd id="release-stat">—</dd></div>
+            </dl>
+            <div class="review-tools">
+              <button id="review-reads" type="button" class="button outline" hidden>QB reads</button>
+              <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
+              <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
+            </div>
+            <details id="play-breakdown" class="play-breakdown" open hidden>
+              <summary>Play breakdown</summary>
+              <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
+            </details>
+            <details class="model-note">
+              <summary>About the simulation</summary>
+              <p>The model uses simplified blocking, pursuit and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the QB. Varied reps change reaction, block hold time and throw placement. Replay this rep keeps those settings fixed.</p>
+            </details>
+          </div>
+        </dialog>
+        <div id="workflows-slot"></div>
+      </aside>
     </div>
     <p id="notification" class="notification" role="status" hidden></p>
   </main>
-
-  <dialog id="setup-dialog" class="coach-dialog" aria-labelledby="matchup-title">
-    <div class="dialog-head"><h2 id="matchup-title">Setup</h2><button type="button" class="button plain" data-close="setup-dialog" aria-label="Close">✕</button></div>
-    <div class="drawer-content">
-        <div class="lineup-settings">
-          <label class="input-label"><span>Offensive personnel</span><select id="personnel"></select></label>
-          <label class="input-label"><span>Formation</span><select id="formation"></select></label>
-        </div>
-        <label class="input-label protection">
-          <span id="protection-label">Pass protection</span>
-          <select id="protection"></select>
-        </label>
-        <p class="protection-callout" id="protection-callout"></p>
-        <div class="matchup-tools">
-          <button id="open-situation" type="button" class="button outline">Situation</button>
-          <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
-          <button id="open-qb-order" type="button" class="button outline">QB progression</button>
-          <button id="browse-concepts" type="button" class="button outline">Offense library</button>
-        </div>
-        <details class="advanced-matchup">
-          <summary>Advanced matchup</summary>
-          <div class="advanced-controls">
-            <label class="input-label"><span>QB response</span><select id="qb-response"></select></label>
-            <label class="input-label"><span>Protection point (Mike ID)</span><select id="protection-point"></select></label>
-            <label class="input-label"><span>Rep mode</span><select id="rep-mode">
-              <option value="varied">Varied reps</option>
-              <option value="repeatable">Repeatable rep</option>
-            </select></label>
-            <label class="input-label"><span>Defensive line stunt</span><select id="stunt" aria-describedby="stunt-hint"></select></label>
-            <p id="stunt-hint" class="assignment-help">The end and tackle exchange rush lanes.</p>
-            <button id="compare" type="button" class="button outline full">Test vs. all offensive plays</button>
-            <button id="compare-protections" type="button" class="button outline full">Compare pass protections</button>
-            <button id="compare-defenses" type="button" class="button outline full">Compare defensive calls</button>
-          </div>
-        </details>
-    </div>
-  </dialog>
-
-
-  <dialog id="assignment-panel" class="coach-dialog" aria-labelledby="assignment-title">
-    <div class="dialog-head">
-      <div class="assignment-head"><h2 id="assignment-title">Player assignment</h2><span id="player-pill" class="player-pill defense">M</span></div>
-      <button type="button" class="button plain" data-close="assignment-panel" aria-label="Close">✕</button>
-    </div>
-    <div class="drawer-content">
-        <label class="input-label">
-          <span class="sr-only">Selected player</span>
-          <select id="players" aria-label="Selected player"></select>
-        </label>
-        <div id="assignment-tools"></div>
-    </div>
-  </dialog>
-
-
-  <dialog id="film-dialog" class="coach-dialog" aria-labelledby="result-title">
-    <div class="dialog-head">
-      <div class="result-heading"><h2 id="result-title">Film</h2><span id="result-state" class="result-state">Ready</span></div>
-      <button type="button" class="button plain" data-close="film-dialog" aria-label="Close">✕</button>
-    </div>
-    <div class="drawer-content">
-        <div id="result-detail" class="result-detail" aria-live="polite">
-          <p id="result-outcome">Run a play to see the outcome.</p>
-          <p id="result-note" hidden></p>
-        </div>
-        <dl class="metrics">
-          <div><dt>Rushers</dt><dd id="rushers-stat">6</dd></div>
-          <div><dt>Pressure</dt><dd id="pressure-stat">—</dd></div>
-          <div><dt>QB release</dt><dd id="release-stat">—</dd></div>
-        </dl>
-        <div class="review-tools">
-          <button id="review-reads" type="button" class="button outline" hidden>QB reads</button>
-          <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
-          <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
-        </div>
-        <details id="play-breakdown" class="play-breakdown" hidden>
-          <summary>Play breakdown</summary>
-          <ol id="play-events" class="play-events" aria-label="Replay events"></ol>
-        </details>
-        <details class="model-note">
-          <summary>About the simulation</summary>
-          <p>The model uses simplified blocking, pursuit and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the QB. Varied reps change reaction, block hold time and throw placement. Replay this rep keeps those settings fixed.</p>
-        </details>
-    </div>
-  </dialog>
 
   <dialog id="coverage-dialog" class="compare-dialog" aria-labelledby="coverage-title">
     <div class="dialog-head"><h2 id="coverage-title">Coverage</h2><button type="button" class="button plain" data-close="coverage-dialog" aria-label="Close">✕</button></div>
@@ -593,12 +605,14 @@
   </dialog>
 
   <dialog id="concept-dialog" class="compare-dialog" aria-labelledby="concept-title">
-    <div class="dialog-head"><h2 id="concept-title">Offensive concepts</h2><button type="button" class="button plain" data-close="concept-dialog" aria-label="Close">✕</button></div>
-    <div class="concept-filters">
-      <label class="input-label"><span>Find a concept</span><input id="concept-search" type="search" placeholder="Search plays" autocomplete="off"></label>
-      <label class="input-label"><span>Family</span><select id="concept-family"></select></label>
+    <div class="concept-toolbar">
+      <div class="dialog-head"><h2 id="concept-title">Offensive plays</h2><button type="button" class="button plain" data-close="concept-dialog" aria-label="Close">✕</button></div>
+      <div class="concept-filters">
+        <label class="input-label"><span class="sr-only">Search calls</span><input id="concept-search" type="search" placeholder="Search calls" autocomplete="off"></label>
+        <label class="input-label"><span class="sr-only">Call family</span><select id="concept-family"></select></label>
+      </div>
+      <p class="dialog-help" id="concept-summary" aria-live="polite"></p>
     </div>
-    <p class="dialog-help" id="concept-summary" aria-live="polite"></p>
     <div id="concept-list" class="concept-list"></div>
   </dialog>
 

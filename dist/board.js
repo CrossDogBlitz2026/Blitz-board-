@@ -22,10 +22,12 @@ import { mountCallLibrary } from "./call-library-ui.js?rev=13";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
 import { mountGamePlan } from "./game-plan-ui.js?rev=13";
 import { readOrder } from "./quarterback.js?rev=13";
+import { mountBoardShell } from "./board-shell.js?rev=14";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
 const ctx = canvas.getContext("2d");
+const boardShell = mountBoardShell();
 const colors = {
   offense: "#ffd18a", defense: "#86f2d4", zone: "#b3c9ff", spy: "#edc2ff",
   offenseFill: "#3a2b20", defenseFill: "#102f2b",
@@ -133,41 +135,18 @@ function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
 }
 
-function availableConcepts() {
-  return librarySide === "defense" ? Object.entries(DEFENSIVE_CALLS) : offensiveConcepts();
-}
-
 function offensiveConcepts() {
   return Object.entries(OFFENSIVE_CALLS).filter(([id]) => callFitsPersonnel(id, play.personnel));
 }
 
-function fillCallMenu(select, concepts, families, team) {
-  const current = play[team + "Call"];
-  const edited = team === "offense" ? play.customOffense : play.customDefense;
-  const named = play[team + "Label"];
-  const saved = callBook.entries().filter(entry => entry.kind === team);
-  const groups = [];
-  if (saved.length) {
-    const group = document.createElement("optgroup");
-    group.label = "Saved calls";
-    for (const entry of saved) group.append(new Option(entry.name, "book:" + entry.id, false, named?.id === entry.id));
-    groups.push(group);
-  }
-  if (named && !saved.some(entry => entry.id === named.id)) {
-    groups.push(new Option(named.name, "draft", false, true));
-  }
-  for (const [id, title] of Object.entries(families)) {
-    const entries = concepts.filter(([, call]) => call.group === id);
-    if (!entries.length) continue;
-    const group = document.createElement("optgroup");
-    group.label = title;
-    for (const [key, { name }] of entries) {
-      const selected = !named && key === current;
-      group.append(new Option(name + (selected && edited ? " (edited)" : ""), key, false, selected));
-    }
-    groups.push(group);
-  }
-  select.replaceChildren(...groups);
+function updateCallCard(team, detail, edited) {
+  const name = callName(play, team);
+  $(team + "-call").title = name;
+  $(team + "-call-name").textContent = name;
+  $(team + "-call-detail").textContent = detail;
+  const badge = $(team + "-call-edited");
+  badge.hidden = !edited;
+  badge.textContent = edited ? "Edited" : "";
 }
 
 function addSelect(text, options, value, onChange) {
@@ -332,7 +311,6 @@ function applyBookEntry(entry) {
 }
 
 function selectBoardCall(team, value) {
-  if (value === "draft") return;
   const saved = value.startsWith("book:") && callBook.entries().find(entry => entry.kind === team && entry.id === value.slice(5));
   if (!saved && !Object.hasOwn(team === "offense" ? OFFENSIVE_CALLS : DEFENSIVE_CALLS, value)) return;
   changed(() => {
@@ -341,15 +319,18 @@ function selectBoardCall(team, value) {
     else if (team === "offense") loadOffense(value);
     else loadDefense(value);
   });
+  boardShell.selectPane("assignment-panel");
 }
 
 function updateMatchup() {
   const personnel = play.personnel || "11";
-  fillCallMenu($("offense-call"), offensiveConcepts(), CONCEPT_GROUPS, "offense");
-  fillCallMenu($("defense-call"), Object.entries(DEFENSIVE_CALLS), DEFENSE_FAMILIES, "defense");
+  const formation = pickFormation(personnel, play.formation);
+  const rushers = play.defense.filter(player => player.kind === "blitz").length;
+  updateCallCard("offense", personnel + " personnel · " + FORMATIONS[formation].name, play.customOffense);
+  updateCallCard("defense", DEFENSE_FAMILIES[DEFENSIVE_CALLS[play.defenseCall].group] + " · " + rushers + " rushing", play.customDefense);
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
-  makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), pickFormation(personnel, play.formation));
+  makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), formation);
   makeOptions($("protection"), optionPairs(PROTECTIONS).filter(([id]) => canUseProtection(play, id)), play.protection);
   makeOptions($("qb-response"), optionPairs(QB_RESPONSES), play.qbResponse || "balanced");
   makeOptions($("protection-point"), [["auto", "Auto-detect the front"], ...play.defense.map(p => [p.id, p.label + " · " + p.name])], play.protectionPoint || "auto");
@@ -728,7 +709,7 @@ function showPlayBreakdown() {
     clock.className = "event-time";
     clock.textContent = formatTime(event.time);
     const button = makeButton("", "button plain", () => {
-      $("film-dialog").close();
+      boardShell.closeModal("film-dialog");
       coverageFocus = event.links || [];
       fitFocus = event.fit || null;
       seek(event.time);
@@ -828,6 +809,7 @@ function startPlayback() {
   stopPlayback();
   atEdit = false;
   playing = true;
+  boardShell.selectPane("film-dialog");
   updateTransport();
   frameHandle = requestAnimationFrame(advance);
 }
@@ -869,6 +851,7 @@ function resetToEdit() {
   stopPlayback();
   atEdit = true;
   time = 0;
+  boardShell.selectPane("assignment-panel");
   updateTransport();
   drawField();
 }
@@ -1641,11 +1624,7 @@ function drawEnd(event, commit = true) {
 }
 
 function openDialog(id) {
-  const dialog = $(id);
-  for (const current of document.querySelectorAll("dialog[open]")) {
-    if (current !== dialog) current.close();
-  }
-  if (!dialog.open) dialog.showModal();
+  boardShell.open(id);
 }
 
 function startSituation(caller) {
@@ -1907,55 +1886,77 @@ function browseConcepts(team) {
   updateTransport();
   librarySide = team;
   const defensive = team === "defense";
-  $("concept-title").textContent = defensive ? "Defensive calls" : "Offensive concepts";
+  $("concept-title").textContent = defensive ? "Defensive calls" : "Offensive plays";
   $("concept-search").value = "";
-  makeOptions($("concept-family"), [["", "All families"], ...Object.entries(defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS)], "");
+  makeOptions($("concept-family"), [["", "All calls"], ["saved", "Saved calls"], ...Object.entries(defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS)], "");
   renderConcepts();
   openDialog("concept-dialog");
+  $("concept-dialog").scrollTop = 0;
+  if (matchMedia("(min-width: 781px) and (pointer: fine)").matches) $("concept-search").focus({ preventScroll: true });
+}
+
+function callSearchText(value) {
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/\b(?:c|cov|cover)\s*-?\s*([0-6])\b/g, "cover $1")
+    .replace(/\b(?:4|four)\s+verts\b/g, "four verticals")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 function renderConcepts() {
   const defensive = librarySide === "defense";
   const families = defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS;
-  const query = $("concept-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const title = play[librarySide + "Label"];
+  const edited = defensive ? play.customDefense : play.customOffense;
+  const current = title ? "book:" + title.id : !edited && play[librarySide + "Call"];
+  const query = callSearchText($("concept-search").value).split(" ").filter(Boolean);
   const family = $("concept-family").value;
-  const matching = availableConcepts().filter(([, call]) => {
-    const searchable = (call.name + " " + call.note + " " + families[call.group]).toLowerCase();
+  const saved = callBook.entries().filter(entry => entry.kind === librarySide).map(entry => ({
+    id: "book:" + entry.id, name: entry.name, group: "saved", note: describeCall(entry)
+  }));
+  const presets = (defensive ? Object.entries(DEFENSIVE_CALLS) : offensiveConcepts())
+    .filter(([, call]) => Object.hasOwn(families, call.group))
+    .map(([id, { name, group, note, pattern }]) => ({ id, name, group, note, pattern }));
+  const matching = [...saved, ...presets].filter(call => {
+    const label = call.group === "saved" ? "Saved call" : families[call.group];
+    const searchable = callSearchText([call.name, call.pattern, call.note, label].join(" "));
     return (!family || call.group === family) && query.every(term => searchable.includes(term));
   });
+  const currentIndex = matching.findIndex(call => call.id === current);
+  if (currentIndex > 0) matching.unshift(matching.splice(currentIndex, 1)[0]);
   $("concept-summary").textContent = matching.length + (matching.length === 1 ? " call" : " calls")
-    + (defensive ? "" : " · " + PERSONNEL[play.personnel || "11"].name);
+    + (defensive || family === "saved" ? "" : " · Presets for " + (play.personnel || "11") + " personnel");
   const list = $("concept-list");
   list.replaceChildren();
+  $("concept-dialog").scrollTop = 0;
   if (!matching.length) {
     const empty = document.createElement("p");
-    empty.className = "dialog-help";
-    empty.textContent = defensive ? "No matching defensive calls." : "No matching concepts for this personnel group.";
+    empty.className = "concept-empty";
+    empty.textContent = "No matching calls. Try another search or choose All calls.";
+    if (family === "saved" && !saved.length) {
+      empty.textContent = defensive ? "Save a defensive call to see it here." : "Save an offensive play to see it here.";
+    }
     list.append(empty);
     return;
   }
-  for (const [id, call] of matching) {
+  for (const call of matching) {
     const button = makeButton("", "concept-card", () => {
       $("concept-dialog").close();
-      changed(() => {
-        side = defensive ? "defense" : "offense";
-        if (defensive) loadDefense(id);
-        else loadOffense(id);
-      });
-      $(defensive ? "defense-call" : "offense-call").focus({ preventScroll: true });
+      selectBoardCall(librarySide, call.id);
+      $(librarySide + "-call").focus({ preventScroll: true });
     });
     const top = document.createElement("span");
     top.className = "concept-card-top";
     const name = document.createElement("strong");
     name.textContent = call.name;
     const group = document.createElement("span");
-    group.textContent = families[call.group];
+    group.textContent = call.id === current ? "On board" : call.group === "saved" ? "Saved call" : families[call.group];
     top.append(name, group);
     const description = document.createElement("span");
     description.className = "concept-note";
     description.textContent = call.note;
     button.append(top, description);
-    if (id === (defensive ? play.defenseCall : play.offenseCall)) button.dataset.current = "true";
+    if (call.id === current) button.dataset.current = "true";
     list.append(button);
   }
 }
@@ -2384,8 +2385,8 @@ async function runStats() {
   }
 }
 
-$("offense-call").addEventListener("change", event => selectBoardCall("offense", event.target.value));
-$("defense-call").addEventListener("change", event => selectBoardCall("defense", event.target.value));
+$("offense-call").addEventListener("click", () => browseConcepts("offense"));
+$("defense-call").addEventListener("click", () => browseConcepts("defense"));
 $("personnel").addEventListener("change", event => {
   const personnel = event.target.value;
   changed(() => {
@@ -2525,14 +2526,6 @@ $("pan-field").addEventListener("click", () => {
   updateDrawingTools();
   drawField();
 });
-$("expand-field").addEventListener("click", () => {
-  const expanded = $("workspace").classList.toggle("field-expanded");
-  const button = $("expand-field");
-  const label = expanded ? "Exit expanded field" : "Expand field";
-  button.setAttribute("aria-pressed", String(expanded));
-  button.setAttribute("aria-label", label);
-  button.title = label;
-});
 $("jump-assignment").addEventListener("click", () => {
   stopPlayback();
   updateTransport();
@@ -2588,7 +2581,7 @@ $("compare-protections").addEventListener("click", compareProtections);
 $("compare-defenses").addEventListener("click", compareDefenses);
 $("run-stats").addEventListener("click", runStats);
 $("replay-rep").addEventListener("click", () => {
-  $("film-dialog").close();
+  boardShell.closeModal("film-dialog");
   replayRep();
 });
 for (const id of ["stats-dialog", "compare-dialog", "run-lab-dialog"]) {
@@ -2745,7 +2738,7 @@ canvas.addEventListener("keydown", event => {
 });
 document.addEventListener("keydown", event => {
   if (!(event.metaKey || event.ctrlKey) || event.altKey || event.target.isContentEditable ||
-      ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName) || document.querySelector("dialog[open]")) return;
+      ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName) || document.querySelector("dialog[open]:not([data-docked])")) return;
   const key = event.key.toLowerCase();
   if (key === "z") {
     event.preventDefault();
