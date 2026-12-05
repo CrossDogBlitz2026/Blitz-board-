@@ -1,7 +1,7 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=13";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=15";
 import { gameSituation, hashOffset } from "./situation.js?rev=13";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=13";
-import { alignRunFront, runFitPlan } from "./run-fits.js?rev=13";
+import { alignRunFront, runFitPlan } from "./run-fits.js?rev=15";
 import { buildMotion } from "./motion.js?rev=13";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };

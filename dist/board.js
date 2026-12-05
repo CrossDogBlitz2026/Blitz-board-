@@ -4,25 +4,29 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=13";
+} from "./simulation.js?rev=15";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
   newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=13";
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=13";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=13";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=15";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=13";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=13";
-import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=13";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=13";
+import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
+  runFrontFitsPackage, jobText } from "./run-fits.js?rev=15";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=15";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { mountPractice } from "./practice-ui.js?rev=13";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=13";
-import { mountCallLibrary } from "./call-library-ui.js?rev=13";
+import { mountPractice } from "./practice-ui.js?rev=15";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=15";
+import { mountCallLibrary } from "./call-library-ui.js?rev=15";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
-import { mountGamePlan } from "./game-plan-ui.js?rev=13";
+import { mountGamePlan } from "./game-plan-ui.js?rev=15";
 import { readOrder } from "./quarterback.js?rev=13";
 import { mountBoardShell } from "./board-shell.js?rev=14";
+import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
+  defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
+import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -87,6 +91,7 @@ let pointIndex = null;
 let gridSize = readStorage(gridKey, 0);
 if (![0, .5, 1].includes(gridSize)) gridSize = 0;
 let gesture = null;
+let editFrame = 0;
 let history = [];
 let redoHistory = [];
 let preview = null;
@@ -286,7 +291,7 @@ function loadOffense(call) {
 function loadDefense(call) {
   pointIndex = null;
   play.defenseCall = call;
-  play.defense = makeDefense(call, play.hash, play.hashProfile);
+  play.defense = makeDefense(call, play.hash, play.hashProfile, play);
   play.customDefense = false;
   delete play.defenseLabel;
 }
@@ -325,12 +330,21 @@ function selectBoardCall(team, value) {
 function updateMatchup() {
   const personnel = play.personnel || "11";
   const formation = pickFormation(personnel, play.formation);
+  const packageID = defensePackageID(play);
+  const defensePackage = DEFENSE_PACKAGES[packageID];
   const rushers = play.defense.filter(player => player.kind === "blitz").length;
   updateCallCard("offense", personnel + " personnel · " + FORMATIONS[formation].name, play.customOffense);
-  updateCallCard("defense", DEFENSE_FAMILIES[DEFENSIVE_CALLS[play.defenseCall].group] + " · " + rushers + " rushing", play.customDefense);
+  const front = runFitSettings(play).front;
+  const frontName = packageID === "even43" && front === "under" ? "4–3 Under"
+    : packageID === "even43" && front === "wide" ? "4–3 Wide 9"
+    : packageID === "odd34" && front === "tite" ? "3–4 Tite" : defensePackage.name;
+  updateCallCard("defense", frontName, play.customDefense);
+  $("defense-rush-detail").textContent = " · " + rushers + " rushing";
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
   makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), formation);
+  makeOptions($("defense-package"), optionPairs(DEFENSE_PACKAGES), packageID);
+  $("defense-package-note").textContent = defensePackage.note;
   makeOptions($("protection"), optionPairs(PROTECTIONS).filter(([id]) => canUseProtection(play, id)), play.protection);
   makeOptions($("qb-response"), optionPairs(QB_RESPONSES), play.qbResponse || "balanced");
   makeOptions($("protection-point"), [["auto", "Auto-detect the front"], ...play.defense.map(p => [p.id, p.label + " · " + p.name])], play.protectionPoint || "auto");
@@ -339,37 +353,56 @@ function updateMatchup() {
   $("open-motion").textContent = motionPreview ? "Motion · " + motionPreview.label : "Pre-snap motion";
   if ($("motion-dialog").open) updateMotionControls();
   makeOptions($("stunt"), [["", "Choose a stunt"], ...optionPairs(STUNTS)], "");
+  $("stunt-hint").textContent = packageID === "odd34" ? "The end and nose exchange rush lanes." : "The end and tackle exchange rush lanes.";
   for (const id of ["protection", "qb-response", "protection-point", "compare-protections", "open-qb-order"]) $(id).disabled = isRun;
   if ($("qb-order-dialog").open) drawQBOrder();
   $("protection-label").textContent = isRun ? "Pass protection (pass plays)" : "Pass protection";
   const callout = $("protection-callout");
   callout.hidden = isRun;
   if (!isRun) {
-    const front = protectionFront(play);
-    const cover = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + (front.direction > 0 ? "right" : "left");
+    const protection = protectionFront(fieldSetup);
+    const cover = protection.scheme.slide === "man" ? "5-0 man" : (protection.scheme.slide === "full" ? "Full" : "Half") + " slide " + (protection.direction > 0 ? "right" : "left");
     const count = play.offense.filter(p => p.id !== "QB" && (p.kind === "block" || protectionJob(play, p.id))).length;
-    callout.textContent = cover + " · " + count + " in protection" + (front.point ? " · Point " + front.point.label : "");
+    callout.textContent = cover + " · " + count + " in protection" + (protection.point ? " · Point " + protection.point.label : "");
   }
   const count = callBook.entries().length;
   $("saved-count").textContent = count ? String(count) : "";
 }
 
 function setDefenseKind(player, kind) {
+  const placed = fieldSetup.defense.find(defender => defender.id === player.id);
+  const center = play.offense.find(p => p.id === "C").x;
   changed(() => {
     if (player.kind === "spy" || kind === "spy") player.path = [];
     player.kind = kind;
     if (kind === "blitz") {
-      player.gap ||= defaultGap(player, play.offense.find(p => p.id === "C").x);
+      player.gap ||= defaultGap(placed, center);
       player.delay ??= 0;
     } else if (kind === "man") {
-      player.target ||= defaultMan(player);
+      player.target ||= defaultMan({ ...placed, x: placed.x - center });
     } else if (kind === "zone") {
-      player.zone ||= defaultZone(player);
+      player.zone ||= defaultZone({ ...placed, x: placed.x - center });
     }
   }, "defense");
 }
 
 function defenseAssignment(player, container) {
+  const base = defaultDefenderType(play, player);
+  const optionsByType = Object.entries(DEFENDER_TYPES).map(([type, { name }]) => [type, type + " · " + name]);
+  const personnel = addSelect("Defender in this spot", [["", "Default · " + DEFENDER_TYPES[base].name], ...optionsByType],
+    player.defenderType || "", type => {
+      const index = play.defense.findIndex(defender => defender.id === player.id);
+      changed(() => {
+        play.defense[index] = assignDefender(player, defensePackageID(play), type || null);
+      }, "defense");
+    });
+  container.append(personnel);
+  if (player.defenderType) {
+    const hint = document.createElement("p");
+    hint.className = "assignment-help personnel-hint";
+    hint.textContent = defenderName(player) + " keeps the " + player.name.toLowerCase() + " assignment.";
+    container.append(hint);
+  }
   const actions = document.createElement("div");
   actions.className = "segmented assignment-types";
   actions.setAttribute("role", "group");
@@ -399,10 +432,19 @@ function defenseAssignment(player, container) {
     }));
   if (player.kind === "blitz") {
     const gaps = player.path.length ? [["custom", "Drawn rush path"], ...optionPairs(GAPS)] : optionPairs(GAPS);
+    const aligned = fieldSetup.defense.find(defender => defender.id === player.id);
+    const followsFront = aligned.frontRushX !== undefined;
+    if (defensePackageID(play) !== "nickel" && ["LE", "NT", "DT", "RE"].includes(player.id)) {
+      gaps.unshift(["front", followsFront ? "Front default · " + RUN_GAPS[aligned.frontFitGap].name : "Follow front lane"]);
+    }
     options.append(
-      addSelect("Rush lane", gaps, player.path.length ? "custom" : player.gap, gap => {
+      addSelect("Rush lane", gaps, player.path.length ? "custom" : followsFront ? "front" : player.gap, gap => {
         if (gap === "custom") return;
-        changed(() => { player.gap = gap; player.path = []; }, "defense");
+        changed(() => {
+          player.rushGapOverride = gap !== "front";
+          if (gap !== "front") player.gap = gap;
+          player.path = [];
+        }, "defense");
       }),
       addSelect("Blitz delay", [[0, "At snap"], [0.12, "0.12 s"], [0.15, "0.15 s"], [0.25, "0.25 s"], [0.35, "0.35 s"], [0.6, "0.60 s"], [0.9, "0.90 s"]], player.delay ?? 0, delay => {
         changed(() => { player.delay = Number(delay); }, "defense");
@@ -567,6 +609,8 @@ function updateDrawingTools() {
   $("pan-field").setAttribute("aria-pressed", String(panMode));
   canvas.classList.toggle("is-moving", mode === "move");
   canvas.classList.toggle("is-panning", panMode);
+  $("field-grid").value = String(gridSize).replace(/^0\./, ".");
+  $("field-grid").dataset.active = String(Boolean(gridSize));
   updatePointTools();
 }
 
@@ -584,7 +628,7 @@ function updateEditor() {
 
   const player = selectedPlayer();
   $("player-pill").className = "player-pill " + side;
-  $("player-pill").textContent = player.label;
+  $("player-pill").textContent = player.label + (player.defenderType ? " · " + player.defenderType : "");
   const tools = $("assignment-tools");
   tools.replaceChildren();
   if (side === "defense") {
@@ -1080,7 +1124,7 @@ function fieldPaths(setup) {
     if (activeRun && team === "defense") continue;
     for (const placed of players[team]) {
       const editing = gesture?.team === team && gesture.id === placed.id;
-      if (editing && gesture.tool === "draw" && gesture.points.length > 1) continue;
+      if (editing && gesture.tool === "draw" && gesture.path.length) continue;
       const player = editing && gesture.tool === "move" ? moveAssignment(placed, gesture.point) : placed;
       const active = side === team && selected[team] === player.id;
       if (active && editingPoints()) continue;
@@ -1122,14 +1166,14 @@ function fieldPaths(setup) {
 }
 
 function drawEditPath(setup) {
-  if (gesture?.tool !== "draw" || gesture.points.length < 2) return;
-  const { team, id, points } = gesture;
+  if (gesture?.tool !== "draw" || !gesture.path.length) return;
+  const { team, id, initial, path } = gesture;
   const player = setup[team].find(p => p.id === id);
   if (!player) return;
   const passJob = team === "offense" ? protectionJob(setup, id) : null;
   const dashed = ["zone", "man", "spy"].includes(player.kind) || player.finish === "contain" || passJob === "check";
   const color = player.kind === "zone" ? colors.zone : player.kind === "spy" ? colors.spy : colors[team];
-  arrow(points, color, { width: 2.85, outline: true, cap: player.kind === "block" || passJob === "block",
+  arrow([initial, ...path], color, { width: 2.85, outline: true, cap: player.kind === "block" || passJob === "block",
     dash: dashed ? [5, 5] : [] });
 }
 
@@ -1160,19 +1204,49 @@ function updatePointTools() {
   if (!editingPoints()) return;
   const { player, points, removable } = pointPath();
   if (pointIndex !== null && pointIndex >= points.length) pointIndex = null;
-  const opts = [["end", "Append"], ...points.map(([x, y], index) => {
-    const center = play.offense.find(item => item.id === "C").x;
-    const dx = Math.round((x - center) * 10) / 10;
-    const depth = Math.round(y * 10) / 10;
+  const center = play.offense.find(item => item.id === "C").x;
+  const opts = [["end", "Auto insert or append"], ...points.map(([x, y], index) => {
+    const dx = Number((x - center).toFixed(2));
+    const depth = Number(y.toFixed(2));
     return [index, (index + 1) + " · " + (dx < 0 ? "L " : dx > 0 ? "R " : "") + Math.abs(dx) + ", " + depth + " yd"];
   })];
   makeOptions($("waypoint-choice"), opts, pointIndex ?? "end");
-  $("field-grid").value = String(gridSize).replace(/^0\./, ".");
   $("remove-waypoint").disabled = pointIndex === null || !removable;
+  const target = pointIndex === null ? null : points[pointIndex];
+  $("waypoint-coordinates").hidden = !target;
+  if (target) {
+    const [minimumX, minimumY] = clampEditorPoint([-Infinity, -Infinity]);
+    const [maximumX, maximumY] = clampEditorPoint([Infinity, Infinity]);
+    const lateral = $("waypoint-lateral");
+    const depth = $("waypoint-depth");
+    [lateral.min, lateral.max] = [minimumX - center, maximumX - center];
+    [depth.min, depth.max] = [minimumY, maximumY];
+    lateral.value = editableYards(target[0] - center, lateral);
+    depth.value = editableYards(target[1], depth);
+  }
   const note = !points.length ? "Tap the turf to start the path."
-    : pointIndex === null ? "Drag a number to move it, or tap the turf to add a point."
+    : pointIndex === null ? "Drag a number, tap a line segment to insert, or tap open turf to append."
     : "Drag the selected point or tap the turf to insert after it.";
   $("point-help").textContent = player.label + " · " + player.name + ". " + note;
+}
+
+function editableYards(value, input) {
+  return clamp(Number(value.toFixed(2)), Number(input.min), Number(input.max));
+}
+
+function applyWaypointCoordinates(event) {
+  event.preventDefault();
+  if (!editingPoints() || gesture || pointIndex === null) return;
+  const { player, points } = pointPath();
+  const lateral = $("waypoint-lateral").valueAsNumber;
+  const depth = $("waypoint-depth").valueAsNumber;
+  if (!points[pointIndex] || !Number.isFinite(lateral) || !Number.isFinite(depth)) return;
+  const center = play.offense.find(item => item.id === "C").x;
+  const next = clampEditorPoint([center + lateral, depth]);
+  if (distance(next, points[pointIndex]) < .001) return;
+  const path = points.slice();
+  path[pointIndex] = next;
+  commitPath(side, player.id, path, playerOrigin(player));
 }
 
 function snapToGrid([x, y]) {
@@ -1234,6 +1308,36 @@ function drawWaypoints() {
   }
 }
 
+function drawAim() {
+  let point;
+  if (gesture?.moved) {
+    if (gesture.tool === "draw") point = gesture.path.at(-1);
+    if (gesture.tool === "point") point = gesture.points[gesture.index];
+    if (gesture.tool === "move") point = gesture.point;
+  }
+  const readout = $("drawing-coordinates");
+  if (readout.hidden === Boolean(point)) {
+    readout.hidden = !point;
+    $("field-status").hidden = Boolean(point);
+  }
+  if (!point) return;
+  const center = play.offense.find(player => player.id === "C").x;
+  const offset = point[0] - center;
+  const horizontal = Math.abs(offset) < .05 ? "C" : (offset < 0 ? "L " : "R ") + Math.abs(offset).toFixed(1);
+  readout.textContent = horizontal + " · " + (point[1] > 0 ? "+" : "") + point[1].toFixed(1) + " yd";
+  const [x, y] = pointOnScreen(displayPoint(point));
+  ctx.save();
+  ctx.strokeStyle = "#fff8dc";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    line([x + dx * 6, y + dy * 6], [x + dx * 12, y + dy * 12], "#fff8dc", 1.2);
+  }
+  ctx.restore();
+}
+
 function drawRunFits(setup, frame) {
   if (fitFocus && frame) {
     const team = fitFocus.team || "defense";
@@ -1278,6 +1382,12 @@ function drawPlayer(player, team, position, radius) {
   ctx.textBaseline = "middle";
   ctx.font = "750 " + Math.max(8.5, radius * .87).toFixed(1) + "px ui-monospace, monospace";
   ctx.fillText(player.label, x, y + .3, radius * 1.67);
+  if (team === "defense" && player.defenderType) {
+    ctx.beginPath();
+    ctx.arc(x + radius * .62, y - radius * .65, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffce7a";
+    ctx.fill();
+  }
 }
 
 function drawBall(point) {
@@ -1346,7 +1456,7 @@ function drawField() {
     drawBall([center.x, Math.max(.1, center.y + .65)]);
   }
   const queued = [];
-  for (const team of ["offense", "defense"]) {
+  for (const team of [side === "defense" ? "offense" : "defense", side]) {
     setup[team].forEach((player, index) => {
       const moving = gesture && gesture.tool === "move" && gesture.team === team && gesture.id === player.id;
       const position = moving ? gesture.point : frame ? frame[team][index] : playerOrigin(player);
@@ -1356,6 +1466,7 @@ function drawField() {
   }
   for (const args of queued) drawPlayer(...args);
   drawWaypoints();
+  drawAim();
   if (frame && time >= 0) drawBall(frame.ball);
 }
 
@@ -1364,6 +1475,7 @@ function resize() {
   if (gesture && (width !== view.width || height !== view.height)) {
     const { pointerId } = gesture;
     gesture = null;
+    cancelEditPaint();
     if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
   }
   view = { width, height };
@@ -1416,8 +1528,7 @@ function selectDrawingTool(tool) {
   drawField();
 }
 
-function pointerPosition(e) {
-  const bounds = canvas.getBoundingClientRect();
+function pointerPosition(e, bounds = canvas.getBoundingClientRect()) {
   return [e.clientX - bounds.left, e.clientY - bounds.top];
 }
 
@@ -1430,8 +1541,9 @@ function hitTest(screenPoint, pointerType) {
       const position = pointOnScreen(displayPoint(playerOrigin(player)));
       if (position[0] < 0 || position[0] > view.width || position[1] < 0 || position[1] > view.height) continue;
       const gap = distance(screenPoint, position);
-      if (gap <= hitRadius && gap < best) {
-        best = gap;
+      const score = gap + (pointerType === "touch" && team !== side ? 2.3 : 0);
+      if (gap <= hitRadius && score < best) {
+        best = score;
         hit = { team, player };
       }
     }
@@ -1439,25 +1551,27 @@ function hitTest(screenPoint, pointerType) {
   return hit;
 }
 
-function simplify(points, tolerance) {
-  if (points.length < 3) return points;
-  const first = points[0];
-  const last = points.at(-1);
-  const dx = last[0] - first[0];
-  const dy = last[1] - first[1];
-  const lengthSq = dx * dx + dy * dy;
-  let farthest = 0;
-  let maxDistance = tolerance;
-  for (let index = 1; index < points.length - 1; index++) {
-    const candidate = points[index];
-    const along = lengthSq ? clamp(((candidate[0] - first[0]) * dx + (candidate[1] - first[1]) * dy) / lengthSq, 0, 1) : 0;
-    const gap = distance(candidate, [first[0] + along * dx, first[1] + along * dy]);
-    if (gap <= maxDistance) continue;
-    farthest = index;
-    maxDistance = gap;
+function updateStrokePath(current) {
+  const path = [];
+  for (const sample of cleanStroke(current.samples, current.tolerance).slice(1)) {
+    const point = clampEditorPoint(snapToGrid(pointOnField(sample)));
+    if (distance(path.at(-1) || current.initial, point) > .015) path.push(point);
   }
-  if (!farthest) return [first, last];
-  return [...simplify(points.slice(0, farthest + 1), tolerance).slice(0, -1), ...simplify(points.slice(farthest), tolerance)];
+  current.path = path;
+}
+
+function queueEditPaint() {
+  if (editFrame) return;
+  editFrame = requestAnimationFrame(() => {
+    editFrame = 0;
+    if (gesture?.tool === "draw") updateStrokePath(gesture);
+    drawField();
+  });
+}
+
+function cancelEditPaint() {
+  if (editFrame) cancelAnimationFrame(editFrame);
+  editFrame = 0;
 }
 
 function moveAssignment(player, [x, y]) {
@@ -1493,11 +1607,15 @@ function startPointEdit(event, screen) {
     updatePointTools();
     drawField();
   }
+  const leg = pointIndex === null
+    ? nearestLeg([playerOrigin(player), ...points].map(point => pointOnScreen(displayPoint(point))), screen,
+      event.pointerType === "touch" ? 13 : 9)
+    : pointIndex + 1;
   return {
     tool: hit === null ? "addPoint" : "point", pointerId: event.pointerId, team: side, id: player.id,
     initial: playerOrigin(player), anchor: hit === null ? null : points[hit],
-    insertAt: pointIndex === null ? points.length : pointIndex + 1, index: hit,
-    points: [...points], screenOrigin: screen, moved: false, slop: event.pointerType === "touch" ? 7 : 4
+    insertAt: leg < 0 ? points.length : leg, index: hit,
+    points: [...points], screenOrigin: screen, moved: false, slop: event.pointerType === "touch" ? 6 : 3
   };
 }
 
@@ -1520,10 +1638,13 @@ function drawStart(event) {
     const hit = hitTest(screenOrigin, event.pointerType);
     if (!hit) return;
     const initial = displayPoint(playerOrigin(hit.player));
+    const originScreen = pointOnScreen(initial);
     gesture = {
       team: hit.team, id: hit.player.id, pointerId: event.pointerId, tool: mode,
-      initial, screenOrigin, pointerOrigin: screenToField(view, screenOrigin),
-      points: [initial], point: initial, moved: false, slop: event.pointerType === "touch" ? 8 : 5
+      initial, screenOrigin, originScreen, pointerOrigin: screenToField(view, screenOrigin),
+      samples: [originScreen], path: [], point: initial, moved: false,
+      slop: event.pointerType === "touch" ? 6 : 3,
+      tolerance: event.pointerType === "touch" ? 1.65 : event.pointerType === "pen" ? .8 : 1.25
     };
     choosePlayer(hit.team, hit.player.id);
   }
@@ -1534,9 +1655,24 @@ function drawStart(event) {
 
 function drawMove(event, release = false) {
   if (!gesture || event.pointerId !== gesture.pointerId) return;
-  const screen = pointerPosition(event);
+  const bounds = canvas.getBoundingClientRect();
+  const screen = pointerPosition(event, bounds);
   if (gesture.tool === "pan") {
     panField(screen.map((value, axis) => value - gesture.screenOrigin[axis]), gesture.center);
+    return;
+  }
+  if (gesture.tool === "draw") {
+    const samples = release ? [] : event.getCoalescedEvents?.() || [];
+    for (const sample of [...samples, event]) {
+      const at = pointerPosition(sample, bounds);
+      if (!gesture.moved && distance(at, gesture.screenOrigin) < gesture.slop) continue;
+      gesture.moved = true;
+      const point = gripPoint(at, gesture.screenOrigin, gesture.originScreen);
+      if (distance(gesture.samples.at(-1), point) < (release ? .05 : .95)) continue;
+      if (gesture.samples.length >= 1280) gesture.samples = cleanStroke(gesture.samples, gesture.tolerance, 960);
+      gesture.samples.push(point);
+    }
+    if (gesture.moved) queueEditPaint();
     return;
   }
   if (!gesture.moved && distance(screen, gesture.screenOrigin) < gesture.slop) return;
@@ -1547,7 +1683,7 @@ function drawMove(event, release = false) {
     const dy = (gesture.screenOrigin[1] - screen[1]) / view.scaleY;
     const [x, y] = gesture.anchor;
     gesture.points[gesture.index] = clampEditorPoint(snapToGrid([x + dx, y + dy]));
-    drawField();
+    queueEditPaint();
     return;
   }
   if (gesture.tool === "move") {
@@ -1555,15 +1691,8 @@ function drawMove(event, release = false) {
     const [x, y] = clampEditorPoint(snapToGrid(position.map((value, axis) => value + gesture.initial[axis] - gesture.pointerOrigin[axis])));
     const depth = clamp(y, situation.back + .05, situation.front - .05);
     gesture.point = [x, gesture.team === "offense" ? Math.min(-.24, depth) : Math.max(.65, depth)];
-  } else {
-    const position = pointOnField(screen);
-    const gap = distance(pointOnScreen(gesture.points.at(-1)), pointOnScreen(position));
-    if (gap > (release ? .2 : 2.3)) {
-      if (gesture.points.length < 750) gesture.points.push(position);
-      else if (release) gesture.points[gesture.points.length - 1] = position;
-    }
   }
-  drawField();
+  queueEditPaint();
 }
 
 function drawEnd(event, commit = true) {
@@ -1571,6 +1700,7 @@ function drawEnd(event, commit = true) {
   if (commit) drawMove(event, true);
   const finished = gesture;
   gesture = null;
+  cancelEditPaint();
   if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
   if (!commit || finished.tool === "pan") {
     drawField();
@@ -1607,18 +1737,12 @@ function drawEnd(event, commit = true) {
     }, finished.team);
     return;
   }
-  if (finished.tool === "draw" && finished.points.some(point => distance(finished.initial, point) > .45)) {
-    const path = [];
-    for (const point of simplify(finished.points, .34 / Math.sqrt(FIELD_ZOOMS[zoomIndex])).slice(1)) {
-      const snapped = clampEditorPoint(snapToGrid(point));
-      if (distance(path.at(-1) || finished.initial, snapped) > .02) path.push(snapped);
+  if (finished.tool === "draw") {
+    updateStrokePath(finished);
+    if (finished.path.some(point => distance(finished.initial, point) > .18)) {
+      commitPath(finished.team, finished.id, finished.path, finished.initial);
+      return;
     }
-    if (path.length) {
-      const waypoints = path.length > 512 ? [...path.slice(0, 511), path.at(-1)] : path;
-      commitPath(finished.team, finished.id, waypoints, finished.initial);
-    }
-    else drawField();
-    return;
   }
   drawField();
 }
@@ -2045,7 +2169,7 @@ function showRunFits(open = true) {
   const atSnap = historical && recorded?.motion;
   const plan = historical ? runFitPlan(atSnap ? { ...setup, offense: atSnap.offense, defense: atSnap.defense } : setup,
     { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read, prepared: Boolean(atSnap) }) : fitPreview;
-  makeOptions($("run-front"), optionPairs(RUN_FRONTS), plan.front);
+  makeOptions($("run-front"), optionPairs(RUN_FRONTS).filter(([key]) => runFrontFitsPackage(setup, key)), plan.front);
   makeOptions($("run-edge"), optionPairs(RUN_EDGES), plan.edge);
   $("run-front").disabled = $("run-edge").disabled = Boolean(historical);
   $("fit-overlay").textContent = showFitPaths && atEdit ? "Hide fit paths" : "Show fits on field";
@@ -2063,7 +2187,7 @@ function showRunFits(open = true) {
     title.textContent = gap.short;
     const claim = document.createElement("span");
     const owners = [...plan.jobs.values()].filter(job => job.gap === id);
-    claim.textContent = owners.map(job => job.player.id).join(" · ") || "Open";
+    claim.textContent = owners.map(job => job.player.label).join(" · ") || "Open";
     cell.dataset.open = String(!owners.length);
     if (id.startsWith("a")) cell.dataset.inner = id.slice(1).toLowerCase();
     cell.title = gap.name + (owners.length ? " · " + owners.map(job => job.player.name).join(", ") : " · Open");
@@ -2144,7 +2268,8 @@ function showRunLab() {
   makeOptions($("lab-scope"), current ? [["current", callName(setup, "offense")], ["menu", "Run menu"]] : [["menu", "Run menu"]], current ? "current" : "menu");
   const packages = optionPairs(RUN_PACKAGES).filter(([key]) => {
     const variant = RUN_PACKAGES[key];
-    return settings.front !== variant.front || settings.edge !== variant.edge || setup.defense.some(p => p.runRole);
+    return runFrontFitsPackage(setup, variant.front)
+      && (settings.front !== variant.front || settings.edge !== variant.edge || setup.defense.some(p => p.runRole));
   });
   makeOptions($("lab-package"), packages, packages.some(([key]) => key === "titeBox") ? "titeBox" : packages[0][0]);
   clearRunLab();
@@ -2308,13 +2433,25 @@ function compareProtections() {
 
 function compareDefenses() {
   const scenarios = Object.entries(DEFENSIVE_CALLS).map(([id, { name }]) => ({
-    name, trial: { ...play, defenseCall: id, defenseLabel: undefined, customDefense: false, defense: makeDefense(id, play.hash, play.hashProfile) }
+    name, trial: { ...play, defenseCall: id, defenseLabel: undefined, customDefense: false, defense: makeDefense(id, play.hash, play.hashProfile, play) }
   }));
   scenarios.unshift(...savedComparisons("defense"));
   if (play.customDefense) scenarios.unshift({ name: callName(play, "defense") + " · on board", trial: copy(play) });
   const note = "32 matched reps per defense against " + callName(play, "offense") + " at "
     + fieldPosition(situation.ballOn) + ", " + downAndDistance(situation) + ". Replay opens the first rep.";
   return compareScenarios("Defensive call comparison", "Defense", note, scenarios, "defenses");
+}
+
+function compareFronts() {
+  const scenarios = ["even43", "odd34"].map(key => {
+    const trial = copy(play);
+    delete trial.runFront;
+    setDefensePackage(trial, key);
+    return { name: DEFENSE_PACKAGES[key].name, trial };
+  });
+  const note = "32 matched reps per front against " + callName(play, "offense") + ". Both use " + callName(play, "defense")
+    + " and keep any manually held spots.";
+  return compareScenarios("4–3 vs. 3–4", "Front", note, scenarios, "defenses");
 }
 
 function passMetrics(stats) {
@@ -2397,6 +2534,12 @@ $("personnel").addEventListener("change", event => {
   });
 });
 $("formation").addEventListener("change", event => changed(() => changePersonnel(play, play.personnel || "11", event.target.value)));
+$("defense-package").addEventListener("change", event => {
+  changed(() => {
+    setDefensePackage(play, event.target.value);
+    side = "defense";
+  });
+});
 $("protection-point").addEventListener("change", event => changed(() => { play.protectionPoint = event.target.value; }));
 $("ball-on").addEventListener("change", event => {
   const goal = Number((100 - Number(event.target.value)).toFixed(2));
@@ -2479,7 +2622,14 @@ $("stunt").addEventListener("change", event => {
   const choice = event.target.value;
   if (!STUNTS[choice]) return;
   changed(() => {
-    selected.defense = applyStunt(play.defense, choice, play.offense.find(p => p.id === "C").x);
+    const odd = defensePackageID(play) === "odd34";
+    const stunt = STUNTS[choice];
+    for (const id of [odd ? "NT" : stunt.tackle, stunt.end]) {
+      const player = play.defense.find(defender => defender.id === id);
+      const aligned = fieldSetup.defense.find(defender => defender.id === id);
+      [player.x, player.y] = playerOrigin(aligned);
+    }
+    selected.defense = applyStunt(play.defense, choice, play.offense.find(p => p.id === "C").x, odd);
     side = "defense";
   }, "defense");
   notify(STUNTS[choice].name + " applied.");
@@ -2493,6 +2643,7 @@ $("points-mode").addEventListener("click", () => selectDrawingTool("points"));
 $("field-grid").addEventListener("change", event => {
   gridSize = Number(event.target.value);
   writeStorage(gridKey, gridSize);
+  $("field-grid").dataset.active = String(Boolean(gridSize));
 });
 $("waypoint-choice").addEventListener("change", event => {
   pointIndex = event.target.value === "end" ? null : Number(event.target.value);
@@ -2500,6 +2651,7 @@ $("waypoint-choice").addEventListener("change", event => {
   drawField();
 });
 $("remove-waypoint").addEventListener("click", removeWaypoint);
+$("waypoint-coordinates").addEventListener("submit", applyWaypointCoordinates);
 $("open-qb-order").addEventListener("click", openQBOrder);
 $("reset-qb-order").addEventListener("click", () => changed(() => {
   delete play.qbProgression;
@@ -2579,6 +2731,7 @@ $("seek-read").addEventListener("click", () => {
 $("compare").addEventListener("click", compareOffenses);
 $("compare-protections").addEventListener("click", compareProtections);
 $("compare-defenses").addEventListener("click", compareDefenses);
+$("compare-fronts").addEventListener("click", compareFronts);
 $("run-stats").addEventListener("click", runStats);
 $("replay-rep").addEventListener("click", () => {
   boardShell.closeModal("film-dialog");

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=14">
-  <script type="module" src="./board.js?rev=14"></script>
+  <link rel="stylesheet" href="./styles.css?rev=15">
+  <script type="module" src="./board.js?rev=15"></script>
 </head>
 <body>
   <header class="app-header">
@@ -33,7 +33,7 @@
           <button id="defense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="defense-call-label defense-call-name defense-call-edited">
             <span class="call-label" id="defense-call-label"><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
             <strong id="defense-call-name"></strong>
-            <span class="call-detail"><span id="defense-call-detail"></span><span id="defense-call-edited" hidden>Edited</span></span>
+            <span class="call-detail"><span><span id="defense-call-detail"></span><span id="defense-rush-detail"></span></span><span id="defense-call-edited" hidden>Edited</span></span>
           </button>
           <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
         </div>
@@ -55,27 +55,20 @@
               <button id="move-mode" type="button" aria-pressed="false">Move</button>
               <button id="points-mode" type="button" aria-pressed="false">Points</button>
             </div>
+            <label class="grid-picker">
+              <span class="sr-only">Snap grid</span>
+              <select id="field-grid" title="Snap drawing to a yard grid">
+                <option value="0">Grid off</option>
+                <option value=".5">½ yd</option>
+                <option value="1">1 yd</option>
+              </select>
+            </label>
             <div class="edit-history" role="group" aria-label="Drawing history">
               <button id="undo" class="button plain" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
               <button id="redo" class="button plain" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
             </div>
           </div>
         </div>
-        <div id="waypoints-inline">
-          <div id="point-tools" class="point-tools" hidden>
-            <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
-            <div class="point-controls">
-              <label class="input-label"><span>Waypoint</span><select id="waypoint-choice"></select></label>
-              <label class="input-label"><span>Snap grid</span><select id="field-grid">
-                <option value="0">Off</option>
-                <option value=".5">½ yd</option>
-                <option value="1">1 yd</option>
-              </select></label>
-              <button id="remove-waypoint" class="button outline" type="button" disabled>Remove</button>
-            </div>
-          </div>
-        </div>
-
         <div id="film-caption" class="film-caption" hidden>
           <span id="film-matchup"></span>
           <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
@@ -96,7 +89,7 @@
         </div>
         <div id="pitch" class="pitch">
           <div class="pitch-bar">
-            <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span></div>
+            <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span><span id="drawing-coordinates" aria-hidden="true" hidden></span></div>
             <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
           </div>
           <div class="pitch-surface">
@@ -118,6 +111,22 @@
                 <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div id="waypoints-inline">
+          <div id="point-tools" class="point-tools" hidden>
+            <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
+            <div class="point-controls">
+              <label class="input-label"><span>Waypoint</span><select id="waypoint-choice"></select></label>
+              <button id="remove-waypoint" class="button outline" type="button" disabled>Remove</button>
+            </div>
+            <form id="waypoint-coordinates" class="waypoint-coordinates" hidden>
+              <label class="input-label"><span>Lateral (yd)</span><input id="waypoint-lateral" type="number" step="any" required></label>
+              <label class="input-label"><span>Depth (yd)</span><input id="waypoint-depth" type="number" step="any" required></label>
+              <button class="button outline" type="submit">Apply</button>
+              <p>Negative values go left of center or behind the line.</p>
+            </form>
           </div>
         </div>
 
@@ -173,6 +182,11 @@
               <select id="protection"></select>
             </label>
             <p class="protection-callout" id="protection-callout"></p>
+            <div class="defense-set">
+              <label class="input-label"><span>Defensive personnel</span><select id="defense-package" aria-describedby="defense-package-note"></select></label>
+              <p id="defense-package-note" class="assignment-help"></p>
+              <button id="compare-fronts" class="button outline" type="button">Compare 4–3 vs. 3–4</button>
+            </div>
             <div class="matchup-tools">
               <button id="open-situation" type="button" class="button outline">Situation</button>
               <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>

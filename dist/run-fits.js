@@ -1,10 +1,12 @@
 import { FIELD } from "./situation.js?rev=13";
+import { defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const RUN_FRONTS = {
   drawn: { name: "As drawn", note: "Fit the gaps from the defensive alignment and rush lanes on the board." },
   over: { name: "Even Over", note: "Put the 3-technique (outside shoulder of the guard) toward the formation strength." },
   under: { name: "Even Under", note: "Put the nose toward the strength and the 3-technique away from it." },
-  tite: { name: "Tite · 4i–0–4i", note: "Put two linemen on the inside shoulders of the tackles and the nose over the center, with an edge rusher to the right." },
+  odd: { name: "Odd · 4–0–4", note: "Cover both tackles and the center. The ends fit B gaps in this call and the outside linebackers handle the edges." },
+  tite: { name: "Tite · 4i–0–4i", note: "Put two linemen on the inside shoulders of the tackles and the nose over the center. Edge defenders support outside." },
   wide: { name: "Wide 9", note: "Widen both ends. The second level has more ground to cover inside." }
 };
 
@@ -39,6 +41,8 @@ export const RUN_PACKAGES = {
   overBox: { name: "Over · Box", front: "over", edge: "box" },
   overSpill: { name: "Over · Spill", front: "over", edge: "spill" },
   underBox: { name: "Under · Box", front: "under", edge: "box" },
+  oddBox: { name: "Odd · Box", front: "odd", edge: "box" },
+  oddSpill: { name: "Odd · Spill", front: "odd", edge: "spill" },
   titeBox: { name: "Tite · Box", front: "tite", edge: "box" },
   wideBox: { name: "Wide 9 · Box", front: "wide", edge: "box" },
   scrape: { name: "As drawn · Scrape", front: "drawn", edge: "scrape" }
@@ -52,6 +56,7 @@ const inside = ["aLeft", "bLeft", "aRight", "bRight"];
 const sides = [-1, 1];
 const safeX = x => clamp(x, FIELD.left + .58, FIELD.right - .58);
 const perimeterSupport = player => player.kind === "zone" && ["flat", "curl"].some(zone => player.zone?.startsWith(zone));
+const conventionalRush = { LE: "cLeft", NT: "aLeft", DT: "bRight", RE: "cRight" };
 
 function lineGeometry(offense) {
   const x = id => offense.find(player => player.id === id).x;
@@ -72,12 +77,33 @@ function lineGeometry(offense) {
   };
   if (leftEdge < left) gaps.dLeft = leftEdge - 1.1;
   if (rightEdge > right) gaps.dRight = rightEdge + 1.1;
-  return { center, strength, gaps, edgeGaps: { [-1]: leftEdge < left ? "dLeft" : "cLeft", 1: rightEdge > right ? "dRight" : "cRight" } };
+  return { center, left, right, strength, gaps, edgeGaps: { [-1]: leftEdge < left ? "dLeft" : "cLeft", 1: rightEdge > right ? "dRight" : "cRight" } };
+}
+
+function assignmentSide(player) {
+  if (!player) return 0;
+  const lane = player.kind === "zone" ? player.zone : player.kind === "blitz" ? player.gap : "";
+  return lane?.endsWith("Left") ? -1 : lane?.endsWith("Right") ? 1 : 0;
 }
 
 function frontSpots(play, line) {
-  const name = play.runFront;
+  const { front: name } = runFitSettings(play);
+  const packageID = defensePackageID(play);
   const { center, strength, gaps, edgeGaps } = line;
+  if (packageID === "odd34") {
+    const tite = name === "tite";
+    const fieldSide = assignmentSide(play.defense.find(player => player.id === "NCB")) || -1;
+    const outside = side => [gaps[edgeGaps[side]] + side * 1.25, 2.52, edgeGaps[side]];
+    return {
+      LE: [line.left + (tite ? .55 : 0), 1.23, "bLeft"],
+      NT: [center, 1.2, gapName("a", strength)],
+      RE: [line.right - (tite ? .55 : 0), 1.23, "bRight"],
+      DT: outside(-fieldSide),
+      NCB: outside(fieldSide),
+      WILL: [gaps.aLeft - .7, 4.55, "aLeft"],
+      MIKE: [gaps.aRight + .7, 4.55, "aRight"]
+    };
+  }
   if (name === "tite") return { LE: [gaps.bLeft - .35, 1.23, "bLeft"], NT: [center, 1.2, gapName("a", strength)],
     DT: [gaps.bRight + .35, 1.23, "bRight"], RE: [gaps[edgeGaps[1]] + 1.4, 2, edgeGaps[1]] };
   if (!["over", "under", "wide"].includes(name)) return {};
@@ -85,31 +111,67 @@ function frontSpots(play, line) {
   const nose = gapName("a", shade);
   const tackle = gapName("b", -shade);
   const width = name === "wide" ? 2.7 : .65;
-  return {
+  const spots = {
     LE: [gaps[edgeGaps[-1]] - width, 1.63, edgeGaps[-1]], NT: [gaps[nose], 1.36, nose],
     DT: [gaps[tackle], 1.36, tackle], RE: [gaps[edgeGaps[1]] + width, 1.63, edgeGaps[1]]
   };
+  if (packageID === "even43") {
+    const samSide = assignmentSide(play.defense.find(player => player.id === "NCB")) || strength;
+    spots.WILL = [center - strength * 4.35, 4.55, gapName("b", -strength)];
+    spots.MIKE = [center + strength * .28, 4.75, gapName("a", strength)];
+    spots.NCB = [gaps[edgeGaps[samSide]] + samSide * 1.45, 3.7, edgeGaps[samSide]];
+  }
+  return spots;
 }
 
 export function alignRunFront(play) {
-  if (!play.runFront || play.runFront === "drawn") return play.defense;
-  const spots = frontSpots(play, lineGeometry(play.offense));
+  if (runFitSettings(play).front === "drawn") return play.defense;
+  const line = lineGeometry(play.offense);
+  const spots = frontSpots(play, line);
+  const base = defensePackageID(play) !== "nickel";
   return play.defense.map(player => {
     const spot = spots[player.id];
-    if (!spot || (player.fixedAlignment ?? Boolean(player.path.length))) return player;
-    const x = safeX(spot[0]), y = spot[1];
+    if (!spot) return player;
+    const held = player.fixedAlignment ?? Boolean(player.path.length);
+    const coverageCheck = base && player.kind === "zone" && ["stubbie", "box"].includes(play.defenseCall)
+      && ["apex", "inside", "weakHook"].includes(player.coverageSlot);
+    if (coverageCheck) return player;
+    const automaticLane = base && player.kind === "blitz" && !player.path.length && !player.rushGapOverride
+      && (player.rushGapOverride === false || !held && player.gap === conventionalRush[player.id]);
+    const lane = automaticLane ? { frontFitGap: spot[2], frontRushX: safeX(line.gaps[spot[2]]) } : {};
+    if (held) return automaticLane ? { ...player, ...lane } : player;
+    const linebackerBlitz = base && player.kind === "blitz" && player.role === "linebacker" && !automaticLane;
+    const insideMug = linebackerBlitz && player.gap && !player.gap.startsWith("c") ? line.gaps[player.gap] : undefined;
+    const x = safeX(insideMug ?? spot[0]), y = spot[1];
     const path = player.path.length ? player.path.map(([px, py]) => [
       safeX(px + x - player.x), clamp(py + y - player.y, FIELD.back + .05, FIELD.front - .05)
     ]) : player.path;
-    return { ...player, x, y, path, frontFitGap: spot[2] };
+    return { ...player, x, y, path, ...(!base ? { frontFitGap: spot[2] } : lane) };
   });
 }
 
+export function runFrontFitsPackage(play, front) {
+  const key = defensePackageID(play);
+  if (key === "odd34") return front === "odd" || front === "tite";
+  if (key === "even43") return ["over", "under", "wide"].includes(front);
+  return front !== "odd" && Object.hasOwn(RUN_FRONTS, front);
+}
+
 export function runFitSettings(play) {
+  const key = defensePackageID(play);
+  const defaultFront = key === "odd34" ? "odd" : key === "even43" ? "over" : "drawn";
   return {
-    front: RUN_FRONTS[play.runFront] ? play.runFront : "drawn",
+    front: runFrontFitsPackage(play, play.runFront) ? play.runFront : defaultFront,
     edge: RUN_EDGES[play.runEdge] ? play.runEdge : "box"
   };
+}
+
+export function optionReadDefender(play, readID) {
+  if (defensePackageID(play) !== "odd34" || !["LE", "RE"].includes(readID)) return readID;
+  const end = play.defense.find(player => player.id === readID);
+  const sign = readID === "LE" ? -1 : 1;
+  const edge = play.defense.find(player => ["NCB", "DT"].includes(player.id) && (player.x - end.x) * sign > .4);
+  return edge?.id || readID;
 }
 
 export function runFitPlan(play, { readID, prepared = false } = {}) {
@@ -117,6 +179,8 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
   const { center, gaps, strength, edgeGaps } = line;
   const { front, edge } = runFitSettings(play);
   const defense = prepared ? play.defense : alignRunFront(play);
+  const odd = defensePackageID(play) === "odd34";
+  readID = optionReadDefender({ ...play, defense }, readID);
   const jobs = new Map();
   const claimed = new Set();
   const fitGaps = inside.concat(["cLeft", "cRight"].filter(key => !Object.values(edgeGaps).includes(key)));
@@ -148,6 +212,12 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
     const side = signed(gaps[gap] - center);
     const wide = gap === edgeGaps[side] || p.finish === "contain";
     put(p, wide ? edge === "spill" ? "spill" : "force" : "gap", side, wide ? edgeGaps[side] : gap, "line");
+  }
+  if (odd) {
+    for (const p of defense.filter(player => ["NCB", "DT"].includes(player.id) && !jobs.has(player.id))) {
+      const side = signed(p.x - center);
+      put(p, "force", side, edgeGaps[side]);
+    }
   }
   const optionEnd = jobs.get(readID);
   if (edge === "scrape" && optionEnd && (!optionEnd.player.runRole || optionEnd.player.runRole === "auto")) {

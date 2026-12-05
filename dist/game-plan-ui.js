@@ -2,7 +2,7 @@ import {
   CHART_LIMIT, DOWN_DISTANCE, LOOK_LIMIT, LOOK_REPS, SCOUT_SCOPES, TEST_LIMIT,
   filmCounts, gamePlan, parseScoutChart, planChoices, practicePriority, prepareGamePlan, readGamePlans,
   sampleGamePlan, scopeLooks, scoutLook, sortedLooks, testGamePlan, weightedEvidence
-} from "./game-plan.js?rev=13";
+} from "./game-plan.js?rev=15";
 import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=13";
 
 const $ = id => document.getElementById(id);
@@ -189,9 +189,11 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     const refs = new Set([plan.baseline, plan.alternate, ...tested.map(look => look.offense)]);
     const selected = [...list.offenses, ...list.defenses].filter(choice => refs.has(choice.key));
     const current = board();
-    const drawn = refs.has("board") ? [current.hash, current.hashProfile, current.defense, current.runFront, current.runEdge, current.customDefense] : null;
+    const drawn = refs.has("board") ? [current.hash, current.hashProfile, current.defense, current.defensePackage, current.runFront, current.runEdge, current.customDefense] : null;
+    const stockPersonnel = [plan.baseline, plan.alternate].some(key => key.startsWith("stock:"))
+      ? [current.defensePackage, current.defense.map(p => [p.id, p.defenderType])] : null;
     return JSON.stringify([plan.id, plan.hashProfile, plan.scope, plan.baseline, plan.alternate, plan.looks,
-      selected.map(choice => [choice.key, choice.name, choice.entry?.play]), drawn]);
+      selected.map(choice => [choice.key, choice.name, choice.entry?.play]), drawn, stockPersonnel]);
   }
 
   function renderChart(plan, list) {

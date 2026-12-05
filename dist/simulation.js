@@ -6,9 +6,10 @@ import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=13";
 import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=13";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=13";
 import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=13";
-import { alignRunFront, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=13";
+import { alignRunFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=15";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
+import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -83,20 +84,6 @@ const offenseLineup = [
   ["Z", "Z", "Right wide receiver", "receiver", 21.8, -1.45, 8.5],
   ["QB", "QB", "Quarterback", "qb", 0, -5, 5.1],
   ["RB", "RB", "Running back", "back", -3.2, -5.2, 8]
-];
-
-const defenseLineup = [
-  ["LE", "LE", "Left defensive end", "front", -6.8, 1.75, 6.6],
-  ["NT", "NT", "Nose tackle", "front", -1.35, 1.55, 5.8],
-  ["DT", "DT", "Defensive tackle", "front", 3.85, 1.55, 5.9],
-  ["RE", "RE", "Right defensive end", "front", 6.9, 1.75, 6.6],
-  ["WILL", "W", "Will linebacker", "linebacker", -4, 4.6, 7.5],
-  ["MIKE", "M", "Mike linebacker", "linebacker", 3.1, 4.6, 7.65],
-  ["NCB", "N", "Nickel corner", "corner", -11.3, 5, 8.25],
-  ["LCB", "CB", "Left cornerback", "corner", -21.4, 5.4, 8.45],
-  ["RCB", "CB", "Right cornerback", "corner", 21.4, 5.4, 8.45],
-  ["FS", "FS", "Free safety", "safety", -8.9, 14, 8.2],
-  ["SS", "SS", "Strong safety", "safety", 8.9, 13, 8.1]
 ];
 
 export const OFFENSIVE_CALLS = {
@@ -262,13 +249,16 @@ export function changePersonnel(play, personnel, shape) {
   if (!canUseProtection(play, play.protection)) play.protection = "five";
 }
 
-export function makeDefense(call, hash = "middle", hashProfile) {
+export function makeDefense(call, hash = "middle", hashProfile, prior) {
   const preset = DEFENSIVE_CALLS[call];
-  return defenseLineup.map(([id, label, name, role, x, y, speed]) => {
+  const packageID = defensePackageID(prior);
+  return DEFENSE_LINEUP.map(([id, label, name, role, x, y, speed]) => {
     const position = preset.align?.[id] || [x, y];
     const job = preset.jobs[id];
     const player = { id, label, name, role, x: position[0], y: position[1], speed, ...job, path: (job.path || []).map(point => [...point]) };
-    return putPlayerOnHash(player, hash, hashProfile);
+    const type = prior?.defense?.find(defender => defender.id === id)?.defenderType;
+    const personnel = packageID === "nickel" && !type ? player : assignDefender(player, packageID, type);
+    return putPlayerOnHash(personnel, hash, hashProfile);
   });
 }
 
@@ -300,24 +290,25 @@ export function protectionJob(play, id) {
   return null;
 }
 
-export function applyStunt(defense, choice, centerX = 0) {
+export function applyStunt(defense, choice, centerX = 0, odd = false) {
   const stunt = STUNTS[choice];
   const sign = stunt.side;
+  const tackle = odd ? "NT" : stunt.tackle;
   const looperIsEnd = stunt.looper === stunt.end;
   const jobs = looperIsEnd
     ? [
-      [stunt.tackle, sign > 0 ? "bRight" : "bLeft", 0, [[sign * 5.9, .15], [sign * 5.5, -2.1]]],
+      [tackle, sign > 0 ? "bRight" : "bLeft", 0, [[sign * 5.9, .15], [sign * 5.5, -2.1]]],
       [stunt.end, sign > 0 ? "aRight" : "aLeft", .25, [[sign * 5.1, 1.65], [sign * 1.2, .25], [sign * 1.2, -2.1]]]
     ]
     : [
       [stunt.end, sign > 0 ? "bRight" : "bLeft", 0, [[sign * 3.65, .15], [sign * 3.6, -1.85]]],
-      [stunt.tackle, sign > 0 ? "cRight" : "cLeft", .25, [[sign * 5.55, 2.25], [sign * 9.1, .25], [sign * 9.0, -2.65]]]
+      [tackle, sign > 0 ? "cRight" : "cLeft", .25, [[sign * 5.55, 2.25], [sign * 9.1, .25], [sign * 9.0, -2.65]]]
     ];
   for (const [id, gap, delay, path] of jobs) {
     const player = defense.find(defender => defender.id === id);
     Object.assign(player, rush(gap, delay), { path: path.map(([x, y]) => clampPoint([x + centerX, y])), finish: "attack" });
   }
-  return stunt.looper;
+  return looperIsEnd ? stunt.end : tackle;
 }
 
 export function clamp(value, min, max) {
@@ -367,11 +358,13 @@ export function spyPoint(player, quarterbackX) {
 
 function rushSide(player, centerX) {
   const drawn = player.path.at(-1);
-  return Math.sign((drawn ? drawn[0] - centerX : 0) || GAPS[player.gap || defaultGap(player, centerX)].x);
+  const planned = player.frontRushX === undefined ? 0 : player.frontRushX - centerX;
+  return Math.sign((drawn ? drawn[0] - centerX : planned) || GAPS[player.gap || defaultGap(player, centerX)].x);
 }
 
 function rushEntry(player, centerX) {
   if (player.path.length) return player.path;
+  if (player.finish !== "contain" && player.frontRushX !== undefined) return [[player.frontRushX, .06]];
   const x = player.finish === "contain" ? rushSide(player, centerX) * 8.4 : GAPS[player.gap || defaultGap(player, centerX)].x;
   return [[centerX + x, .06]];
 }
@@ -440,9 +433,10 @@ function makeSampler(player, points, speed, wait = 0) {
 
 function makeAthlete(player, variation) {
   const key = player.role + ":" + player.id;
+  const body = DEFENDER_TYPES[player.defenderType || player.baseDefenderType];
   return {
     player, pos: origin(player), speed: player.speed * (1 + variation(key + ":speed") * .104),
-    blockGrade: variation(key + ":block") * .47, next: 0, blocked: null, hasBeenBlocked: false, beaten: new Set()
+    blockGrade: variation(key + ":block") * .47 + (body?.anchor || 0), next: 0, blocked: null, hasBeenBlocked: false, beaten: new Set()
   };
 }
 
@@ -798,11 +792,7 @@ function yardsLabel(yards) {
 }
 
 function label(player) {
-  if (!player) return "";
-  return ({
-    WILL: "Will", MIKE: "Mike", LCB: "Left CB", RCB: "Right CB",
-    LE: "Left end", RE: "Right end", NCB: "Nickel"
-  })[player.id] || player.label;
+  return player ? defenderName(player) : "";
 }
 
 function summarizePressure(pressure) {
@@ -991,7 +981,8 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
     return athlete.isBlocking;
   });
   const movers = offense.filter(athlete => !athlete.isBlocking);
-  const read = run?.read ? { defender: defense.find(athlete => athlete.player.id === run.read), decided: false } : null;
+  const readID = optionReadDefender(play, run?.read);
+  const read = readID ? { defender: defense.find(athlete => athlete.player.id === readID), decided: false } : null;
   const hasCut = run && (run.cut || !legacyRun) && !play.customOffense;
   const snapped = new Map();
   let runnerRoute;

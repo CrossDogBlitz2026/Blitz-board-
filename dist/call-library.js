@@ -1,7 +1,8 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=13";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=13";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=15";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=15";
 import { applyHash, gameSituation } from "./situation.js?rev=13";
 import { motionPlayers } from "./motion.js?rev=13";
+import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const CALL_KINDS = {
   offense: "Offense",
@@ -40,7 +41,8 @@ export function describeCall(entry) {
     return [OFFENSIVE_CALLS[play.offenseCall].name, FORMATIONS[play.formation]?.name, PERSONNEL[play.personnel]?.name].filter(Boolean).join(" · ");
   }
   if (entry.kind === "defense") {
-    return [DEFENSIVE_CALLS[play.defenseCall].name, RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name].filter(Boolean).join(" · ");
+    return [DEFENSE_PACKAGES[defensePackageID(play)].name, DEFENSIVE_CALLS[play.defenseCall].name,
+      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name].filter(Boolean).join(" · ");
   }
   return matchupName(play);
 }
@@ -48,7 +50,7 @@ export function describeCall(entry) {
 export function restoreSavedDefense(setup) {
   if (setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
   const current = setup.defense.some(player => player.coverageSlot || player.zoneTechnique);
-  return current ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash, setup.hashProfile) };
+  return current ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash, setup.hashProfile, setup) };
 }
 
 export function bookMatchup(editor, entry) {
@@ -59,8 +61,8 @@ export function bookMatchup(editor, entry) {
 
   const identity = { id: entry.id, name: entry.name };
   if (entry.kind === "defense") {
-    const { defense, defenseCall, customDefense, runFront, runEdge } = source;
-    return { ...editor, defense, defenseCall, customDefense, runFront, runEdge, defenseLabel: identity };
+    const { defense, defenseCall, defensePackage, customDefense, runFront, runEdge } = source;
+    return { ...editor, defense, defenseCall, defensePackage, customDefense, runFront, runEdge, defenseLabel: identity };
   }
 
   const { offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse, runTempo, motion } = source;
