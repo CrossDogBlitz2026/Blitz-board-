@@ -4,23 +4,24 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=10";
+} from "./simulation.js?rev=13";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=10";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=10";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=10";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=10";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=10";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=10";
-import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=10";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=10";
-import { runBlockJob } from "./run-action.js?rev=10";
-import { mountPractice } from "./practice-ui.js?rev=12";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=10";
-import { mountCallLibrary } from "./call-library-ui.js?rev=10";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=11";
-import { mountGamePlan } from "./game-plan-ui.js?rev=12";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=13";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=13";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=13";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=13";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=13";
+import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=13";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=13";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
+import { mountPractice } from "./practice-ui.js?rev=13";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=13";
+import { mountCallLibrary } from "./call-library-ui.js?rev=13";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
+import { mountGamePlan } from "./game-plan-ui.js?rev=13";
+import { readOrder } from "./quarterback.js?rev=13";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -35,6 +36,7 @@ const bookKey = "blitz-board-playbook-v1";
 const driveKey = "blitz-board-drive-v1";
 const practiceKey = "blitz-board-practice-v1";
 const gamePlanKey = "blitz-board-game-plan-v1";
+const gridKey = "blitz-board-drawing-grid";
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const playerOrigin = player => [player.x, player.y];
 const displayPoint = ([x, y]) => [x, clamp(y, view.situation.back, view.situation.front)];
@@ -46,7 +48,10 @@ const repSeeds = Array.from({ length: REP_COUNT }, (_, index) => Math.imul(index
 const percent = ratio => (ratio * 100).toFixed(1) + "%";
 const rate = (count, total) => total ? percent(count / total) : "—";
 const avg = (sum, count, units = "") => count ? (sum / count).toFixed(2) + units : "—";
-const quickRoutes = [["", "Choose a route"], ["streak", "Streak"], ["slant", "Slant"], ["out", "Out"], ["in", "Dig"], ["post", "Post"], ["corner", "Corner"], ["flat", "Flat"], ["curl", "Curl"], ["cross", "Crosser"]];
+const quickRoutes = [["", "Choose a route"], ["streak", "Streak"], ["slant", "Slant"], ["out", "Out"], ["in", "Dig"],
+  ["post", "Post"], ["corner", "Corner"], ["flat", "Flat"], ["curl", "Curl"], ["cross", "Crosser"], ["drag", "Drag"],
+  ["comeback", "Comeback"], ["wheel", "Wheel"], ["pivot", "Pivot"], ["seam", "Seam"], ["sit", "Stick sit"],
+  ["swing", "Swing"], ["fade", "Fade"]];
 
 function readStorage(key, fallback) {
   try {
@@ -76,6 +81,9 @@ let drive = savedDrive?.start && Array.isArray(savedDrive.entries) ? savedDrive 
 let side = "defense";
 let selected = { offense: "X", defense: "MIKE" };
 let mode = "draw";
+let pointIndex = null;
+let gridSize = readStorage(gridKey, 0);
+if (![0, .5, 1].includes(gridSize)) gridSize = 0;
 let gesture = null;
 let history = [];
 let redoHistory = [];
@@ -196,6 +204,7 @@ function selectedPlayer() {
 }
 
 function choosePlayer(nextSide, id) {
+  if (nextSide !== side || id && id !== selected[nextSide]) pointIndex = null;
   side = nextSide;
   if (id) selected[side] = id;
   updateEditor();
@@ -252,6 +261,7 @@ function changed(action, editedSide) {
   if (editedSide === "offense") play.customOffense = true;
   if (editedSide === "defense") play.customDefense = true;
   if (play.qbRead !== "auto" && !canTarget(play.qbRead)) play.qbRead = "auto";
+  if (Array.isArray(play.qbProgression)) play.qbProgression = [...new Set(play.qbProgression)].filter(id => ELIGIBLE.includes(id) && canTarget(id));
   if (play.motion?.player && !motionPlayers(play).some(p => p.id === play.motion.player)) play.motion = null;
   play.defense = alignCoverage(play);
   invalidatePlayback();
@@ -284,15 +294,18 @@ function redo() {
 }
 
 function loadOffense(call) {
+  pointIndex = null;
   play.offenseCall = call;
   play.offense = makeOffense(call, play.personnel, play.formation, play.hash, play.hashProfile);
   play.customOffense = false;
   play.qbRead = "auto";
   delete play.offenseLabel;
   delete play.runTempo;
+  delete play.qbProgression;
 }
 
 function loadDefense(call) {
+  pointIndex = null;
   play.defenseCall = call;
   play.defense = makeDefense(call, play.hash, play.hashProfile);
   play.customDefense = false;
@@ -300,6 +313,7 @@ function loadDefense(call) {
 }
 
 function loadBoardSetup(setup) {
+  pointIndex = null;
   const previousSpot = gameSituation(play);
   play = restoreSavedDefense(copy(setup));
   if (activeDrive()) {
@@ -309,6 +323,7 @@ function loadBoardSetup(setup) {
 }
 
 function applyBookEntry(entry) {
+  pointIndex = null;
   if (entry.kind === "matchup") loadBoardSetup(entry.play);
   else {
     play = bookMatchup(play, entry);
@@ -343,7 +358,8 @@ function updateMatchup() {
   $("open-motion").textContent = motionPreview ? "Motion · " + motionPreview.label : "Pre-snap motion";
   if ($("motion-dialog").open) updateMotionControls();
   makeOptions($("stunt"), [["", "Choose a stunt"], ...optionPairs(STUNTS)], "");
-  for (const id of ["protection", "qb-response", "protection-point", "compare-protections"]) $(id).disabled = isRun;
+  for (const id of ["protection", "qb-response", "protection-point", "compare-protections", "open-qb-order"]) $(id).disabled = isRun;
+  if ($("qb-order-dialog").open) drawQBOrder();
   $("protection-label").textContent = isRun ? "Pass protection (pass plays)" : "Pass protection";
   const callout = $("protection-callout");
   callout.hidden = isRun;
@@ -388,6 +404,18 @@ function defenseAssignment(player, container) {
 
   const options = document.createElement("div");
   options.className = "assignment-options";
+  options.append(addSelect("Alignment", [["auto", "Follow call alignment"], ["fixed", "Hold this spot"]],
+    (player.fixedAlignment ?? Boolean(player.path.length)) ? "fixed" : "auto", value => {
+      changed(() => {
+        if (value === "fixed") {
+          const spot = fieldSetup.defense.find(item => item.id === player.id);
+          [player.x, player.y] = playerOrigin(spot);
+          player.fixedAlignment = true;
+        } else {
+          player.fixedAlignment = false;
+        }
+      }, "defense");
+    }));
   if (player.kind === "blitz") {
     const gaps = player.path.length ? [["custom", "Drawn rush path"], ...optionPairs(GAPS)] : optionPairs(GAPS);
     options.append(
@@ -460,6 +488,11 @@ function offenseAssignment(player, container) {
   const call = OFFENSIVE_CALLS[play.offenseCall];
   const isRun = call.type === "run";
   const options = document.createElement("div");
+  if (isRun && player.kind === "block") {
+    options.append(addSelect("Run block type", optionPairs(RUN_BLOCK_TYPES), player.runBlock || "auto", value => {
+      changed(() => { player.runBlock = value === "auto" ? undefined : value; }, "offense");
+    }));
+  }
   options.className = "assignment-options";
   const designedRunner = call.run && (call.run.carrier || "RB") === player.id;
   if (designedRunner && !call.run.read && play.offense.some(p => {
@@ -472,9 +505,7 @@ function offenseAssignment(player, container) {
   }
   if (player.role === "qb") {
     if (!isRun) {
-      options.append(addSelect("Primary read", [["auto", "Read the coverage"], ...eligibleOptions().filter(([id]) => canTarget(id))], play.qbRead, target => {
-        changed(() => { play.qbRead = target; });
-      }));
+      options.append(makeButton("Set QB progression", "button outline", openQBOrder));
     }
     if (options.childElementCount) container.append(options);
     const qbHelp = call.run?.read ? "Draw the keeper path if the QB reads the edge defender crashing inside."
@@ -486,8 +517,11 @@ function offenseAssignment(player, container) {
   }
 
   if (player.role === "line") {
+    if (options.childElementCount) container.append(options);
     const job = isRun && runBlockJob(play.offenseCall, player);
-    const tip = { kick: "Pull and kick the defender away from the lane.", wrap: "Pull behind the line and turn up into the lane.", reach: "Get outside the edge defender and seal the lane." }[job];
+    const tip = { kick: "Pull and kick the defender away from the lane.", wrap: "Pull behind the line and turn up into the lane.",
+      reach: "Get outside the edge defender and seal the lane.", lead: "Insert through the lane ahead of the runner.",
+      sift: "Cross the formation to block away from the run flow." }[job];
     appendPathActions(container, player, tip || "Draw the lineman’s path to a block. Bend the path behind the line for a pull.");
     return;
   }
@@ -522,13 +556,14 @@ function offenseAssignment(player, container) {
   container.append(actions);
   if (player.kind === "route") {
     options.append(addSelect("Route template", quickRoutes, "", route => {
-      if (route) changed(() => { player.path = routeTemplate(player, route); }, "offense");
+      if (route) changed(() => { player.path = routeTemplate(player, route, play.offense.find(item => item.id === "C").x); }, "offense");
     }));
-    container.append(options);
   }
+  if (options.childElementCount) container.append(options);
   const routeHelp = passJob === "check" ? "Draw the RB release route. The back checks for pressure first."
     : "Draw a route from the player or pick a template.";
-  appendPathActions(container, player, player.kind === "route" ? routeHelp : "Draw to set a blocking landmark.");
+  appendPathActions(container, player, player.kind === "route" ? routeHelp
+    : isRun ? "Draw at least two waypoints to set a timed lead or pull path." : "Draw to set a blocking landmark.");
 }
 
 function appendPathActions(container, player, helpText, field = "path") {
@@ -547,10 +582,11 @@ function appendPathActions(container, player, helpText, field = "path") {
 }
 
 function updateDrawingTools() {
-  for (const tool of ["draw", "move"]) $(tool + "-mode").setAttribute("aria-pressed", String(!panMode && tool === mode));
+  for (const tool of ["draw", "move", "points"]) $(tool + "-mode").setAttribute("aria-pressed", String(!panMode && tool === mode));
   $("pan-field").setAttribute("aria-pressed", String(panMode));
   canvas.classList.toggle("is-moving", mode === "move");
   canvas.classList.toggle("is-panning", panMode);
+  updatePointTools();
 }
 
 function updateEditor() {
@@ -614,6 +650,51 @@ function runAssignment(player, container) {
   container.append(details);
 }
 
+function drawQBOrder() {
+  const concept = OFFENSIVE_CALLS[play.offenseCall];
+  const available = ELIGIBLE.filter(id => canTarget(id));
+  const order = readOrder(play, concept, available);
+  const locked = order[0] === concept.screen?.target;
+  const list = $("qb-order-list");
+  list.replaceChildren();
+  $("qb-order-note").textContent = !order.length ? "Draw an eligible receiver’s route to set a progression."
+    : locked ? "The designed screen stays first. Set the order of the outlets behind it."
+    : "Set the order the quarterback checks routes. The QB can still take a clear window or throw hot against pressure.";
+  $("reset-qb-order").disabled = !play.qbProgression?.length && (!play.qbRead || play.qbRead === "auto");
+  for (const [index, id] of order.entries()) {
+    const player = play.offense.find(item => item.id === id);
+    const row = document.createElement("li");
+    const label = document.createElement("span");
+    label.className = "qb-order-label";
+    label.textContent = player.label + " · " + player.name + (locked && !index ? " · Screen" : "");
+    const actions = document.createElement("div");
+    actions.className = "review-tools";
+    for (const [text, direction] of [["Up", -1], ["Down", 1]]) {
+      const target = index + direction;
+      const button = makeButton(text, "button outline", () => {
+        const next = [...order];
+        [next[index], next[target]] = [next[target], next[index]];
+        changed(() => { play.qbProgression = next; play.qbRead = "auto"; });
+        const same = $("qb-direction-" + id + "-" + text);
+        (same?.disabled ? $("qb-direction-" + id + "-" + (direction < 0 ? "Down" : "Up")) : same)?.focus();
+      });
+      button.id = "qb-direction-" + id + "-" + text;
+      button.disabled = target < 0 || target >= order.length || locked && (index === 0 || target === 0);
+      button.setAttribute("aria-label", "Move " + player.label + " " + text.toLowerCase() + " in progression");
+      actions.append(button);
+    }
+    row.append(label, actions);
+    list.append(row);
+  }
+}
+
+function openQBOrder() {
+  if (isRunPlay()) return;
+  if (!atEdit) resetToEdit();
+  drawQBOrder();
+  openDialog("qb-order-dialog");
+}
+
 function resultAtTime() {
   const ended = preview && time >= preview.duration - .0001;
   if (ended && reviewedPreview !== preview) showPlayBreakdown();
@@ -671,6 +752,7 @@ function updateTransport() {
   const status = playing ? "running" : ended ? "final" : atEdit ? "pre-snap" : "paused";
   const historical = film();
   const scripted = historical && previewPractice;
+  $("point-tools").hidden = !editingPoints();
   const shown = historical ? previewSituation : situation;
   const spot = (shown.hashProfile === "hs" ? "HS · " : "") + fieldPosition(shown.ballOn) + " · " + downAndDistance(shown);
   if ($("field-situation").textContent !== spot) $("field-situation").textContent = spot;
@@ -1018,6 +1100,7 @@ function fieldPaths(setup) {
       if (editing && gesture.tool === "draw" && gesture.points.length > 1) continue;
       const player = editing && gesture.tool === "move" ? moveAssignment(placed, gesture.point) : placed;
       const active = side === team && selected[team] === player.id;
+      if (active && editingPoints()) continue;
       if (paths !== "all" && (live || (paths === "selected" ? !active : side !== team))) continue;
       const color = player.kind === "zone" ? colors.zone : player.kind === "spy" ? colors.spy : colors[team];
       const passJob = team === "offense" ? protectionJob(setup, player.id) : null;
@@ -1065,6 +1148,107 @@ function drawEditPath(setup) {
   const color = player.kind === "zone" ? colors.zone : player.kind === "spy" ? colors.spy : colors[team];
   arrow(points, color, { width: 2.85, outline: true, cap: player.kind === "block" || passJob === "block",
     dash: dashed ? [5, 5] : [] });
+}
+
+const editingPoints = () => mode === "points" && !panMode && atEdit && !playing;
+
+function pathField(team, id) {
+  return team === "offense" && protectionJob(play, id) === "block" ? "blockPath" : "path";
+}
+
+function pointPath() {
+  const player = fieldSetup[side].find(item => item.id === selected[side]);
+  const field = pathField(side, player.id);
+  const explicit = player[field] || [];
+  if (explicit.length) return { player, field, points: explicit, removable: true };
+  if (side === "offense") {
+    const onBlock = field === "blockPath" || player.kind === "block";
+    const inherited = onBlock ? blockingPath(player, fieldSetup) : [];
+    const points = inherited.length ? inherited : onBlock ? [blockingPoint(player, fieldSetup)] : [];
+    return { player, field, points, removable: false };
+  }
+  const zone = coveragePreview?.jobs.get(player.id)?.zone;
+  const points = defensePath(zone ? { ...player, zone } : player, fieldSetup.offense);
+  return { player, field, points: player.kind === "blitz" ? points.slice(0, -1) : points, removable: false };
+}
+
+function updatePointTools() {
+  $("point-tools").hidden = !editingPoints();
+  if (!editingPoints()) return;
+  const { player, points, removable } = pointPath();
+  if (pointIndex !== null && pointIndex >= points.length) pointIndex = null;
+  const opts = [["end", "Append"], ...points.map(([x, y], index) => {
+    const center = play.offense.find(item => item.id === "C").x;
+    const dx = Math.round((x - center) * 10) / 10;
+    const depth = Math.round(y * 10) / 10;
+    return [index, (index + 1) + " · " + (dx < 0 ? "L " : dx > 0 ? "R " : "") + Math.abs(dx) + ", " + depth + " yd"];
+  })];
+  makeOptions($("waypoint-choice"), opts, pointIndex ?? "end");
+  $("field-grid").value = String(gridSize).replace(/^0\./, ".");
+  $("remove-waypoint").disabled = pointIndex === null || !removable;
+  const note = !points.length ? "Tap the turf to start the path."
+    : pointIndex === null ? "Drag a number to move it, or tap the turf to add a point."
+    : "Drag the selected point or tap the turf to insert after it.";
+  $("point-help").textContent = player.label + " · " + player.name + ". " + note;
+}
+
+function snapToGrid([x, y]) {
+  if (!gridSize) return [x, y];
+  const center = play.offense.find(item => item.id === "C").x;
+  return clampPoint([center + Math.round((x - center) / gridSize) * gridSize, Math.round(y / gridSize) * gridSize]);
+}
+
+function clampEditorPoint(point) {
+  const [x, y] = clampPoint(point);
+  return [x, clamp(y, situation.back + .05, situation.front - .05)];
+}
+
+function commitPath(team, id, path, initial) {
+  const player = play[team].find(item => item.id === id);
+  if (!player) return;
+  const field = pathField(team, id);
+  changed(() => {
+    if (team === "defense" && distance(playerOrigin(player), initial) > .01) {
+      [player.x, player.y] = initial;
+      if (player.fixedAlignment !== false) player.fixedAlignment = true;
+    }
+    player[field] = path;
+  }, team);
+}
+
+function removeWaypoint() {
+  if (!editingPoints() || gesture || pointIndex === null) return;
+  const { player, points, removable } = pointPath();
+  if (!removable) return;
+  const path = points.filter((_, index) => index !== pointIndex);
+  pointIndex = path.length ? Math.min(pointIndex, path.length - 1) : null;
+  commitPath(side, player.id, path, playerOrigin(player));
+}
+
+function drawWaypoints() {
+  if (!editingPoints()) return;
+  const { player, points } = pointPath();
+  const layout = gesture?.tool === "point" && gesture.moved ? gesture.points : points;
+  const color = player.kind === "zone" ? colors.zone : player.kind === "spy" ? colors.spy : colors[side];
+  const blocking = side === "offense" && (player.kind === "block" || pathField(side, player.id) === "blockPath");
+  arrow([playerOrigin(player), ...layout], color, { width: 2.55, cap: blocking, outline: true, head: false });
+  for (const [index, point] of layout.entries()) {
+    const [x, y] = pointOnScreen(displayPoint(point));
+    const active = index === pointIndex;
+    const radius = view.width < 515 ? 6.7 : 8.1;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = active ? color : "#163b34";
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = active ? 2 : 1.2;
+    ctx.stroke();
+    ctx.fillStyle = active ? "#17352d" : "#f0fff9";
+    ctx.font = "700 " + (radius < 7 ? 8 : 9) + "px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(index + 1), x, y + .15, radius * 1.7);
+  }
 }
 
 function drawRunFits(setup, frame) {
@@ -1188,6 +1372,7 @@ function drawField() {
     });
   }
   for (const args of queued) drawPlayer(...args);
+  drawWaypoints();
   if (frame && time >= 0) drawBall(frame.ball);
 }
 
@@ -1240,9 +1425,12 @@ function panField([dx, dy], from = view.center) {
 }
 
 function selectDrawingTool(tool) {
+  if (gesture || seriesRun) return;
+  if (tool === "points" && !atEdit) resetToEdit();
   mode = tool;
   panMode = false;
   updateDrawingTools();
+  drawField();
 }
 
 function pointerPosition(e) {
@@ -1296,6 +1484,40 @@ function moveAssignment(player, [x, y]) {
   return { ...player, x, y, path: shift(player.path), ...(player.blockPath ? { blockPath: shift(player.blockPath) } : {}) };
 }
 
+function startPointEdit(event, screen) {
+  const { player, points } = pointPath();
+  let hit = null;
+  let closest = event.pointerType === "touch" ? 12.5 : 9.5;
+  for (const [index, point] of points.entries()) {
+    const target = pointOnScreen(displayPoint(point));
+    const gap = distance(screen, target);
+    if (gap >= closest) continue;
+    closest = gap;
+    hit = index;
+  }
+  if (hit === null) {
+    const picked = hitTest(screen, event.pointerType);
+    if (picked) {
+      choosePlayer(picked.team, picked.player.id);
+      return null;
+    }
+    if (points.length >= 512) {
+      notify("Remove a waypoint before adding another.");
+      return null;
+    }
+  } else {
+    pointIndex = hit;
+    updatePointTools();
+    drawField();
+  }
+  return {
+    tool: hit === null ? "addPoint" : "point", pointerId: event.pointerId, team: side, id: player.id,
+    initial: playerOrigin(player), anchor: hit === null ? null : points[hit],
+    insertAt: pointIndex === null ? points.length : pointIndex + 1, index: hit,
+    points: [...points], screenOrigin: screen, moved: false, slop: event.pointerType === "touch" ? 7 : 4
+  };
+}
+
 function drawStart(event) {
   if (gesture || event.button !== 0) return;
   const screenOrigin = pointerPosition(event);
@@ -1304,6 +1526,13 @@ function drawStart(event) {
   } else if (!atEdit || playing || seriesRun) {
     notify("Reset to the starting formation to edit.");
     return;
+  } else if (mode === "points") {
+    gesture = startPointEdit(event, screenOrigin);
+    if (!gesture) {
+      canvas.focus({ preventScroll: true });
+      event.preventDefault();
+      return;
+    }
   } else {
     const hit = hitTest(screenOrigin, event.pointerType);
     if (!hit) return;
@@ -1329,9 +1558,18 @@ function drawMove(event, release = false) {
   }
   if (!gesture.moved && distance(screen, gesture.screenOrigin) < gesture.slop) return;
   gesture.moved = true;
+  if (gesture.tool === "addPoint") return;
+  if (gesture.tool === "point") {
+    const dx = (screen[0] - gesture.screenOrigin[0]) / view.scaleX;
+    const dy = (gesture.screenOrigin[1] - screen[1]) / view.scaleY;
+    const [x, y] = gesture.anchor;
+    gesture.points[gesture.index] = clampEditorPoint(snapToGrid([x + dx, y + dy]));
+    drawField();
+    return;
+  }
   if (gesture.tool === "move") {
     const position = screenToField(view, screen);
-    const [x, y] = clampPoint(position.map((value, axis) => value + gesture.initial[axis] - gesture.pointerOrigin[axis]));
+    const [x, y] = clampEditorPoint(snapToGrid(position.map((value, axis) => value + gesture.initial[axis] - gesture.pointerOrigin[axis])));
     const depth = clamp(y, situation.back + .05, situation.front - .05);
     gesture.point = [x, gesture.team === "offense" ? Math.min(-.24, depth) : Math.max(.65, depth)];
   } else {
@@ -1357,6 +1595,23 @@ function drawEnd(event, commit = true) {
   }
   const player = play[finished.team].find(player => player.id === finished.id);
   if (!player) return;
+  if (finished.tool === "point") {
+    if (finished.moved && distance(finished.anchor, finished.points[finished.index]) > .02) {
+      commitPath(finished.team, finished.id, finished.points, finished.initial);
+    } else drawField();
+    return;
+  }
+  if (finished.tool === "addPoint") {
+    if (!finished.moved) {
+      const at = clampEditorPoint(snapToGrid(pointOnField(pointerPosition(event))));
+      const index = finished.insertAt;
+      if ([finished.points[index - 1], finished.points[index]].some(point => point && distance(point, at) < .08)) return;
+      finished.points.splice(index, 0, at);
+      pointIndex = index;
+      commitPath(finished.team, finished.id, finished.points, finished.initial);
+    }
+    return;
+  }
   if (!finished.moved) {
     drawField();
     openDialog("assignment-panel");
@@ -1370,15 +1625,16 @@ function drawEnd(event, commit = true) {
     return;
   }
   if (finished.tool === "draw" && finished.points.some(point => distance(finished.initial, point) > .45)) {
-    const path = simplify(finished.points, .34 / Math.sqrt(FIELD_ZOOMS[zoomIndex])).slice(1);
-    const field = finished.team === "offense" && protectionJob(play, player.id) === "block" ? "blockPath" : "path";
-    changed(() => {
-      if (finished.team === "defense" && distance(playerOrigin(player), finished.initial) > .01) {
-        [player.x, player.y] = finished.initial;
-        player.fixedAlignment = true;
-      }
-      player[field] = path;
-    }, finished.team);
+    const path = [];
+    for (const point of simplify(finished.points, .34 / Math.sqrt(FIELD_ZOOMS[zoomIndex])).slice(1)) {
+      const snapped = clampEditorPoint(snapToGrid(point));
+      if (distance(path.at(-1) || finished.initial, snapped) > .02) path.push(snapped);
+    }
+    if (path.length) {
+      const waypoints = path.length > 512 ? [...path.slice(0, 511), path.at(-1)] : path;
+      commitPath(finished.team, finished.id, waypoints, finished.initial);
+    }
+    else drawField();
     return;
   }
   drawField();
@@ -2033,7 +2289,7 @@ function savedComparisons(team) {
 function compareOffenses() {
   const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => ({
     name,
-    trial: { ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, qbRead: "auto", motion: null, runTempo: undefined,
+    trial: { ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined,
       offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile) }
   }));
   scenarios.unshift(...savedComparisons("offense"));
@@ -2133,7 +2389,8 @@ $("defense-call").addEventListener("change", event => selectBoardCall("defense",
 $("personnel").addEventListener("change", event => {
   const personnel = event.target.value;
   changed(() => {
-    changePersonnel(play, personnel, play.formation);
+    const formation = personnel === "21" && play.personnel !== "21" ? "pistolI" : play.formation;
+    changePersonnel(play, personnel, formation);
     side = "offense";
     if (personnel === "00" || personnel === "10") selected.offense = personnel === "00" ? "RB" : "Y";
   });
@@ -2231,6 +2488,22 @@ $("edit-defense").addEventListener("click", () => choosePlayer("defense"));
 $("edit-offense").addEventListener("click", () => choosePlayer("offense"));
 $("draw-mode").addEventListener("click", () => selectDrawingTool("draw"));
 $("move-mode").addEventListener("click", () => selectDrawingTool("move"));
+$("points-mode").addEventListener("click", () => selectDrawingTool("points"));
+$("field-grid").addEventListener("change", event => {
+  gridSize = Number(event.target.value);
+  writeStorage(gridKey, gridSize);
+});
+$("waypoint-choice").addEventListener("change", event => {
+  pointIndex = event.target.value === "end" ? null : Number(event.target.value);
+  updatePointTools();
+  drawField();
+});
+$("remove-waypoint").addEventListener("click", removeWaypoint);
+$("open-qb-order").addEventListener("click", openQBOrder);
+$("reset-qb-order").addEventListener("click", () => changed(() => {
+  delete play.qbProgression;
+  play.qbRead = "auto";
+}));
 $("undo").addEventListener("click", undo);
 $("redo").addEventListener("click", redo);
 $("rewind").addEventListener("click", resetToEdit);
@@ -2250,6 +2523,7 @@ $("pan-field").addEventListener("click", () => {
   if (!zoomIndex || gesture) return;
   panMode = !panMode;
   updateDrawingTools();
+  drawField();
 });
 $("expand-field").addEventListener("click", () => {
   const expanded = $("workspace").classList.toggle("field-expanded");
@@ -2438,6 +2712,27 @@ canvas.addEventListener("keydown", event => {
     return;
   }
   if (event.altKey || event.ctrlKey || event.metaKey || gesture) return;
+  if (editingPoints() && pointIndex !== null) {
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      removeWaypoint();
+      return;
+    }
+    const offset = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+    if (offset) {
+      const { player, points } = pointPath();
+      const point = points[pointIndex];
+      const step = gridSize || .5;
+      const next = clampEditorPoint(snapToGrid(point.map((value, axis) => value + offset[axis] * step)));
+      event.preventDefault();
+      if (distance(point, next) > .02) {
+        const path = [...points];
+        path[pointIndex] = next;
+        commitPath(side, player.id, path, playerOrigin(player));
+      }
+      return;
+    }
+  }
   if (["+", "=", "-", "0"].includes(event.key)) {
     event.preventDefault();
     setFieldZoom(event.key === "0" ? 0 : zoomIndex + (event.key === "-" ? -1 : 1));

@@ -1,4 +1,4 @@
-import { FIELD } from "./situation.js?rev=10";
+import { FIELD } from "./situation.js?rev=13";
 
 export const RUN_FRONTS = {
   drawn: { name: "As drawn", note: "Fit the gaps from the defensive alignment and rush lanes on the board." },
@@ -96,8 +96,12 @@ export function alignRunFront(play) {
   const spots = frontSpots(play, lineGeometry(play.offense));
   return play.defense.map(player => {
     const spot = spots[player.id];
-    if (!spot || player.fixedAlignment || player.path.length) return player;
-    return { ...player, x: safeX(spot[0]), y: spot[1], frontFitGap: spot[2] };
+    if (!spot || (player.fixedAlignment ?? Boolean(player.path.length))) return player;
+    const x = safeX(spot[0]), y = spot[1];
+    const path = player.path.length ? player.path.map(([px, py]) => [
+      safeX(px + x - player.x), clamp(py + y - player.y, FIELD.back + .05, FIELD.front - .05)
+    ]) : player.path;
+    return { ...player, x, y, path, frontFitGap: spot[2] };
   });
 }
 

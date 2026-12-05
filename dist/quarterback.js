@@ -1,21 +1,29 @@
 import { expectedCompletion } from "./rep-stats.js";
-import { FIELD } from "./situation.js?rev=10";
+import { FIELD } from "./situation.js?rev=13";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function buildReadPlan(play, concept, offense, eligible, variation) {
-  const reads = [...new Set([...concept.reads, ...eligible])]
-    .filter(id => offense.get(id)?.player.kind === "route" && offense.get(id).player.path.length);
-  const primary = play.qbRead;
+export function readOrder(play, concept, available) {
+  const tagged = Array.isArray(play.qbProgression) ? play.qbProgression.filter(id => available.includes(id)) : [];
+  const reads = [...new Set([...tagged, ...concept.reads, ...available])].filter(id => available.includes(id));
+  const primary = tagged[0] || play.qbRead;
   const designed = concept.screen?.target;
   const first = reads.includes(designed) ? designed : reads.includes(primary) ? primary : reads[0];
-  const order = first ? [first, ...reads.filter(id => id !== first)] : reads;
+  return first ? [first, ...reads.filter(id => id !== first)] : reads;
+}
+
+export function buildReadPlan(play, concept, offense, eligible, variation) {
+  const available = [...new Set([...concept.reads, ...eligible])]
+    .filter(id => offense.get(id)?.player.kind === "route" && offense.get(id).player.path.length);
+  const order = readOrder(play, concept, available);
+  const designed = concept.screen?.target;
   const quick = play.qbResponse === "quick";
   const settle = designed ? 0 : quick ? -.07 : concept.group === "shot" ? .23 : .15;
   const ready = Math.max(.55, concept.ready + settle + variation("eyes") * (quick ? .18 : .36));
   return {
     order, ready, nextLook: ready, nextScan: 0, index: 0, screen: designed,
+    taggedPrimary: Array.isArray(play.qbProgression) && play.qbProgression.includes(order[0]) || play.qbRead !== "auto",
     hotLogged: false, review: null
   };
 }
@@ -183,7 +191,7 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const atMarker = play.down >= 3 || play.goal <= 3;
   const current = live.find(option => option.id === plan.order[plan.index]);
   const bestClear = top(live.filter(option => option.clear && (!atMarker || option.canConvert)));
-  const priority = plan.index === 0 ? play.qbRead !== "auto" ? .27 : .23 : .12;
+  const priority = plan.index === 0 ? plan.taggedPrimary ? .27 : .23 : .12;
   const better = bestClear && bestClear.id !== current?.id
     && (!current || bestClear.value > current.value + priority)
     && (!early || bestClear.separation >= 5.35 && bestClear.expected >= .79);

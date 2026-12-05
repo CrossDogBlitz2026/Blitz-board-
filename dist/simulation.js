@@ -1,14 +1,14 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=10";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=10";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=10";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=10";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=10";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=10";
+import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=13";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=13";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=13";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=13";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=13";
 import { alignRunFront, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=10";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=10";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=13";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -17,7 +17,8 @@ export const PERSONNEL = {
   "11": { name: "11 · 3 WR, 1 TE, 1 RB" },
   "10": { name: "10 · 4 WR, 1 RB" },
   "00": { name: "00 · 5 WR" },
-  "12": { name: "12 · 2 WR, 2 TE, 1 RB" }
+  "12": { name: "12 · 2 WR, 2 TE, 1 RB" },
+  "21": { name: "21 · 2 WR, 1 TE, 2 backs" }
 };
 
 export const FORMATIONS = {
@@ -27,8 +28,17 @@ export const FORMATIONS = {
   bunchRight: { name: "Gun Bunch Right", spots: { H: [12.25, -2.85], Y: [8.65, -2.25], Z: [14.1, -.35] } },
   bunchLeft: { name: "Gun Bunch Left", spots: { H: [-8.65, -2.25], Y: [-12.25, -2.85], X: [-14.1, -.35] } },
   tight: { name: "Gun Tight Doubles", spots: { X: [-14.9, -.35], H: [-8.25, -1.7], Y: [8.25, -1.7], Z: [14.9, -.35] } },
+  wingRight: { name: "Gun Wing Right", spots: { H: [8.15, -1.75], Y: [6.8, -1.2], Z: [17.4, -.35] } },
+  wingLeft: { name: "Gun Wing Left", spots: { X: [-17.4, -.35], H: [-7.2, -1.55], Y: [7.2, -1.3] } },
+  pistol: { name: "Pistol Doubles", spots: { QB: [0, -3.85], RB: [0, -7.1] } },
+  pistolTripsRight: { name: "Pistol Trips Right", spots: { QB: [0, -3.85], RB: [0, -7.1], H: [6.75, -1.7], Y: [12.55, -1.65] } },
+  pistolTripsLeft: { name: "Pistol Trips Left", spots: { QB: [0, -3.85], RB: [0, -7.1], H: [-12.55, -1.65], Y: [-6.75, -1.7] } },
+  pistolI: { name: "Pistol I", personnel: "21", spots: { QB: [0, -3.55], RB: [0, -8.15], H: [0, -5.75], Y: [7.4, -1.45],
+    X: [-16.6, -.35], Z: [16.6, -.35] } },
   emptyRight: { name: "Empty 3×2 Right", empty: true, spots: { H: [-10.8, -1.65], Y: [8.1, -1.65], RB: [14.45, -1.65] } },
-  emptyLeft: { name: "Empty 3×2 Left", empty: true, spots: { H: [10.8, -1.65], Y: [-8.1, -1.65], RB: [-14.45, -1.65] } }
+  emptyLeft: { name: "Empty 3×2 Left", empty: true, spots: { H: [10.8, -1.65], Y: [-8.1, -1.65], RB: [-14.45, -1.65] } },
+  emptyBunchRight: { name: "Empty Bunch Right", empty: true, spots: { H: [-10.8, -1.65], Y: [8.65, -1.8], RB: [12.15, -2.45], Z: [14.2, -.35] } },
+  emptyBunchLeft: { name: "Empty Bunch Left", empty: true, spots: { H: [10.8, -1.65], Y: [-8.65, -1.8], RB: [-12.15, -2.45], X: [-14.2, -.35] } }
 };
 
 export const QB_RESPONSES = {
@@ -180,33 +190,38 @@ export const ELIGIBLE = ["X", "H", "Y", "Z", "RB"];
 
 export function pickFormation(personnel = "11", id) {
   const empty = personnel === "00";
-  return FORMATIONS[id] && Boolean(FORMATIONS[id].empty) === empty ? id : empty ? "emptyRight" : "doubles";
+  const formation = FORMATIONS[id];
+  if (formation && Boolean(formation.empty) === empty && (!formation.personnel || formation.personnel === personnel)) return id;
+  return empty ? "emptyRight" : personnel === "21" ? "pistolI" : "doubles";
 }
 
 export function callFitsPersonnel(call, personnel = "11") {
   const preset = OFFENSIVE_CALLS[call];
-  if (!preset || preset.needsTE && (personnel === "10" || personnel === "00")) return false;
+  if (!preset || preset.needsFB && personnel !== "21" || preset.needsTE && (personnel === "10" || personnel === "00")) return false;
   return personnel !== "00" || !preset.needsBack && (preset.type === "pass" || preset.run.carrier === "QB");
 }
 
 export function makeOffense(call, personnel = "11", shape, hash = "middle", hashProfile) {
   const preset = OFFENSIVE_CALLS[call];
-  const formation = FORMATIONS[pickFormation(personnel, shape)];
+  const formation = FORMATIONS[pickFormation(personnel, shape || preset.defaultFormation)];
   return offenseLineup.map(([id, label, name, role, x, y, speed]) => {
     const isYReceiver = id === "Y" && (personnel === "10" || personnel === "00");
     const isWReceiver = id === "RB" && personnel === "00";
     const extraTE = id === "H" && personnel === "12";
-    const position = (id === "Y" && !isYReceiver) || extraTE ? "TE" : role === "back" && !isWReceiver ? "RB"
+    const fullback = id === "H" && personnel === "21";
+    const position = fullback ? "FB" : (id === "Y" && !isYReceiver) || extraTE ? "TE" : role === "back" && !isWReceiver ? "RB"
       : role === "receiver" || isWReceiver ? "WR" : role === "qb" ? "QB" : id;
+    const fullbackSpot = formation.spots?.QB ? [2.75, -5.3] : [2.25, -3.05];
     const defaultSpot = id === "Y" ? [personnel === "12" ? 6.75 : x, -1.45]
-      : id === "Z" ? [x, -.35] : extraTE ? [-6.75, -1.45] : [x, y];
+      : id === "Z" ? [x, -.35] : extraTE ? [-6.75, -1.45] : fullback ? fullbackSpot : [x, y];
     const [fx, fy] = formation.spots?.[id] || defaultSpot;
     const blocks = role === "line" || preset.screen?.escorts.includes(id)
       || preset.run?.landmarks?.[id] && !isYReceiver || preset.run?.block?.includes(id) && !isWReceiver;
     const player = {
-      id, label: isYReceiver ? "F" : isWReceiver ? "W" : label, position,
-      name: isYReceiver ? "Inside wide receiver" : isWReceiver ? "Fifth wide receiver" : extraTE ? "Second tight end" : name,
-      role: isWReceiver ? "receiver" : role, x: fx, y: fy, speed: position === "TE" ? 7.8 : isYReceiver || isWReceiver ? 8.45 : speed,
+      id, label: fullback ? "FB" : isYReceiver ? "F" : isWReceiver ? "W" : label, position,
+      name: fullback ? "Fullback" : isYReceiver ? "Inside wide receiver" : isWReceiver ? "Fifth wide receiver" : extraTE ? "Second tight end" : name,
+      role: fullback ? "back" : isWReceiver ? "receiver" : role, x: fx, y: fy,
+      speed: fullback ? 7.45 : position === "TE" ? 7.8 : isYReceiver || isWReceiver ? 8.45 : speed,
       kind: blocks ? "block" : "route",
       path: (preset.routes[id] || []).map(([px, py]) => clampPoint([px + fx - x, py + fy - y]))
     };
@@ -224,6 +239,7 @@ export function changePersonnel(play, personnel, shape) {
     play.offenseCall = "spacing";
     play.customOffense = false;
     play.qbRead = "auto";
+    delete play.qbProgression;
     delete play.offenseLabel;
   }
   const rebuilt = makeOffense(play.offenseCall, personnel, shape, play.hash, play.hashProfile);
@@ -237,6 +253,7 @@ export function changePersonnel(play, personnel, shape) {
       player.path = old.path.map(shift);
       player.kind = old.kind;
       if (old.blockPath) player.blockPath = old.blockPath.map(shift);
+      if (old.runBlock) player.runBlock = old.runBlock;
     }
   }
   play.personnel = personnel;
@@ -256,11 +273,14 @@ export function makeDefense(call, hash = "middle", hashProfile) {
 }
 
 export function createPlay(offenseCall = "mesh", defenseCall = "overload") {
+  const preset = OFFENSIVE_CALLS[offenseCall];
+  const personnel = preset.needsFB ? "21" : "11";
+  const formation = pickFormation(personnel, preset.defaultFormation);
   return {
     offenseCall, defenseCall, protection: "five", qbRead: "auto", qbResponse: "balanced",
-    personnel: "11", formation: "doubles", protectionPoint: "auto", repMode: "varied",
+    personnel, formation, protectionPoint: "auto", repMode: "varied",
     down: 1, toGo: 10, ballOn: 30, hash: "middle",
-    offense: makeOffense(offenseCall), defense: makeDefense(defenseCall)
+    offense: makeOffense(offenseCall, personnel, formation), defense: makeDefense(defenseCall)
   };
 }
 
@@ -375,9 +395,9 @@ export function defensePath(player, offense) {
   return [...rushEntry(player, center.x), finish];
 }
 
-export function routeTemplate(player, type) {
+export function routeTemplate(player, type, centerX = 0) {
   const [x, y] = origin(player);
-  const side = x < 0 ? -1 : 1;
+  const side = x < centerX ? -1 : 1;
   const pointsByType = {
     streak: [[x, y + 28]],
     slant: [[x, y + 4.2], [x - side * 13, y + 15]],
@@ -387,7 +407,15 @@ export function routeTemplate(player, type) {
     corner: [[x, y + 9], [x + side * 11, y + 23]],
     flat: [[x + side * 5, y + 2.5], [x + side * 12, y + 4]],
     curl: [[x, y + 11], [x - side * 2, y + 8.4]],
-    cross: [[x, y + 4.7], [-side * 14, y + 6.6]]
+    cross: [[x, y + 4.7], [centerX - side * 14, y + 6.6]],
+    drag: [[x - side * 2.5, y + 2.7], [centerX - side * 16, y + 4.5]],
+    comeback: [[x, y + 14], [x + side * 3.75, y + 11.2]],
+    wheel: [[x + side * 4.25, y + 2.6], [x + side * 8.1, y + 7.4], [x + side * 8.35, y + 27]],
+    pivot: [[x - side * 3.6, y + 4.2], [x + side * 7.4, y + 4.9]],
+    seam: [[x - side * 1.8, y + 6.75], [x - side * 1.3, y + 28.5]],
+    sit: [[x, y + 5.4], [x - side * 2, y + 5.4], [x - side * 2.15, y + 4.9]],
+    swing: [[x + side * 4.25, y + .53], [x + side * 12, y + 1.85]],
+    fade: [[x + side * 1.75, y + 7.25], [x + side * 3.55, y + 30]]
   };
   return (pointsByType[type] || []).map(clampPoint);
 }

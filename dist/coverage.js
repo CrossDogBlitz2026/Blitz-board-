@@ -1,6 +1,6 @@
-import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=10";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=10";
-import { FIELD, gameSituation } from "./situation.js?rev=10";
+import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=13";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=13";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=13";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -33,11 +33,13 @@ export function alignCoverage(play) {
   const trips = read[read.strong];
   const sign = direction(read.strong);
   return play.defense.map(player => {
-    if (!["apex", "inside", "weakHook"].includes(player.coverageSlot) || player.kind !== "zone" || player.fixedAlignment || player.path.length) return player;
+    if (!["apex", "inside", "weakHook"].includes(player.coverageSlot) || player.kind !== "zone"
+      || (player.fixedAlignment ?? Boolean(player.path.length))) return player;
     const apex = player.coverageSlot === "apex";
     const x = player.coverageSlot === "weakHook" ? read.checks ? -sign * 5.2 : -4.0 : !read.checks ? (apex ? -6.8 : 3.1)
       : apex ? trips[1].x - read.center + sign * 1.35 : (trips[2].x - read.center) * .76;
-    return { ...player, x: clamp(read.center + x, FIELD.left + .55, FIELD.right - .55) };
+    const aligned = clamp(read.center + x, FIELD.left + .55, FIELD.right - .55);
+    return player.path.length ? shiftedPlayer(player, aligned - player.x) : { ...player, x: aligned };
   });
 }
 

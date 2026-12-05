@@ -5,16 +5,33 @@ const pullJobs = {
   pinPull: { LG: "kick", C: "wrap" },
   qbPower: { LG: "wrap", RB: "lead" },
   toss: { RT: "reach", Y: "lead" },
-  splitZone: { Y: "sift" }
+  splitZone: { Y: "sift" },
+  buckSweep: { RG: "kick", LG: "wrap" },
+  counterRight: { LG: "kick", LT: "wrap" },
+  powerLeft: { RG: "wrap" },
+  wham: { H: "sift" },
+  qbCounter: { RG: "kick", RT: "wrap" },
+  pistolLead: { H: "lead" }
 };
 
 const depthAtTurn = { kick: -.36, wrap: .08, lead: .08, reach: .08, sift: -.3 };
+export const RUN_BLOCK_TYPES = {
+  auto: { name: "From call or path" },
+  standard: { name: "Standard block" },
+  kick: { name: "Kick-out" },
+  wrap: { name: "Wrap pull" },
+  lead: { name: "Lead insert" },
+  reach: { name: "Reach" },
+  sift: { name: "Sift across" }
+};
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function runBlockJob(call, player) {
   const { path, x, y } = player;
   if (player.kind !== "block" || path.length < 2) return null;
+  if (player.runBlock === "standard") return null;
+  if (Object.hasOwn(depthAtTurn, player.runBlock)) return player.runBlock;
   const end = path.at(-1);
   const width = Math.abs(end[0] - x);
   if (width < 2.7 || end[1] < -1.35) return null;

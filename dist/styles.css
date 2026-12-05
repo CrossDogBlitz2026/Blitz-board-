@@ -140,6 +140,23 @@ select:hover:not(:disabled), input:hover:not(:disabled) { border-color: #9fb4a7;
 }
 .edit-history { display: flex; gap: 2px; }
 .edit-history .button { font-weight: 620; }
+.point-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid #d5e6da;
+  border-radius: 8px;
+  background: #f0f6ef;
+}
+#point-help { flex: 1 1 225px; color: #2f574a; font-size: .9rem; line-height: 1.4; align-self: center; }
+.point-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr) auto; align-items: end; gap: 5px; }
+.point-controls label { font-size: .83rem; }
+.point-controls select { min-height: 42px; padding-left: 7px; font-size: .88rem; text-overflow: ellipsis; }
+.point-controls button { min-height: 42px; }
 .segmented {
   display: flex;
   align-items: stretch;
@@ -342,6 +359,19 @@ summary { color: #31594b; font-size: .95rem; font-weight: 670; }
 .player-pill.offense { background: #f9eddc; color: #84530e; }
 .assignment-types button { flex: 1; padding-inline: 4px; }
 .assignment-options > :only-child { grid-column: 1 / -1; }
+.qb-order { margin: 8px 0; padding-left: 1.8rem; }
+.qb-order li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.qb-order li::marker { color: var(--accent-dark); font-weight: 750; }
+.qb-order-label {
+  display: inline-block;
+  width: calc(100% - 106px);
+  color: #234d40;
+  font-weight: 660;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.qb-order .review-tools { display: inline-flex; flex-wrap: nowrap; gap: 4px; vertical-align: middle; }
+.qb-order .button { min-height: 40px; padding-inline: 8px; }
 .path-actions { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
 .path-actions .button { min-height: 37px; }
 .result-state { padding: 4px 7px; border-radius: 6px; color: #426457; background: #eef5ee; font-size: .85rem; }
@@ -621,6 +651,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 }
 @media (max-width: 530px) {
   .board-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .point-controls { width: 100%; }
   .plan-scout-metrics div { padding: 6px; }
   .plan-scout-metrics span { font-size: .79rem; }
   .plan-scout-metrics strong { font-size: .89rem; }

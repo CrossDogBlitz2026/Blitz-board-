@@ -176,6 +176,78 @@ export const DEFENSIVE_CALLS = {
     align: { FS: [-7.1, 12.6], SS: [7.65, 11.4], WILL: [-8.3, 4.5], MIKE: [7.4, 4.6] },
     jobs: { ...front, LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"),
       WILL: cover("hookLeft"), MIKE: cover("curlRight"), NCB: cover("curlLeft"), SS: cover("hookRight", "robber") }
+  },
+  safetyCreeper: {
+    name: "Safety Creeper Right", group: "pressure",
+    note: "The right safety replaces the left end in a four-man rush. Three deep and four underneath stay in coverage.",
+    align: { SS: [10.65, 4.55], FS: [-.9, 13.4], MIKE: [3.9, 4.5], NCB: [7.3, 5.4] },
+    jobs: { ...front, LE: cover("flatLeft"), DT: rush("aRight"), RE: rush("bRight"), SS: rush("cRight", .12),
+      WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlRight"),
+      LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
+  },
+  nickelCreeper: {
+    name: "Nickel Creeper Left", group: "pressure",
+    note: "The nickel attacks from the left and the right end drops to the flat. The rush count stays at four.",
+    align: { NCB: [-9.8, 3.45], FS: [.35, 14], SS: [-12.2, 6.35] },
+    jobs: { ...front, LE: rush("bLeft"), RE: cover("flatRight"), NCB: rush("cLeft", .12),
+      WILL: cover("hookLeft"), MIKE: cover("hookRight"), SS: cover("curlLeft"),
+      LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
+  },
+  tampaSim: {
+    name: "Tampa 2 · Sim Pressure", group: "pressure",
+    note: "The Will replaces the left end in the rush. The Mike runs the middle pole between the deep halves.",
+    align: { WILL: [-3.55, 3.05], MIKE: [.2, 5.4], NCB: [9, 5.6], FS: [-10.65, 12.2], SS: [10.65, 12.2] },
+    jobs: { ...front, LE: cover("hookLeft"), WILL: rush("bLeft", .12), MIKE: cover("deep", "pole"), NCB: cover("hookRight"),
+      LCB: cover("flatLeft"), RCB: cover("flatRight"), FS: cover("halfLeft"), SS: cover("halfRight") }
+  },
+  mikeFire: {
+    name: "Mike Fire Zone Right", group: "pressure",
+    note: "The Mike adds through the right B gap. Three defenders play deep and three cover underneath.",
+    align: { MIKE: [4.25, 3.05], WILL: [-3.6, 4.7], FS: [.15, 14], SS: [11.1, 6.15] },
+    jobs: { ...front, DT: rush("aRight"), MIKE: rush("bRight", .15), WILL: cover("hook"),
+      NCB: cover("curlLeft"), SS: cover("curlRight"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
+  },
+  oneEdge: {
+    name: "Cover 1 · Nickel Edge", group: "pressure",
+    note: "The nickel becomes the fifth rusher. Five defenders take man assignments under a deep post safety.",
+    align: { NCB: [-9.3, 2.95], FS: [0, 14.9], SS: [8.7, 6.4], WILL: [-5.85, 4.6] },
+    jobs: { ...front, NCB: rush("cLeft", .12), WILL: man("H"), MIKE: man("RB"), SS: man("Y"), LCB: man("X"), RCB: man("Z"), FS: cover("deep") }
+  },
+  oneSpy: {
+    name: "Cover 1 · QB Spy", group: "man",
+    note: "Five defenders play man underneath the post safety. The Mike mirrors the QB and closes on a scramble.",
+    align: { FS: [0, 14.8], MIKE: [.35, 4.4], SS: [8.7, 6.1] },
+    jobs: { ...front, MIKE: { kind: "spy" }, WILL: man("RB"), NCB: man("H"), SS: man("Y"), LCB: man("X"), RCB: man("Z"), FS: cover("deep") }
+  },
+  cover6Left: {
+    name: "Cover 6 · Quarters left", group: "match", pattern: "quarters",
+    note: "The left corner and safety read Quarters. The right corner plays the flat under a deep half.",
+    align: { LCB: [-20.7, 7.1], FS: [-8.4, 12.8], SS: [10.5, 13.8] },
+    jobs: { ...front, WILL: cover("hook"), MIKE: cover("hookRight"), NCB: cover("flatLeft"), RCB: cover("flatRight"),
+      LCB: read("quarterLO", "leftCorner"), FS: read("quarterLI", "leftSafety"), SS: cover("halfRight") }
+  },
+  drop8: {
+    name: "Drop 8 · Three Deep", group: "zone",
+    note: "Rush three from an odd look. Five underneath defenders wall inside releases and protect the flats.",
+    align: { LE: [-4.1, 1.6], NT: [0, 1.45], DT: [4.1, 1.6], RE: [8.35, 3.15], FS: [0, 15.3],
+      SS: [10.8, 6.1], NCB: [-10.8, 6.3], MIKE: [2.2, 5.2], WILL: [-4.9, 4.6] },
+    jobs: { LE: rush("bLeft"), NT: rush("aLeft"), DT: rush("bRight"), RE: cover("flatRight"), WILL: cover("hookLeft"),
+      MIKE: cover("hookRight"), NCB: cover("flatLeft"), SS: cover("curlRight"),
+      LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
+  },
+  bearOne: {
+    name: "Bear Front · Cover 1", group: "man",
+    note: "Cover up the center and both guards, rush five, and leave the free safety over five man assignments.",
+    align: { LE: [-6.5, 1.45], WILL: [-3.05, 1.4], NT: [0, 1.6], DT: [3.05, 1.4], RE: [6.5, 1.45],
+      FS: [0, 13.85], MIKE: [1.2, 4.75], SS: [7.8, 5.9] },
+    jobs: { ...front, WILL: rush("bLeft"), MIKE: man("RB"), NCB: man("H"), SS: man("Y"), LCB: man("X"), RCB: man("Z"), FS: cover("deep") }
+  },
+  invert2: {
+    name: "Cover 2 Invert", group: "zone",
+    note: "The corners gain depth into the halves while the safeties rotate down to defend the flats.",
+    align: { LCB: [-19.5, 10.2], RCB: [19.5, 10.2], FS: [-11.8, 5.8], SS: [11.8, 5.8] },
+    jobs: { ...front, LCB: cover("halfLeft"), RCB: cover("halfRight"), FS: cover("flatLeft"), SS: cover("flatRight"),
+      WILL: cover("hookLeft"), MIKE: cover("hook"), NCB: cover("hookRight") }
   }
 };
 

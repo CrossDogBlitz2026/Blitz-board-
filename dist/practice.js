@@ -1,10 +1,11 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=10";
-import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=10";
-import { MOTION_SPOTS } from "./motion.js?rev=10";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=10";
-import { callName } from "./call-library.js?rev=10";
-export { matchupName } from "./call-library.js?rev=10";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=13";
+import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=13";
+import { MOTION_SPOTS } from "./motion.js?rev=13";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=13";
+import { callName } from "./call-library.js?rev=13";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=13";
+export { matchupName } from "./call-library.js?rev=13";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -69,7 +70,8 @@ function validSide(roster, ids, defense) {
     if (!player || !ids.includes(player.id) || !validNumber(player.x, -27, 27) || !validNumber(player.y, -17, 33)
         || !validNumber(player.speed, 1, 15) || !text(player.name, 90) || !text(player.label, 14)
         || !validPath(player.path) || player.blockPath != null && !validPath(player.blockPath)) return false;
-    if (!defense) return ["receiver", "line", "qb", "back"].includes(player.role) && ["route", "block"].includes(player.kind);
+    if (!defense) return ["receiver", "line", "qb", "back"].includes(player.role) && ["route", "block"].includes(player.kind)
+      && optional(RUN_BLOCK_TYPES, player.runBlock);
     if (!["front", "linebacker", "corner", "safety"].includes(player.role) || !["zone", "man", "blitz", "spy"].includes(player.kind)) return false;
     if (player.kind === "man" && !ATTACK.includes(player.target)) return false;
     return optional(GAPS, player.gap) && optional(ZONES, player.zone);
@@ -79,11 +81,14 @@ function validSide(roster, ids, defense) {
 function validPlay(play) {
   const motion = play?.motion;
   const labels = [play?.offenseLabel, play?.defenseLabel];
+  const progression = play?.qbProgression;
   return Boolean(play && known(OFFENSIVE_CALLS, play.offenseCall) && known(DEFENSIVE_CALLS, play.defenseCall)
     && optional(HASHES, play.hash) && optional(HASH_PROFILES, play.hashProfile)
     && optional(PROTECTIONS, play.protection) && optional(PERSONNEL, play.personnel) && optional(FORMATIONS, play.formation)
     && optional(QB_RESPONSES, play.qbResponse) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
     && labels.every(label => label == null || typeof label.name === "string" && typeof label.id === "string")
+    && (progression == null || Array.isArray(progression) && progression.length <= 5
+      && new Set(progression).size === progression.length && progression.every(id => ["X", "H", "Y", "Z", "RB"].includes(id)))
     && (!motion || typeof motion === "object" && (!motion.player || ATTACK.includes(motion.player)) && optional(MOTION_SPOTS, motion.spot))
     && validSide(play.offense, ATTACK, false) && validSide(play.defense, DEFEND, true));
 }

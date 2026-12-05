@@ -1,9 +1,9 @@
-import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=10";
-import { playSucceeded } from "./situation.js?rev=10";
-import { RUN_PACKAGES } from "./run-fits.js?rev=10";
-import { callName } from "./call-library.js?rev=10";
+import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=13";
+import { playSucceeded } from "./situation.js?rev=13";
+import { RUN_PACKAGES } from "./run-fits.js?rev=13";
+import { callName } from "./call-library.js?rev=13";
 
-const MENU = ["inside", "stretch", "duo", "power", "counter", "read", "qbPower"];
+const MENU = ["inside", "stretch", "duo", "power", "counter", "read", "qbPower", "buckSweep", "pistolLead"];
 
 export function runLabCases(play, scope, alternate) {
   const current = OFFENSIVE_CALLS[play.offenseCall].type === "run";
@@ -11,7 +11,7 @@ export function runLabCases(play, scope, alternate) {
   const calls = scope === "current" && current ? [play.offenseCall] : compatible;
   return calls.map(id => {
     const setup = id === play.offenseCall ? play : {
-      ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, motion: null, qbRead: "auto",
+      ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, motion: null, qbRead: "auto", qbProgression: undefined,
       offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile)
     };
     const variant = RUN_PACKAGES[alternate];

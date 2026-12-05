@@ -178,5 +178,109 @@ export const BUILT_IN_CONCEPTS = {
     note: "The guard wraps through the gap for the quarterback. When a back is present, he leads toward the outside shoulder.",
     routes: { LG: [[-2.2, -1.56], [3.9, -1.58], [6.08, .94], [6.25, 3.3]], RB: [[-.8, -4.9], [4.1, -3.08], [7.95, -.26], [8.05, 1.6]],
       QB: [[1.4, -4.45], [4.5, -2.85], [6.05, .2], [6.9, 8.5], [8, 29.5]], X: [[-21.8, 12.6]], H: [[-10.3, 7.85]], Y: [[10.15, 8.25]], Z: [[22.15, 13.8]] }
+  },
+  stickNod: {
+    name: "Stick Nod", group: "quick", type: "pass", ready: 1.53, reads: ["Y", "H", "RB", "Z", "X"],
+    note: "The inside receiver shows a stick route, then climbs up the seam. The flat gives the QB a quick outlet.",
+    routes: { X: [[-22, 9], [-15, 16]], H: [[-13.6, 3], [-21.3, 3.2]], Y: [[10.45, 6], [13, 6.35], [12.4, 18], [12.4, 27]],
+      Z: [[22, 15], [23, 27]], RB: [[-.8, -3.2], [14.7, 1.55]] }
+  },
+  fadeOut: {
+    name: "Fade / Quick Out", group: "quick", type: "pass", ready: 1.13, reads: ["Y", "Z", "H", "RB", "X"],
+    note: "The outside fade clears space for the quick out. The QB can take the fade if the corner loses leverage.",
+    routes: { X: [[-21.6, 5], [-15.8, 10]], H: [[-9.4, 6.7], [2.8, 7.8]], Y: [[10.2, 4.7], [19.2, 4.9]],
+      Z: [[22.2, 9.4], [24.3, 25]], RB: [[-6, -3.9], [-15.1, 1.7]] }
+  },
+  curlFlat: {
+    name: "Curl / Flat", group: "dropback", type: "pass", ready: 1.55, reads: ["Z", "Y", "H", "RB", "X"],
+    note: "Stretch the flat defender with a curl above a quick outlet to the same sideline.",
+    routes: { X: [[-21.8, 10], [-18.6, 8.25]], H: [[-10.4, 6.6], [5.6, 8.4]], Y: [[13.6, 2], [24, 2.5]],
+      Z: [[21.5, 11.8], [18.9, 9.8]], RB: [[-4.2, -2.7], [-16.3, 1.8]] }
+  },
+  scissors: {
+    name: "Scissors · Post / Corner", group: "shot", type: "pass", ready: 1.94, reads: ["Z", "Y", "H", "RB", "X"],
+    note: "The outside post and inside corner cross on the same side to stretch the deep coverage.",
+    routes: { X: [[-21.7, 11], [-17.4, 9]], H: [[-10.7, 5.7], [5.7, 6.4]], Y: [[10.1, 10.3], [24, 22.2]],
+      Z: [[21.8, 12.25], [8.4, 27.5]], RB: [[-6, -3.6], [-14.6, 1.4]] }
+  },
+  meshSit: {
+    name: "Mesh Sit", group: "dropback", type: "pass", ready: 1.49, reads: ["X", "H", "Y", "RB", "Z"],
+    note: "Two shallow crossers pull traffic underneath. The backside receiver settles in the middle behind them.",
+    routes: { X: [[-21.1, 9.25], [-7.4, 11.4], [-4, 10.35]], H: [[-10.6, 4.4], [17.1, 4.9]],
+      Y: [[10.1, 5.8], [-14.7, 6.15]], Z: [[22, 13], [23.1, 28.2]], RB: [[-7, -4], [-19.5, -1.2]] }
+  },
+  sailLeft: {
+    name: "Sail Left", group: "dropback", type: "pass", ready: 1.62, reads: ["H", "RB", "X", "Y", "Z"],
+    note: "A vertical clear-out, intermediate sail and swing create three levels to the left sideline.",
+    routes: { X: [[-22.8, 11.2], [-24.4, 29.4]], H: [[-10.9, 9.1], [-16, 12.1], [-24.3, 13.8]],
+      Y: [[10.2, 6.6], [-7, 8.2]], Z: [[21.8, 11.2], [19.7, 8.5]], RB: [[-7.25, -3.1], [-18, 1], [-23.5, 2.4]] }
+  },
+  switchVerts: {
+    name: "Switch Verticals", group: "shot", type: "pass", ready: 1.92, reads: ["Z", "Y", "H", "X", "RB"],
+    note: "The right-side receivers exchange lanes before climbing vertically. The backside pair stretch the other seam.",
+    routes: { X: [[-22.1, 13], [-22.75, 30]], H: [[-9.2, 8.25], [-8.85, 28]], Y: [[13.1, 2.45], [21.9, 7.7], [22.4, 29.5]],
+      Z: [[18.95, 3.85], [12, 8.1], [12.2, 30]], RB: [[-7.5, -2.8], [-14.7, 1.4]] }
+  },
+  splitFlowBoot: {
+    name: "Split Flow Boot Right", group: "action", type: "pass", needsTE: true, needsBack: true, fake: -1, ready: 1.78,
+    reads: ["Y", "H", "Z", "RB", "X"], releaseDelays: { Y: .36 },
+    note: "The back sells the run left. The QB boots right with the tight end in the flat and a crosser behind him.",
+    routes: { QB: [[-1.05, -5.2], [2.4, -6.35], [8.65, -5.25]], RB: [[-7.2, -3.8], [-13.1, -1.05]],
+      X: [[-21.75, 10], [-12, 19]], H: [[-10.55, 7.2], [16.3, 11.55]], Y: [[13, 1], [23.7, 3.5]],
+      Z: [[22.7, 13.2], [24, 27.3]] }
+  },
+  middleScreen: {
+    name: "RB Middle Screen", group: "screen", type: "pass", needsBack: true, ready: 1.18,
+    reads: ["RB", "H", "Y", "Z", "X"], screen: { target: "RB", escorts: ["LG", "C", "RG"], release: .56 },
+    releaseDelays: { RB: .31 },
+    note: "The back releases inside the rush. Both guards and the center set up the lane in front of the catch.",
+    routes: { QB: [[0, -7.15], [.6, -8.1]], X: [[-21.9, 12], [-22.2, 24]], H: [[-10.7, 7.2], [7.1, 9.5]],
+      Y: [[11.1, 10.7], [14, 23]], Z: [[22, 11.8], [23.8, 24]], RB: [[-1.8, -3.18], [1.7, -1.35]],
+      LG: [[-2.1, -.3], [-3.2, 5.3]], C: [[.55, .1], [1.1, 5.6]], RG: [[3.2, .2], [5, 4.7]] }
+  },
+  buckSweep: {
+    name: "Buck Sweep Right", group: "run", type: "run", needsTE: true,
+    run: { shift: .34, block: ["Y", "Z"], landmarks: { RT: [4.1, 1.55], C: [.15, 1.55], Y: [7.5, 1.9] } },
+    note: "The playside guard kicks the edge and the backside guard wraps up inside him. The back follows their track.",
+    routes: { QB: [[.6, -4.7], [1.7, -4.45]], RB: [[-.8, -4.9], [5.4, -4.25], [9.25, -1.85], [10.35, 3.1], [12.85, 27]],
+      RG: [[2.55, -1.66], [6.6, -1.72], [10.15, .95]], LG: [[-2.1, -2.15], [5.1, -2.17], [8.8, .08], [9.8, 3.15]],
+      Y: [[8.8, 1.15], [7.8, 3.4]], Z: [[20.4, 3.15]], H: [[-11.5, 7]], X: [[-22, 12]] }
+  },
+  counterRight: {
+    name: "GT Counter Right", group: "run", type: "run", run: { shift: .55, block: ["Y"], landmarks: { RT: [5.15, 1.35], RG: [.75, 1.65] },
+      downBlocks: { RT: [3.9, 1.5], C: [-1.35, 1.35] } },
+    note: "The backside guard kicks and the backside tackle wraps. The back takes a counter step and reads their blocks.",
+    routes: { LG: [[-2.1, -1.52], [4.65, -1.52], [7.5, .68]], LT: [[-4.55, -2.05], [4.1, -2.04], [6.55, .12], [6.75, 2.95]],
+      RB: [[-3.95, -5.15], [-.1, -4.9], [4.85, -3.68], [6.7, -.36], [7.15, 8], [8.3, 29.5]],
+      Y: [[10.9, 1.3], [12.7, 3.6]], X: [[-22, 12]], H: [[-11, 8]], Z: [[22, 15]] }
+  },
+  powerLeft: {
+    name: "Power Left", group: "run", type: "run", run: { shift: -.52, block: ["H"], landmarks: { LT: [-3.65, 1.55], LG: [-1.35, 1.4] } },
+    note: "The right guard pulls through the left gap. The slot sets the outside block so the runner can get downhill.",
+    routes: { RG: [[2.1, -1.61], [-4.35, -1.61], [-6.7, .86], [-6.9, 3]],
+      H: [[-10.2, 1.15], [-9.5, 3.25]], RB: [[-3.45, -4.85], [-5.2, -3.4], [-6.45, -.65], [-6.9, 5], [-8.15, 29.5]],
+      X: [[-21.9, 13]], Y: [[11.2, 7]], Z: [[22, 12]] }
+  },
+  wham: {
+    name: "Wham Right", group: "run", type: "run", needsTE: true, defaultFormation: "wingLeft",
+    run: { shift: .42, block: ["H"], landmarks: { RT: [5.8, 1.65], RG: [3.6, 1.75], C: [-1.4, 2.5] }, cut: [1.25, 2.55, -.55], cutAt: .74 },
+    note: "A wing comes across the formation to trap the inside defender as the center works to the second level.",
+    routes: { H: [[-8.4, -2.6], [-6.2, -2.9], [-1.85, -2.33], [-1.4, .74]],
+      RB: [[-1.35, -4.5], [.25, -2.6], [1.4, .35], [1.95, 8], [2.35, 29.5]], X: [[-22.1, 14]], Y: [[10.9, 9]], Z: [[22, 14]] }
+  },
+  qbCounter: {
+    name: "QB Counter Left", group: "run", type: "run",
+    run: { shift: -.55, carrier: "QB", direct: true, block: ["H"], landmarks: { LT: [-3.7, 1.4], LG: [-1.3, 1.4] } },
+    note: "The quarterback follows the right guard and tackle into the left-side lane after a counter step.",
+    routes: { QB: [[1.25, -5.25], [-.75, -5.4], [-4.65, -3.7], [-6.62, -.34], [-7.1, 7.3], [-8, 29.45]],
+      RG: [[2.1, -1.5], [-4.45, -1.5], [-7.62, .65]], RT: [[4.55, -2.15], [-4.1, -2.11], [-6.6, .12], [-6.9, 3]],
+      H: [[-11.1, 1.2], [-13.6, 3.9]], RB: [[1.65, -4.35], [9.8, -.45]], X: [[-22, 15]], Y: [[11, 10]], Z: [[22.3, 15]] }
+  },
+  pistolLead: {
+    name: "Pistol I Lead", group: "run", type: "run", needsFB: true, defaultFormation: "pistolI",
+    run: { shift: .46, block: ["H", "Y"], landmarks: { LT: [-4.7, 1.65], RG: [2.8, 1.5], RT: [5.3, 1.65] } },
+    note: "In 21 personnel, the fullback inserts off the right tackle and the tailback follows him through the lane.",
+    routes: { H: [[-8.3, -.4], [-5.7, 4.85], [-5.35, 7.45]], RB: [[-1.7, -4.6], [2, -2.2], [2.15, 2.5], [3.2, 11], [3.7, 31.1]],
+      Y: [[11.8, 1.35], [13, 3.8]], X: [[-21.8, 13]], Z: [[22.45, 13]] }
   }
 };

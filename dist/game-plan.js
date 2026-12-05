@@ -1,6 +1,6 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=10";
-import { bookMatchup, callName } from "./call-library.js?rev=10";
-import { applyHash, playSucceeded } from "./situation.js?rev=10";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=13";
+import { bookMatchup, callName } from "./call-library.js?rev=13";
+import { applyHash, playSucceeded } from "./situation.js?rev=13";
 
 export const LOOK_LIMIT = 120;
 export const TEST_LIMIT = 16;

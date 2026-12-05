@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f1f4ef">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=12">
-  <script type="module" src="./board.js?rev=12"></script>
+  <link rel="stylesheet" href="./styles.css?rev=13">
+  <script type="module" src="./board.js?rev=13"></script>
 </head>
 <body>
   <header class="app-header">
@@ -44,11 +44,24 @@
             <div class="segmented" role="group" aria-label="Drawing tool">
               <button id="draw-mode" type="button" aria-pressed="true">Draw</button>
               <button id="move-mode" type="button" aria-pressed="false">Move</button>
+              <button id="points-mode" type="button" aria-pressed="false">Points</button>
             </div>
             <div class="edit-history" role="group" aria-label="Drawing history">
               <button id="undo" class="button plain" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
               <button id="redo" class="button plain" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
             </div>
+          </div>
+        </div>
+        <div id="point-tools" class="point-tools" hidden>
+          <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
+          <div class="point-controls">
+            <label class="input-label"><span>Waypoint</span><select id="waypoint-choice"></select></label>
+            <label class="input-label"><span>Snap grid</span><select id="field-grid">
+              <option value="0">Off</option>
+              <option value=".5">½ yd</option>
+              <option value="1">1 yd</option>
+            </select></label>
+            <button id="remove-waypoint" class="button outline" type="button" disabled>Remove</button>
           </div>
         </div>
 
@@ -77,7 +90,7 @@
           </div>
           <div class="pitch-surface">
             <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-instructions"></canvas>
-            <span id="field-instructions" class="sr-only">Drag a player to draw or move. Tap a player to open their assignment. Use the zoom controls to work on tight alignments. Turn on Pan to drag the field, or use the arrow keys while zoomed in.</span>
+            <span id="field-instructions" class="sr-only">Drag a player to draw or move. In Points mode, choose a player, drag a numbered waypoint, or tap the turf to add one. The arrow keys move a selected waypoint. Use the zoom and Pan controls to work on tight alignments.</span>
           </div>
           <div class="pitch-controls">
             <label class="field-paths"><span>Paths</span><select id="path-view">
@@ -154,6 +167,7 @@
         <div class="matchup-tools">
           <button id="open-situation" type="button" class="button outline">Situation</button>
           <button id="open-motion" type="button" class="button outline">Pre-snap motion</button>
+          <button id="open-qb-order" type="button" class="button outline">QB progression</button>
           <button id="browse-concepts" type="button" class="button outline">Offense library</button>
         </div>
         <details class="advanced-matchup">
@@ -594,6 +608,13 @@
     <div class="table-wrap"><table class="reads-table"><thead><tr><th scope="col">Receiver</th><th scope="col">Depth</th><th scope="col">Window</th><th scope="col">xComp</th></tr></thead><tbody id="reads-rows"></tbody></table></div>
     <p class="dialog-help">Window is the projected separation at the catch. xComp is the board’s chance of completing that throw.</p>
     <div class="dialog-actions"><button id="seek-read" type="button" class="button primary">Show decision on field</button></div>
+  </dialog>
+
+  <dialog id="qb-order-dialog" class="coach-dialog" aria-labelledby="qb-order-title">
+    <div class="dialog-head"><h2 id="qb-order-title">QB progression</h2><button type="button" class="button plain" data-close="qb-order-dialog" aria-label="Close">✕</button></div>
+    <p class="dialog-help" id="qb-order-note">Set the order the quarterback checks routes. The QB can still take an open window or throw hot against pressure.</p>
+    <ol class="qb-order" id="qb-order-list" aria-label="Quarterback read order"></ol>
+    <div class="dialog-actions"><button id="reset-qb-order" type="button" class="button outline">Use concept order</button></div>
   </dialog>
 
   <dialog id="save-dialog" aria-labelledby="save-title">
