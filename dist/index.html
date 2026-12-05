@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f1f4ef">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=11">
-  <script type="module" src="./board.js?rev=11"></script>
+  <link rel="stylesheet" href="./styles.css?rev=12">
+  <script type="module" src="./board.js?rev=12"></script>
 </head>
 <body>
   <header class="app-header">
@@ -55,6 +55,7 @@
         <div id="film-caption" class="film-caption" hidden>
           <span id="film-matchup"></span>
           <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
+          <button id="return-game-plan" class="button outline" type="button" hidden>Back to game plan</button>
           <p id="practice-film-cue" class="practice-film-cue" hidden></p>
           <div id="practice-film-controls" class="practice-film-controls" hidden>
             <button id="return-practice" class="button plain" type="button">Script</button>
@@ -120,6 +121,7 @@
           <button id="review-drive" type="button" class="button plain">Drive</button>
           <button id="open-film" type="button" class="button plain">Film</button>
           <button id="open-practice" type="button" class="button plain">Practice</button>
+          <button id="open-game-plan" type="button" class="button plain">Game plan</button>
         </nav>
         <div class="drive-strip" id="drive-strip" hidden>
           <div>
@@ -335,6 +337,140 @@
         <button id="apply-situation" type="submit" class="button outline">Apply situation</button>
         <button id="start-drive" type="submit" class="button primary">Start drive here</button>
         <button id="view-drive" type="button" class="button outline" hidden>Drive log</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="game-plan-dialog" class="compare-dialog game-plan-dialog" aria-labelledby="game-plan-title">
+    <div class="dialog-head"><h2 id="game-plan-title">Game plan</h2><button type="button" class="button plain" data-close="game-plan-dialog" aria-label="Close">✕</button></div>
+    <fieldset id="plan-controls" class="plan-controls">
+      <legend class="sr-only">Game plan setup</legend>
+      <div class="plan-picker">
+        <label class="input-label"><span>Opponent plan</span><select id="plan-select"></select></label>
+        <button id="plan-new" type="button" class="button outline">New plan</button>
+      </div>
+      <details id="plan-settings" class="plan-fold">
+        <summary>Plan settings</summary>
+        <div class="plan-grid">
+          <label class="input-label"><span>Plan name</span><input id="plan-name" maxlength="70" autocomplete="off"></label>
+          <label class="input-label"><span>Hash spacing</span><select id="plan-profile"><option value="hs">High school</option><option value="nfl">NFL</option></select></label>
+        </div>
+        <button id="plan-remove" type="button" class="button plain">Remove plan</button>
+      </details>
+
+      <section class="plan-chart" aria-labelledby="plan-chart-title">
+        <div class="plan-section-head">
+          <div><h3 id="plan-chart-title">Scout chart</h3><p id="plan-chart-count" class="dialog-help"></p></div>
+          <button id="plan-add-look" type="button" class="button outline">Add look</button>
+        </div>
+        <div id="plan-scout-metrics" class="plan-scout-metrics" hidden>
+          <div><span>Run calls</span><strong id="plan-run-share"></strong></div>
+          <div><span>Pass calls</span><strong id="plan-pass-share"></strong></div>
+          <div><span>3rd and 4th down</span><strong id="plan-money-share"></strong></div>
+        </div>
+        <div id="plan-empty" class="plan-empty">
+          <p>Add calls with their film counts, import a chart, or try the example.</p>
+          <button id="plan-example" type="button" class="button outline">Try example</button>
+        </div>
+        <details id="plan-splits" class="plan-fold" hidden>
+          <summary>Down and distance tendencies</summary>
+          <div class="table-wrap">
+            <table class="plan-table">
+              <thead><tr><th scope="col">Situation</th><th scope="col">Snaps</th><th scope="col">Run</th><th scope="col">Pass</th></tr></thead>
+              <tbody id="plan-split-rows"></tbody>
+            </table>
+          </div>
+          <p class="dialog-help">Short is up to 3 yards. Medium is over 3 through 6. Long is over 6.</p>
+        </details>
+        <details id="plan-chart-details" class="plan-fold" hidden>
+          <summary id="plan-chart-list-title">Charted looks</summary>
+          <ul id="plan-look-list" class="plan-look-list"></ul>
+          <button id="plan-show-all" type="button" class="button plain" hidden>Show all looks</button>
+        </details>
+        <details id="plan-import-details" class="plan-fold">
+          <summary>Import scout CSV</summary>
+          <p class="dialog-help">Use built-in play names or names in Saved offense. Use a ball spot like Own 35, Opp 20, or 35 yards from the offense’s goal line. Include a snap count to combine matching plays.</p>
+          <label class="input-label"><span>Paste CSV rows</span><textarea id="plan-csv" rows="3" spellcheck="false" placeholder="offense,down,to_go,ball_on,hash,snaps"></textarea></label>
+          <div class="plan-actions">
+            <button id="plan-import-paste" type="button" class="button outline">Import into a new plan</button>
+            <button id="plan-import-file" type="button" class="button outline">Choose CSV file</button>
+            <button id="plan-template" type="button" class="button plain">Download template</button>
+            <input id="plan-file" type="file" accept=".csv,text/csv" hidden>
+          </div>
+        </details>
+      </section>
+
+      <section class="plan-comparison" aria-labelledby="plan-test-title">
+        <h3 id="plan-test-title">Compare defenses</h3>
+        <div class="plan-grid">
+          <label class="input-label"><span>Baseline defense</span><select id="plan-baseline"></select></label>
+          <label class="input-label"><span>Alternate defense</span><select id="plan-alternate"></select></label>
+        </div>
+        <div class="plan-picker">
+          <label class="input-label"><span>Situations to test</span><select id="plan-scope"></select></label>
+          <button id="plan-run" type="button" class="button primary">Run comparison</button>
+        </div>
+        <p id="plan-test-count" class="dialog-help"></p>
+      </section>
+    </fieldset>
+    <div class="plan-status-row">
+      <p id="plan-status" class="dialog-help" role="status" hidden></p>
+      <button id="plan-cancel" type="button" class="button plain" hidden>Cancel test</button>
+      <button id="plan-undo" type="button" class="button outline" hidden>Undo</button>
+    </div>
+
+    <section id="plan-results" class="plan-results" aria-labelledby="plan-results-title" hidden>
+      <div class="plan-section-head">
+        <div><h3 id="plan-results-title" tabindex="-1">Simulated results</h3><p id="plan-results-count" class="dialog-help"></p></div>
+        <button id="plan-results-csv" type="button" class="button plain">Download results CSV</button>
+      </div>
+      <div class="plan-side-key"><span id="plan-label-a"></span><span id="plan-label-b"></span></div>
+      <div class="table-wrap">
+        <table class="plan-table">
+          <thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Alternate</th><th scope="col">Change</th></tr></thead>
+          <tbody id="plan-metrics"></tbody>
+        </table>
+      </div>
+      <details id="plan-more-metrics" class="plan-fold">
+        <summary>More metrics</summary>
+        <div class="table-wrap">
+          <table class="plan-table">
+            <thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Alternate</th><th scope="col">Change</th></tr></thead>
+            <tbody id="plan-extra-metrics"></tbody>
+          </table>
+        </div>
+      </details>
+      <div class="plan-workflow">
+        <label class="input-label"><span>Defense for practice</span><select id="plan-practice-defense"></select></label>
+        <button id="plan-practice" type="button" class="button primary">Build practice script</button>
+      </div>
+      <h3 class="plan-looks-heading">Look-by-look</h3>
+      <div id="plan-result-looks" class="plan-result-looks"></div>
+    </section>
+    <details class="stat-notes plan-method">
+      <summary>How it works</summary>
+      <p>Film counts come from your chart. Every tested look runs 12 matched pairs with the same seeds for both calls. The report weights each look by its charted frequency. For larger charts, it tests the 16 most frequent looks in the selected situation and reports the share covered.</p>
+      <p>A situational stop prevents offensive success. Success is reaching 40% of yards to go on first down, 60% on second, or converting on third or fourth. Explosives are carries of 10+ yards or completions of 20+ yards. A stuff is a designed run held to 0 yards or less. Quick pressure occurs by 2.5 seconds. Pressure and sack rates use called pass plays, including scrambles.</p>
+      <p>These are simulation outcomes for the drawn calls. The model uses its own pressure and player ratings. Edit the source looks to match your opponent’s personnel, formation and assignments.</p>
+      <p class="stat-links"><a href="https://www.hudl.com/blog/the-analytics-driven-play-sheet" target="_blank" rel="noopener">High school call sheet example</a> · <a href="https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability" target="_blank" rel="noopener">NFL quick-pressure definition</a></p>
+    </details>
+  </dialog>
+
+  <dialog id="plan-look-dialog" class="coach-dialog" aria-labelledby="plan-look-title">
+    <div class="dialog-head"><h2 id="plan-look-title">Scout look</h2><button id="plan-look-close" type="button" class="button plain" aria-label="Back to game plan">✕</button></div>
+    <form id="plan-look-form" class="drawer-content">
+      <label class="input-label"><span>Offensive call</span><select id="plan-look-offense" required></select></label>
+      <div class="plan-grid">
+        <label class="input-label"><span>Ball position</span><select id="plan-look-ball"></select></label>
+        <label class="input-label"><span>Hash mark</span><select id="plan-look-hash"><option value="left">Left hash</option><option value="middle">Middle</option><option value="right">Right hash</option></select></label>
+        <label class="input-label"><span>Down</span><select id="plan-look-down"><option value="1">1st down</option><option value="2">2nd down</option><option value="3">3rd down</option><option value="4">4th down</option></select></label>
+        <label class="input-label"><span>Yards to go</span><input id="plan-look-distance" type="number" min=".05" max="99" step="any" inputmode="decimal" required></label>
+      </div>
+      <label class="input-label"><span id="plan-look-count-label">Snaps charted on film</span><input id="plan-look-snaps" type="number" min="1" max="10000" step="1" inputmode="numeric" required></label>
+      <p id="plan-look-error" class="dialog-help plan-error" role="alert" hidden></p>
+      <div class="plan-actions">
+        <button class="button primary" type="submit">Save look</button>
+        <button id="plan-look-remove" class="button plain" type="button" hidden>Remove look</button>
       </div>
     </form>
   </dialog>

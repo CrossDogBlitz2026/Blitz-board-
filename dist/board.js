@@ -16,10 +16,11 @@ import { alignCoverage, coveragePlan } from "./coverage.js?rev=10";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings, jobText } from "./run-fits.js?rev=10";
 import { runLabCases, summarizeRuns } from "./run-lab.js?rev=10";
 import { runBlockJob } from "./run-action.js?rev=10";
-import { mountPractice } from "./practice-ui.js?rev=11";
+import { mountPractice } from "./practice-ui.js?rev=12";
 import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=10";
 import { mountCallLibrary } from "./call-library-ui.js?rev=10";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=11";
+import { mountGamePlan } from "./game-plan-ui.js?rev=12";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -33,6 +34,7 @@ const draftKey = "blitz-board-draft-v1";
 const bookKey = "blitz-board-playbook-v1";
 const driveKey = "blitz-board-drive-v1";
 const practiceKey = "blitz-board-practice-v1";
+const gamePlanKey = "blitz-board-game-plan-v1";
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const playerOrigin = player => [player.x, player.y];
 const displayPoint = ([x, y]) => [x, clamp(y, view.situation.back, view.situation.front)];
@@ -82,6 +84,7 @@ let previewSetup = null;
 let previewSituation = null;
 let previewSnap = 0;
 let previewLabPlan = "";
+let previewGamePlan = false;
 let previewPractice = null;
 let practiceDrawing = null;
 let motionPreview = null;
@@ -218,6 +221,7 @@ function invalidatePlayback() {
   previewSituation = null;
   previewSnap = 0;
   previewLabPlan = "";
+  previewGamePlan = false;
   previewPractice = null;
   coverageFocus = [];
   fitFocus = null;
@@ -674,6 +678,7 @@ function updateTransport() {
   if ($("open-coverage").textContent !== defenseTool) $("open-coverage").textContent = defenseTool;
   $("film-caption").hidden = !historical;
   $("return-run-lab").hidden = !historical || !previewLabPlan;
+  $("return-game-plan").hidden = !historical || !previewGamePlan;
   $("practice-film-controls").hidden = !scripted;
   $("practice-film-cue").hidden = !scripted?.cue;
   $("practice-drawing").hidden = !practiceDrawing || Boolean(historical);
@@ -2378,6 +2383,30 @@ $("open-practice").addEventListener("click", openPractice);
 $("return-practice").addEventListener("click", openPractice);
 $("practice-prev").addEventListener("click", () => practice.step(previewPractice, -1));
 $("practice-next").addEventListener("click", () => practice.step(previewPractice, 1));
+
+const gamePlans = mountGamePlan({
+  read: () => readStorage(gamePlanKey, {}),
+  persist: plans => writeStorage(gamePlanKey, plans),
+  board: () => play,
+  book: () => callBook.entries(),
+  show: openDialog,
+  watch(setup, seed) {
+    $("game-plan-dialog").close();
+    startFilm(setup, simulate(setup, { seed }));
+    previewGamePlan = true;
+    updateTransport();
+  },
+  makePractice: practice.createFromLooks
+});
+function openGamePlan() {
+  if (seriesRun || gesture) return;
+  stopPlayback();
+  updateTransport();
+  gamePlans.open();
+}
+$("open-game-plan").addEventListener("click", openGamePlan);
+$("return-game-plan").addEventListener("click", openGamePlan);
+
 $("practice-drawing-back").addEventListener("click", () => {
   const context = practiceDrawing;
   if (!context) return;

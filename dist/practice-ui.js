@@ -69,6 +69,15 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     store([...scripts, script], script.id);
   }
 
+  function createFromLooks(name, hashProfile, looks) {
+    if (!looks.length || looks.length > PRACTICE_LIMIT) return;
+    const script = { ...makeScript(name), hashProfile,
+      reps: looks.map(({ setup, title, cue }) => makePracticeRep(setup, title, cue)) };
+    appendScript(script);
+    banner("Game plan added as a practice script.");
+    open();
+  }
+
   function render() {
     const script = current();
     const count = script.reps.length;
@@ -418,5 +427,5 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     }
   });
 
-  return { open, step, replaceDrawing };
+  return { open, step, replaceDrawing, createFromLooks };
 }
