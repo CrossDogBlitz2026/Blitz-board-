@@ -22,9 +22,9 @@ export const ZONE_TECHNIQUES = {
   hardFlat: { name: "Hard flat", note: "Drive the first short outside release. Stay underneath the throw." },
   curlFlat: { name: "Curl to flat", note: "Sink under the curl first. Widen when a receiver threatens the flat." },
   wall: { name: "Hook wall", note: "Get inside a shallow crosser or seam. Pass crossers to a nearby hook defender." },
-  cap: { name: "Deep cap", note: "Stay above the deepest threat and pass it off only once there is help." },
+  cap: { name: "Deep cap", note: "Stay over vertical threats in your zone. Split two threats and pass a route once the next defender is in position." },
   robber: { name: "Robber", note: "Read inside breaks and cut under digs and crossers in the middle." },
-  pole: { name: "Middle pole", note: "Gain depth down the middle and carry an inside vertical." }
+  pole: { name: "Middle pole", note: "Gain depth down the middle and stay over the most dangerous inside vertical." }
 };
 
 export const MATCH_RULES = {

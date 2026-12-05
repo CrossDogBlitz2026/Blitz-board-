@@ -4,25 +4,25 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=16";
+} from "./simulation.js?rev=18";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=13";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=18";
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=16";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=16";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=16";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=16";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=18";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=18";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=18";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, jobText } from "./run-fits.js?rev=15";
+  runFrontFitsPackage, jobText } from "./run-fits.js?rev=18";
 import { runLabCases, summarizeRuns } from "./run-lab.js?rev=16";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { mountPractice } from "./practice-ui.js?rev=16";
 import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=16";
 import { mountCallLibrary } from "./call-library-ui.js?rev=16";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
-import { mountGamePlan } from "./game-plan-ui.js?rev=16";
-import { readOrder } from "./quarterback.js?rev=16";
+import { mountGamePlan } from "./game-plan-ui.js?rev=18";
+import { readOrder } from "./quarterback.js?rev=18";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
@@ -1566,15 +1566,17 @@ function drawField() {
         line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), paths === "all" ? "#eff8ffb0" : "#eff8ff4e", 1.6);
       }
     }
-    const matches = coverageFocus.length ? coverageFocus : paths === "all" ? frame.matches || [] : [];
+    const matches = coverageFocus.length ? coverageFocus : paths === "all" ? [...(frame.matches || []), ...(frame.zones || [])] : [];
     const contacts = paths !== "none" || coverageFocus.length ? frame.contacts || [] : [];
     const links = [...matches.filter(([defender, receiver]) => !contacts.some(([d, r]) => d === defender && r === receiver)), ...contacts];
     for (const [defender, receiver, technique] of links) {
       const from = frame.defense[setup.defense.findIndex(player => player.id === defender)];
       const to = frame.offense[setup.offense.findIndex(player => player.id === receiver)];
       if (!from || !to) continue;
-      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff" : coverageFocus.length ? "#b9eaff" : "#b9eaff9d";
-      line(pointOnScreen(from), pointOnScreen(to), color, technique || coverageFocus.length ? 2.4 : 1.3, [4, 4]);
+      const contact = technique === "chip" || technique === "chuck";
+      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff"
+        : coverageFocus.length ? "#b9eaff" : technique ? "#a4dcc976" : "#b9eaff9d";
+      line(pointOnScreen(from), pointOnScreen(to), color, contact || coverageFocus.length ? 2.4 : 1.3, [4, 4]);
     }
   }
   drawRunFits(setup, frame);
@@ -2029,8 +2031,10 @@ function showDrive() {
     if (validMatchup(entry.setup)) {
       const watch = makeButton("Watch", "button plain watch-snap", () => {
         $("drive-dialog").close();
-        startFilm(entry.setup, simulate(entry.setup, { seed: entry.seed, legacyCoverage: !entry.coverageRules,
-          legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules }));
+        startFilm(entry.setup, simulate(entry.setup, {
+          seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
+          legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules
+        }));
       });
       watch.setAttribute("aria-label", "Watch " + (offense || "the snap") + " · " + down);
       result.append(watch);
@@ -2279,7 +2283,7 @@ function showCoverage() {
   $("coverage-empty").hidden = Boolean(events.childElementCount);
   $("coverage-empty").textContent = !recorded ? "Run a play to see the reads and exchanges on film."
     : !recorded.coverage ? "This saved snap uses the earlier coverage model. Its events are in Film."
-      : "No match or handoff triggered on this snap. The zone defenders played their assigned techniques.";
+      : "No match, deep read, or handoff triggered on this snap.";
   coverageTab(Boolean(events.childElementCount));
   openDialog("coverage-dialog");
 }

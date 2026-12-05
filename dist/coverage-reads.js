@@ -1,0 +1,224 @@
+import { ZONES, zoneAnchor } from "./defense-book.js?rev=18";
+import { FIELD } from "./situation.js?rev=13";
+
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const third = FIELD.right / 3;
+const quarter = FIELD.right / 2;
+const lanes = {
+  deep: [-third, third],
+  thirdLeft: [FIELD.left, -third], thirdRight: [third, FIELD.right],
+  halfLeft: [FIELD.left, 0], halfRight: [0, FIELD.right],
+  quarterLO: [FIELD.left, -quarter], quarterLI: [-quarter, 0],
+  quarterRI: [0, quarter], quarterRO: [quarter, FIELD.right]
+};
+
+const outside = (x, [left, right]) => Math.max(left - x, x - right, 0);
+const stepAhead = (value, speed) => value + clamp(speed * .33, -3.1, 3.1);
+const range = ([x, y], threat) => Math.hypot(x - threat.x, y - threat.y);
+const crossing = threat => Math.abs(threat.vx) >= Math.max(2.25, Math.max(0, threat.vy) * .68);
+const inPhase = (defender, threat) => !defender.blocked && Math.abs(defender.pos[0] - threat.x) <= 4.4
+  && defender.pos[1] >= threat.y + .12;
+const deepJob = job => job?.technique === "cap" || job?.technique === "pole";
+const trueMatch = defender => defender.matched || (defender.player.kind === "man" ? defender.player.target : null);
+
+function readThreats(unit, time) {
+  const threats = [];
+  for (const [id, { athlete, vx, vy, branch }] of unit.tracks) {
+    if (athlete.isBlocking || athlete.chip || !athlete.player.path.length || time < athlete.routeHeldUntil) continue;
+    const [x, y] = athlete.pos;
+    const aheadY = clamp(stepAhead(y, vy), FIELD.back, unit.front);
+    const rising = vy > Math.max(2.4, Math.abs(vx) * .72);
+    const vertical = y >= -.95 && aheadY >= Math.min(4.35, Math.max(1.7, unit.goal * .5 + 1)) && rising;
+    const deep = vertical || y >= Math.min(10.4, unit.goal + 4.75);
+    threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical,
+      aheadX: stepAhead(x, vx), aheadY });
+  }
+  return threats;
+}
+
+function capRead(unit, defender, threats) {
+  const job = defender.coverage;
+  const base = zoneAnchor(defender.player, job.zone);
+  const pole = job.technique === "pole";
+  const post = job.zone === "deep" && !pole;
+  const lane = lanes[job.zone];
+  const [left, right] = lane && !outside(base[0], lane) ? lane : [base[0] - third, base[0] + third];
+  const key = unit.read[job.side][job.key === "specialSafety" ? 2 : 1]?.id;
+  const inside = unit.tracks.get(key);
+  const shortKey = !inside || inside.athlete.isBlocking || !inside.athlete.player.path.length
+    || ["out", "under", "sit"].includes(inside.branch);
+  const flankHelp = shortKey && ["quarterSafety", "palmsSafety", "specialSafety"].includes(job.key);
+  const center = base[0];
+  const candidates = [];
+  for (const threat of threats) {
+    if (!threat.deep) continue;
+    const edge = outside(threat.aheadX, [left, right]);
+    const helpOverTop = flankHelp && outside(threat.x, [left, right]) < 10.5
+      && (threat.x - center) * (job.side === "left" ? -1 : 1) > 0;
+    if (edge > (pole ? 1.4 : helpOverTop ? 10.5 : 2.8)) continue;
+    const held = unit.defense.some(other => other !== defender && trueMatch(other) === threat.id && inPhase(other, threat));
+    const width = Math.abs(threat.aheadX - center);
+    // Protect the part of the field you own first, especially if a teammate is already on top of the wider route.
+    const grade = threat.aheadY * .36 + (threat.vertical ? 1.15 : 0)
+      - edge * (pole ? 2.8 : 2.25) - width * (post ? .76 : pole ? .54 : .29)
+      - (held ? 4.2 : 0) + (job.focus === threat.id ? .80 : 0);
+    candidates.push({ threat, grade, edge, held });
+  }
+  candidates.sort((a, b) => b.grade - a.grade);
+  const best = candidates[0];
+  const next = best && candidates.find(option => option !== best && !option.held && option.edge <= 1.5
+    && best.grade - option.grade < 3.4 && Math.abs(option.threat.aheadX - best.threat.aheadX) >= 3.1);
+  const focus = best?.threat;
+  const split = next?.threat;
+  const margin = .9 + Math.min(1.9, Math.max(0, (focus?.vy || 0) * .19));
+  const drop = pole ? Math.min(17.5, base[1] - 1.35) : base[1] - 1.35;
+  const y = Math.min(unit.front, Math.max(drop, defender.pos[1] - .16,
+    focus ? Math.max(focus.y, split?.y ?? focus.y) + margin : 0));
+  if (!focus) return { goal: [center, y] };
+  const weight = split ? clamp(.55 + (best.grade - next.grade) * .045, .55, .70) : 1;
+  const midpoint = focus.aheadX * weight + (split || focus).aheadX * (1 - weight);
+  const helpingWide = post && Math.abs(midpoint - center) > third * .64;
+  const shade = helpingWide ? .46 : best.edge > 1.2 || best.held ? .58 : .88;
+  const x = clamp(center + (midpoint - center) * shade,
+    Math.max(FIELD.left + .55, left - 1.25), Math.min(FIELD.right - .55, right + 1.25));
+  return { goal: [x, y], focus, split };
+}
+
+function flatRead(unit, defender, threats) {
+  const job = defender.coverage;
+  const base = zoneAnchor(defender.player, job.zone);
+  const sign = job.zone?.endsWith("Left") ? -1 : job.zone?.endsWith("Right") ? 1 : job.side === "left" ? -1 : 1;
+  const side = threats.filter(threat => (threat.aheadX - unit.read.center) * sign > 6.15
+    && Math.abs(threat.x - base[0]) < 12.4);
+  const flat = side.filter(threat => threat.y >= -2.0 && threat.y <= 6
+    && (threat.vx * sign > 1.5 || threat.branch === "out" || !threat.vertical && threat.y >= 2 && Math.abs(threat.x - base[0]) < 5.2))
+    .sort((a, b) => range(base, a) - range(base, b))[0];
+  if (job.technique === "hardFlat") {
+    if (flat) return { focus: flat, goal: [base[0] * .19 + flat.aheadX * .81, Math.max(1.0, flat.y + .7)] };
+    const outsideRelease = side.find(threat => threat.vertical && Math.abs(threat.x - base[0]) <= 6.5);
+    return { goal: outsideRelease ? [base[0] * .65 + outsideRelease.x * .35, Math.min(7.3, Math.max(base[1], outsideRelease.y + .75))] : base };
+  }
+  const curl = side.filter(threat => threat.y >= 5.25 && threat.y <= 12.5 && Math.abs(threat.x - base[0]) < 7.4
+    && !(threat.branch === "out" && threat === flat))
+    .sort((a, b) => range(base, a) - range(base, b))[0];
+  if (curl) {
+    const width = flat ? curl.aheadX * .68 + flat.aheadX * .32 : curl.aheadX;
+    return { focus: curl, goal: [width * .68 + base[0] * .32, Math.max(4.3, Math.min(10.8, curl.y - .75))] };
+  }
+  return flat ? { focus: flat, goal: [flat.aheadX * .72 + base[0] * .28, Math.max(2.2, flat.y + 2.55)] } : { goal: base };
+}
+
+function robberRead(unit, defender, threats) {
+  const base = zoneAnchor(defender.player, defender.coverage.zone);
+  const breaker = threats.filter(threat => threat.y >= 3.25 && threat.y <= 15.6 && Math.abs(threat.x - base[0]) <= 11
+    && Math.abs(threat.vx) >= 2.6 && (threat.branch === "under" || (threat.x - unit.read.center) * threat.vx < -1.8))
+    .sort((a, b) => range(base, a) - range(base, b))[0];
+  return breaker ? { focus: breaker, goal: [breaker.aheadX, Math.max(3.05, breaker.y - .65)] } : { goal: base };
+}
+
+function wallCanTake(wall, threat) {
+  return !wall.blocked && Math.abs(wall.pos[0] - threat.x) <= 3.8 && Math.abs(wall.pos[1] - threat.y) <= 3.6;
+}
+
+function assignWalls(unit, walls, threats, decisions) {
+  const claimed = new Set();
+  const take = (wall, threat, base) => {
+    if (!threat) {
+      decisions.set(wall, { goal: base });
+      return;
+    }
+    claimed.add(threat.id);
+    const hip = Math.sign(unit.read.center - threat.x) * .58;
+    decisions.set(wall, { focus: threat, goal: [
+      clamp(threat.aheadX + hip, base[0] - 7.15, base[0] + 7.15),
+      Math.max(3.45, Math.min(12.25, threat.y + (threat.vertical ? -.65 : .43)))
+    ] });
+  };
+  for (const wall of walls) {
+    if (decisions.has(wall)) continue;
+    const previous = threats.find(threat => threat.id === wall.coverage.focus);
+    if (!previous || claimed.has(previous.id)) continue;
+    const base = zoneAnchor(wall.player, wall.coverage.zone);
+    const dx = previous.x - base[0];
+    if (Math.abs(dx) <= 5.7 || dx * previous.vx <= 1.8 || previous.y > 11.8 || !crossing(previous)) continue;
+    const handoff = walls.find(other => {
+      if (other === wall || decisions.has(other) || !wallCanTake(other, previous)) return false;
+      const home = zoneAnchor(other.player, other.coverage.zone);
+      const busy = other.coverage.focus && other.coverage.focus !== previous.id;
+      return !busy && Math.abs(previous.aheadX - home[0]) < 4.6 && Math.abs(previous.aheadX - home[0]) < Math.abs(dx);
+    });
+    if (handoff) take(handoff, previous, zoneAnchor(handoff.player, handoff.coverage.zone));
+  }
+  for (const wall of walls) {
+    if (decisions.has(wall)) continue;
+    const job = wall.coverage;
+    const base = zoneAnchor(wall.player, job.zone);
+    const candidates = threats.filter(threat => {
+      const staying = threat.id === job.focus;
+      const ceiling = staying ? 12.1 : 10.3;
+      const lateral = Math.abs((staying ? threat.x : threat.aheadX) - base[0]);
+      return !claimed.has(threat.id) && threat.y >= 1.9 && threat.y < ceiling && lateral <= (staying ? 7.85 : 5.65)
+        && !unit.defense.some(other => trueMatch(other) === threat.id && wallCanTake(other, threat));
+    });
+    const score = threat => Math.abs(threat.aheadX - base[0]) + Math.abs(threat.y - base[1]) * .36 - (job.focus === threat.id ? 1.35 : 0);
+    candidates.sort((a, b) => score(a) - score(b));
+    take(wall, candidates[0], base);
+  }
+}
+
+function recordRead(unit, defender, decision, decisions, threats, time, emit) {
+  const job = defender.coverage;
+  const focus = decision.focus;
+  const previous = job.focus;
+  job.focus = focus?.id || null;
+  job.goal = decision.goal;
+  if (previous && previous !== job.focus) {
+    const released = threats.find(threat => threat.id === previous);
+    const support = released && unit.defense.find(other => {
+      if (other === defender) return false;
+      const taking = decisions.get(other)?.focus?.id === previous || trueMatch(other) === previous;
+      if (!taking) return false;
+      if (deepJob(job) || deepJob(other.coverage)) return released.deep && inPhase(other, released);
+      return job.technique === "wall" && other.coverage?.technique === "wall" && crossing(released) && wallCanTake(other, released);
+    });
+    const key = defender.player.id + ":" + support?.player.id + ":" + previous;
+    if (support && !unit.releases.has(key)) {
+      unit.releases.add(key);
+      const deep = deepJob(support.coverage) || deepJob(job);
+      emit(unit, time, unit.label(defender.player) + " passed " + (deep ? released.label + " over the top" : "the crosser " + released.label)
+        + " to " + unit.label(support.player) + ".", [[support.player.id, previous]]);
+    }
+  }
+  if (!deepJob(job) || !focus) return;
+  const label = unit.label(defender.player);
+  const split = decision.split;
+  const middle = job.technique === "pole";
+  const landmark = ZONES[job.zone]?.name?.toLowerCase() || "deep zone";
+  job.last = split ? "Midpoint · " + focus.label + " and " + split.label
+    : (middle ? "Middle pole · " : "Deep cap · ") + focus.label;
+  // Keep one review clip per read. A close pair can trade priority from sample to sample.
+  const note = defender.player.id + ":" + [focus.id, split?.id].filter(Boolean).sort().join(",");
+  if (unit.releases.has(note)) return;
+  unit.releases.add(note);
+  const links = [[defender.player.id, focus.id]];
+  if (split) links.push([defender.player.id, split.id]);
+  const read = split ? " stayed over " + focus.label + " and " + split.label : " capped " + focus.label;
+  const text = label + read + (middle ? " from the middle pole." : " in the " + landmark + ".");
+  emit(unit, time, text, links);
+}
+
+export function readZoneAssignments(unit, time, emit) {
+  const threats = readThreats(unit, time);
+  const decisions = new Map();
+  const walls = [];
+  for (const defender of unit.units) {
+    if (defender.matched) continue;
+    const job = defender.coverage;
+    if (deepJob(job)) decisions.set(defender, capRead(unit, defender, threats));
+    else if (job.technique === "wall") walls.push(defender);
+    else if (job.technique === "robber") decisions.set(defender, robberRead(unit, defender, threats));
+    else if (job.technique === "hardFlat" || job.technique === "curlFlat") decisions.set(defender, flatRead(unit, defender, threats));
+  }
+  assignWalls(unit, walls, threats, decisions);
+  for (const [defender, decision] of decisions) recordRead(unit, defender, decision, decisions, threats, time, emit);
+}

@@ -1,4 +1,5 @@
-import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=16";
+import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=18";
+import { readZoneAssignments } from "./coverage-reads.js?rev=18";
 import { matchReceiver, receiverDistribution } from "./motion.js?rev=13";
 import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=13";
 
@@ -96,18 +97,20 @@ export function coveragePlan(play) {
   return { read, jobs };
 }
 
-export function startCoverage(play, offense, defense, events, label) {
+export function startCoverage(play, offense, defense, events, label, { legacyReads = false } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
   for (const athlete of defense) {
     const job = jobs.get(athlete.player.id);
-    if (job) athlete.coverage = { ...job, peak: 0, target: null, last: "" };
+    if (job) athlete.coverage = legacyReads ? { ...job, peak: 0, target: null, last: "" }
+      : { ...job, focus: null, goal: null, last: "" };
   }
   const notes = [];
   if (read.text) emit({ notes, events }, 0, read.text + ".", []);
-  return { read, tracks, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front: gameSituation(play).front, releases: new Set() };
+  const { front, goal } = gameSituation(play);
+  return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
+    front, goal, legacyReads, releases: new Set() };
 }
 
 function emit(unit, time, text, links) {
@@ -116,7 +119,7 @@ function emit(unit, time, text, links) {
   unit.events.push(event);
 }
 
-function declare(track, center, elapsed, threshold, time) {
+function declare(track, center, elapsed, threshold, time, legacyReads) {
   const { athlete } = track;
   const [x, y] = athlete.pos;
   track.vx = track.vx * .32 + (x - track.at[0]) / elapsed * .68;
@@ -131,7 +134,7 @@ function declare(track, center, elapsed, threshold, time) {
     if (shift >= .77 && lateral > 0) track.branch = "out";
     if (shift <= -.85 && lateral < 0 && y > .1) track.branch = "under";
   }
-  if (!track.branch && y >= threshold) track.branch = "up";
+  if (!track.branch && y >= threshold && (legacyReads || track.vy > Math.max(1.3, Math.abs(track.vx) * .62))) track.branch = "up";
   if (!track.branch && y >= 1.8 && Math.hypot(track.vx, track.vy) < 1.3) track.branch = "sit";
 }
 
@@ -140,7 +143,6 @@ function receiver(unit, id) {
   return track && !track.athlete.isBlocking && track.athlete.player.path.length ? track : null;
 }
 
-const staysUp = track => track && (track.branch === "up" || !track.branch && track.athlete.pos[1] >= 6.8);
 const short = track => ["out", "under", "sit"].includes(track?.branch);
 const targetLabel = track => track.athlete.player.label;
 
@@ -168,6 +170,7 @@ function matchPlayCall(unit, defender, time) {
   const group = unit.read[side];
   const [one, two, three] = group.map(player => receiver(unit, player.id));
   const match = (track, reason) => commit(unit, defender, track, time, reason);
+  const staysUp = track => track && (track.branch === "up" || unit.legacyReads && !track.branch && track.athlete.pos[1] >= 6.8);
   switch (key) {
     case "quarterLock":
       match(one, "man lock on No. 1");
@@ -177,7 +180,7 @@ function matchPlayCall(unit, defender, time) {
       break;
     case "quarterSafety":
       if (staysUp(two)) match(two, "No. 2 vertical carry");
-      else if ((!two || short(two)) && staysUp(one)) match(one, "deep help on No. 1 after No. 2 went short");
+      else if (unit.legacyReads && (!two || short(two)) && staysUp(one)) match(one, "deep help on No. 1 after No. 2 went short");
       break;
     case "poach": {
       const inside = receiver(unit, unit.read[unit.read.strong][2]?.id);
@@ -186,14 +189,16 @@ function matchPlayCall(unit, defender, time) {
     }
     case "palmsCorner": {
       const safety = unit.units.find(player => player.coverage.key === "palmsSafety" && player.coverage.side === side);
-      if (two?.branch === "out" && safety && (!one || safety.matched === one.athlete.player.id)) match(two, "Palms trap on No. 2 out");
+      if (two?.branch === "out" && safety && (!one || safety.matched === one.athlete.player.id || !unit.legacyReads && !safety.matched)) {
+        match(two, "Palms trap on No. 2 out");
+      }
       else if ((!two || two.branch) && two?.branch !== "out" && staysUp(one)) match(one, "No. 1 vertical off the No. 2 read");
       break;
     }
     case "palmsSafety":
-      if (two?.branch === "out") match(one, "Palms exchange to No. 1");
+      if (two?.branch === "out" && (unit.legacyReads || staysUp(one))) match(one, "Palms exchange to No. 1");
       else if (staysUp(two)) match(two, "No. 2 vertical carry");
-      else if ((!two || short(two)) && staysUp(one)) match(one, "deep help on No. 1");
+      else if (unit.legacyReads && (!two || short(two)) && staysUp(one)) match(one, "deep help on No. 1");
       break;
     case "ripCorner":
       if (staysUp(one) || one?.branch === "out") match(one, "No. 1 match");
@@ -218,13 +223,15 @@ function matchPlayCall(unit, defender, time) {
       break;
     }
     case "specialSafety":
-      if (three?.branch === "out") match(two, "Special exchange to No. 2");
+      if (three?.branch === "out" && (unit.legacyReads || staysUp(two))) match(two, "Special exchange to No. 2");
       else if (staysUp(three)) match(three, "trips No. 3 vertical carry");
       else if ((!three || short(three)) && staysUp(two)) match(two, "capped No. 2 vertical");
       break;
     case "specialApex": {
       const high = unit.units.find(player => player.coverage.key === "specialSafety" && player.coverage.side === side);
-      if (three?.branch === "out" && high && (!two || high.matched === two.athlete.player.id)) match(three, "Special trap on No. 3 out");
+      if (three?.branch === "out" && high && (!two || high.matched === two.athlete.player.id || !unit.legacyReads && !high.matched)) {
+        match(three, "Special trap on No. 3 out");
+      }
       else if ((staysUp(three) || short(three) && three.branch !== "out") && (staysUp(two) || two?.branch === "out")) match(two, "matched trips No. 2");
       break;
     }
@@ -274,7 +281,7 @@ export function readCoverage(unit, time, goal) {
   const elapsed = time - unit.clock;
   unit.clock = time;
   const threshold = Math.min(6.15, goal + 3.25);
-  for (const track of unit.tracks.values()) declare(track, unit.read.center, elapsed, threshold, time);
+  for (const track of unit.tracks.values()) declare(track, unit.read.center, elapsed, threshold, time, unit.legacyReads);
   // Top defenders declare first, so a low defender sees the exchange before jumping a flat.
   for (const defender of unit.units) {
     if (!defender.matched && ["palmsSafety", "specialSafety", "ripCorner", "boxOutside"].includes(defender.coverage.key)) matchPlayCall(unit, defender, time);
@@ -282,9 +289,10 @@ export function readCoverage(unit, time, goal) {
   for (const defender of unit.units) {
     if (!defender.matched) matchPlayCall(unit, defender, time);
   }
+  if (!unit.legacyReads) readZoneAssignments(unit, time, emit);
 }
 
-function capDepth(unit, defender, base, time) {
+function legacyCapDepth(unit, defender, base, time) {
   const state = defender.coverage;
   const range = state.zone?.startsWith("half") ? 15.8 : state.zone?.startsWith("third") ? 10.6 : 8.9;
   const cutoff = Math.min(6.0, unit.front - 3.4);
@@ -318,7 +326,7 @@ function capDepth(unit, defender, base, time) {
   return [clamp((top.athlete.pos[0] + ahead) * (.86 - shade) + base[0] * (.14 + shade), FIELD.left + .65, FIELD.right - .65), y];
 }
 
-function underneath(unit, defender, base, time) {
+function legacyUnderneath(unit, defender, base, time) {
   const { coverage: job } = defender;
   const sign = direction(job.side);
   const byDistance = (a, b) => distance(a.athlete.pos, base) - distance(b.athlete.pos, base);
@@ -379,8 +387,10 @@ export function coverageGoal(unit, defender, time) {
     const one = receiver(unit, unit.read[job.side][0]?.id);
     if (one) return [defender.player.x * .7 + one.athlete.pos[0] * .3, Math.max(defender.player.y, one.athlete.pos[1] + 1.7)];
   }
+  if (!unit.legacyReads) return job.goal || base;
   if (job.technique === "pole") {
-    const seam = [...unit.tracks.values()].find(track => !track.athlete.isBlocking && staysUp(track)
+    const seam = [...unit.tracks.values()].find(track => !track.athlete.isBlocking
+      && (track.branch === "up" || !track.branch && track.athlete.pos[1] >= 6.8)
       && Math.abs(track.athlete.pos[0] - unit.read.center) < 10.8);
     if (seam) {
       commit(unit, defender, seam, time, "middle pole carry");
@@ -388,13 +398,18 @@ export function coverageGoal(unit, defender, time) {
     }
     return [unit.read.center, Math.min(17.5, unit.front)];
   }
-  if (job.technique === "cap") return capDepth(unit, defender, base, time);
+  if (job.technique === "cap") return legacyCapDepth(unit, defender, base, time);
   if (job.technique === "drop") return base;
-  return underneath(unit, defender, base, time);
+  return legacyUnderneath(unit, defender, base, time);
 }
 
 export function coverageLinks(unit) {
   return unit.units.filter(player => player.matched).map(player => [player.player.id, player.matched]);
+}
+
+export function zoneLinks(unit) {
+  return unit.units.filter(player => !player.matched && player.coverage.focus)
+    .map(player => [player.player.id, player.coverage.focus, player.coverage.technique]);
 }
 
 export function coverageReview(unit) {

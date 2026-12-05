@@ -344,6 +344,13 @@ function pursuitGoal(unit, defender, context, time) {
     }
   }
 
+  return pursuitPoint(defender, carrier);
+}
+
+export function pursuitPoint(defender, carrier) {
+  const [rx, ry] = carrier.pos;
+  const [vx, vy] = carrier.velocity || [0, 0];
+  const range = distance(defender.pos, carrier.pos);
   const lead = clamp((range - 1.35) / (defender.speed * 1.6), 0, .51);
   const hip = Math.sign(defender.pos[0] - rx) * Math.min(.26, lead * .85);
   return [safeX(rx + vx * lead + hip), ry + vy * lead + Math.min(.28, lead * .80)];

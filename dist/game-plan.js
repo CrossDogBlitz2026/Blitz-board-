@@ -1,4 +1,4 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=16";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=18";
 import { bookMatchup, callName } from "./call-library.js?rev=16";
 import { applyHash, playSucceeded } from "./situation.js?rev=13";
 

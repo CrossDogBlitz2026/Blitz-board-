@@ -30,7 +30,8 @@ export function buildReadPlan(play, concept, offense, eligible, variation) {
 
 function keyedTo(defender, receiver) {
   return defender.matched === receiver.player.id ||
-    defender.player.kind === "man" && defender.player.target === receiver.player.id;
+    defender.player.kind === "man" && defender.player.target === receiver.player.id ||
+    defender.coverage?.focus === receiver.player.id;
 }
 
 function throwReaction(defender) {
@@ -44,6 +45,8 @@ function holdingCoverage(defender, receiver, depth) {
   if (!job) return false;
   const target = receiver.player.id;
   if (defender.matched) return defender.matched !== target;
+  // A zone shade guides the drop. Once the ball is in flight, a reachable throw is its new key.
+  if ("focus" in job) return false;
   return job.technique === "cap" && job.target && job.target !== target && depth < defender.pos[1] - 2.5;
 }
 
