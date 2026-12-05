@@ -4,24 +4,25 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=18";
+} from "./simulation.js?rev=19";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=18";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=19";
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=16";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=18";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=19";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=18";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=18";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, jobText } from "./run-fits.js?rev=18";
+  runFrontFitsPackage, jobText, backCoverageTarget } from "./run-fits.js?rev=19";
 import { runLabCases, summarizeRuns } from "./run-lab.js?rev=16";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { mountPractice } from "./practice-ui.js?rev=16";
+import { mountPractice } from "./practice-ui.js?rev=19";
 import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=16";
 import { mountCallLibrary } from "./call-library-ui.js?rev=16";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
-import { mountGamePlan } from "./game-plan-ui.js?rev=18";
+import { mountGamePlan } from "./game-plan-ui.js?rev=19";
+import { analyzeMatchups } from "./analysis.js?rev=19";
 import { readOrder } from "./quarterback.js?rev=18";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
@@ -115,7 +116,7 @@ let librarySide = "offense";
 let situation = gameSituation(play);
 let time = 0;
 let atEdit = true;
-let analysisId = 0;
+let activeAnalysis = null;
 let completedLabKey = "";
 let labSetup = play;
 let playing = false;
@@ -226,7 +227,7 @@ function invalidatePlayback() {
   time = 0;
   atEdit = true;
   resultKey = "";
-  analysisId++;
+  stopAnalysis();
 }
 
 function canTarget(id, matchup = play) {
@@ -378,6 +379,13 @@ function setDefenseKind(player, kind) {
   const center = play.offense.find(p => p.id === "C").x;
   changed(() => {
     if (player.kind === "spy" || kind === "spy") player.path = [];
+    if (kind === "man" && player.path.length) {
+      if (player.fixedAlignment !== false) {
+        [player.x, player.y] = playerOrigin(placed);
+        player.fixedAlignment = true;
+      }
+      player.path = [];
+    }
     player.kind = kind;
     if (kind === "blitz") {
       player.gap ||= defaultGap(placed, center);
@@ -513,7 +521,8 @@ function defenseAssignment(player, container) {
   const help = {
     blitz: player.chuckTarget && !isRunPlay() ? "Redirect the TE at the line, then follow the rush path. Rush if the TE blocks or releases away."
       : player.finish === "contain" ? "Keep outside leverage and close if the runner turns upfield." : "Choose a gap or draw the rush path.",
-    man: "Draw an initial path or let the defender follow the receiver.",
+    man: backCoverageTarget(player, play.offense) ? "Read the back from the snap. Use Move to set the defender’s starting spot."
+      : "Follow the assigned receiver. Draw a path to set the defender’s first steps.",
     zone: player.match ? "Start in the zone and carry the assigned receiver if they release vertically." : "Draw to a spot or choose a zone landmark.",
     spy: "Mirror the quarterback and close as soon as he scrambles."
   };
@@ -666,7 +675,9 @@ const fieldToolTips = {
 
 function updateFieldToolTip() {
   const tip = $("field-tool-tip");
-  const message = panMode ? "Drag the field to pan." : atEdit ? fieldToolTips[mode] : "Reset to edit the play.";
+  const back = atEdit && side === "defense" && mode !== "move" && backCoverageTarget(selectedPlayer(), play.offense);
+  const message = panMode ? "Drag the field to pan." : !atEdit ? "Reset to edit the play."
+    : back ? "Man on " + back.label + " · Use Move to set alignment." : fieldToolTips[mode];
   if (tip.textContent !== message) tip.textContent = message;
 }
 
@@ -684,6 +695,7 @@ function fieldAssignment(player) {
   const call = OFFENSIVE_CALLS[play.offenseCall];
   if (side === "defense") {
     const fit = call.type === "run" && fitPreview?.jobs.get(player.id);
+    if (fit?.role === "back") return "Man on " + fit.target + " · from snap";
     if (fit) return "Run fit · " + jobText(fit);
     if (player.kind === "zone") {
       const job = coveragePreview?.jobs.get(player.id);
@@ -692,7 +704,7 @@ function fieldAssignment(player) {
     }
     if (player.kind === "man") {
       const receiver = play.offense.find(item => item.id === player.target);
-      return receiver ? "Man on " + receiver.label : "Man coverage";
+      return receiver ? "Man on " + receiver.label + (backCoverageTarget(player, play.offense) ? " · from snap" : "") : "Man coverage";
     }
     if (player.kind === "spy") return "QB spy";
     if (player.chuckTarget) return "Chuck TE & rush";
@@ -1302,7 +1314,8 @@ function drawEditPath(setup) {
     dash: dashed ? [5, 5] : [] });
 }
 
-const editingPoints = () => mode === "points" && !panMode && atEdit && !playing;
+const editingPoints = () => mode === "points" && !panMode && atEdit && !playing
+  && !(side === "defense" && backCoverageTarget(selectedPlayer(), play.offense));
 
 function pathField(team, id) {
   return team === "offense" && protectionJob(play, id) === "block" ? "blockPath" : "path";
@@ -1388,6 +1401,11 @@ function clampEditorPoint(point) {
 function commitPath(team, id, path, initial) {
   const player = play[team].find(item => item.id === id);
   if (!player) return;
+  if (team === "defense" && backCoverageTarget(player, play.offense)) {
+    notify("Use Move to set the starting spot for this man assignment.");
+    drawField();
+    return;
+  }
   const field = pathField(team, id);
   changed(() => {
     if (team === "defense" && distance(playerOrigin(player), initial) > .01) {
@@ -1482,12 +1500,13 @@ function drawRunFits(setup, frame) {
     const job = fitPreview.jobs.get(player.id);
     const active = selected.defense === player.id;
     if ((!showFitPaths && paths === "selected" && !active) || !job || job.role === "deep" ||
-        (!showFitPaths && !active && !job.gap)) continue;
+        (!showFitPaths && !active && !job.gap && job.role !== "back")) continue;
     const y = job.role === "alley" ? 3.4 : ["gap", "dive", "spill"].includes(job.role) ? .12 : .85;
     const moving = gesture?.tool === "move" && gesture.team === "defense" && gesture.id === player.id;
-    arrow([moving ? gesture.point : playerOrigin(player), [job.x, y]], "#efce88", {
+    const back = job.role === "back" && setup.offense.find(receiver => receiver.id === job.target);
+    arrow([moving ? gesture.point : playerOrigin(player), back ? playerOrigin(back) : [job.x, y]], back ? colors.defense : "#efce88", {
       width: active ? 2.6 : 1.45, alpha: active ? .93 : .63,
-      dash: job.level === "line" ? [] : [4, 4]
+      dash: job.level === "line" ? [] : [4, 4], head: !back
     });
   }
 }
@@ -1712,6 +1731,11 @@ function moveAssignment(player, [x, y]) {
 }
 
 function startPointEdit(event, screen) {
+  if (!editingPoints()) {
+    const picked = hitTest(screen, event.pointerType);
+    if (picked) choosePlayer(picked.team, picked.player.id);
+    return null;
+  }
   const { player, points } = pointPath();
   let hit = null;
   let closest = event.pointerType === "touch" ? 12.5 : 9.5;
@@ -2263,7 +2287,8 @@ function showCoverage() {
   }
   const events = $("coverage-events");
   events.replaceChildren();
-  const reviewEvents = [...(recorded?.coverage?.notes || []), ...(recorded?.events.filter(event => event.technique === "chuck") || [])]
+  const reviewEvents = [...(recorded?.coverage?.notes || []),
+    ...(recorded?.events.filter(event => event.technique === "chuck" || event.technique === "back-man") || [])]
     .sort((a, b) => a.time - b.time);
   for (const event of reviewEvents) {
     const row = document.createElement("li");
@@ -2303,7 +2328,7 @@ function showRunFits(open = true) {
   const recorded = !atEdit && preview;
   const atSnap = historical && recorded?.motion;
   const plan = historical ? runFitPlan(atSnap ? { ...setup, offense: atSnap.offense, defense: atSnap.defense } : setup,
-    { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read, prepared: Boolean(atSnap) }) : fitPreview;
+    { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read, prepared: Boolean(atSnap), backManRules: recorded?.coverageVersion >= 3 }) : fitPreview;
   makeOptions($("run-front"), optionPairs(RUN_FRONTS).filter(([key]) => runFrontFitsPackage(setup, key)), plan.front);
   makeOptions($("run-edge"), optionPairs(RUN_EDGES), plan.edge);
   $("run-front").disabled = $("run-edge").disabled = Boolean(historical);
@@ -2411,27 +2436,65 @@ function showRunLab() {
   openDialog("run-lab-dialog");
 }
 
+function startAnalysis(id, status) {
+  stopAnalysis();
+  const controls = $(id).querySelector(".analysis-progress");
+  const progress = controls.querySelector("progress");
+  progress.value = 0;
+  controls.hidden = false;
+  activeAnalysis = { id, status, controls, progress, controller: new AbortController() };
+  return activeAnalysis;
+}
+
+function stopAnalysis(id) {
+  if (!activeAnalysis || id && id !== activeAnalysis.id) return;
+  const job = activeAnalysis;
+  activeAnalysis = null;
+  job.controller.abort();
+  job.controls.hidden = true;
+  if (job.id === "run-lab-dialog") {
+    $("lab-run").disabled = $("lab-scope").disabled = $("lab-package").disabled = false;
+  }
+}
+
+async function collectReps(job, setups, seeds, onGroup) {
+  job.progress.max = setups.length * seeds.length || 1;
+  try {
+    return await analyzeMatchups(setups, seeds, {
+      signal: job.controller.signal,
+      onProgress({ done, total }) {
+        job.progress.value = done;
+        job.status.textContent = done + " of " + total + " reps complete.";
+      },
+      onGroup
+    });
+  } catch {
+    if (activeAnalysis === job) job.status.textContent = "This analysis could not finish. Run it again to retry.";
+    return null;
+  } finally {
+    if (activeAnalysis === job) stopAnalysis();
+  }
+}
+
 async function runLab() {
-  const analysis = ++analysisId;
   clearRunLab();
   const current = $("lab-scope").value;
   const alternate = $("lab-package").value;
   const setupKey = JSON.stringify(labSetup);
   const calls = runLabCases(copy(labSetup), current, alternate);
   const status = $("lab-status");
+  const analysis = startAnalysis("run-lab-dialog", status);
+  status.textContent = "Starting run comparison…";
   const button = $("lab-run");
   button.disabled = true;
   $("lab-scope").disabled = $("lab-package").disabled = true;
+  const groups = await collectReps(analysis, calls.flatMap(entry => [entry.setup, entry.alternative]), repSeeds);
+  if (!groups) return;
   const plans = { a: [], b: [] };
   const results = [];
   for (const [index, entry] of calls.entries()) {
-    status.textContent = "Testing " + entry.name + " · " + (index + 1) + " of " + calls.length;
-    const a = await matchedReps(entry.setup, analysis);
-    if (!a || analysis !== analysisId) return;
-    const b = await matchedReps(entry.alternative, analysis);
-    if (!b || analysis !== analysisId) return;
-    const aRuns = a.map(rep => ({ rep, setup: entry.setup }));
-    const bRuns = b.map(rep => ({ rep, setup: entry.alternative }));
+    const aRuns = groups[index * 2].map(rep => ({ rep, setup: entry.setup }));
+    const bRuns = groups[index * 2 + 1].map(rep => ({ rep, setup: entry.alternative }));
     plans.a.push(...aRuns);
     plans.b.push(...bRuns);
     results.push({ entry, a: summarizeRuns(aRuns), b: summarizeRuns(bRuns) });
@@ -2473,54 +2536,39 @@ async function runLab() {
   }
   status.textContent = a.reps + " reps per plan · " + RUN_PACKAGES[alternate].name + ". Film opens the same seed for both plans.";
   $("lab-summary").hidden = false;
-  $("lab-scope").disabled = $("lab-package").disabled = button.disabled = false;
   completedLabKey = setupKey;
 }
 
-async function matchedReps(trial, analysis, onProgress) {
-  const results = [];
-  for (let i = 0; i < repSeeds.length; i++) {
-    results.push(simulate(trial, { seed: repSeeds[i], recordFrames: false }));
-    if ((i + 1) % 8 !== 0) continue;
-    if (onProgress) onProgress(i + 1);
-    await new Promise(resolve => setTimeout(resolve, 0));
-    if (analysis !== analysisId) return null;
-  }
-  return results;
-}
-
 async function compareScenarios(title, column, description, scenarios, comparison = "plays") {
-  const analysis = ++analysisId;
   stopPlayback();
   updateTransport();
   const rows = $("comparison-rows");
   rows.replaceChildren();
   $("compare-title").textContent = title;
   $("comparison-label").textContent = column;
-  $("compare-description").textContent = description;
+  const status = $("compare-description");
+  status.textContent = description;
   $("comparison-result").textContent = comparison === "protections" ? "Sack rate" : comparison === "defenses" ? "Yds/play" : "Result";
   $("comparison-pressure").textContent = comparison === "protections" ? "Pressure rate" : comparison === "defenses" ? "Success allowed" : "Pressure";
   const seed = comparison !== "plays" || play.repMode !== "repeatable" ? repSeeds[0] : 0;
   openDialog("compare-dialog");
-  for (const [index, { name, trial }] of scenarios.entries()) {
+  const analysis = startAnalysis("compare-dialog", status);
+  const seeds = comparison === "plays" ? [seed] : repSeeds;
+  const result = await collectReps(analysis, scenarios.map(({ trial }) => trial), seeds, (index, reps) => {
+    const { name, trial } = scenarios[index];
     const row = document.createElement("tr");
     let values;
     if (comparison === "plays") {
-      const tested = simulate(trial, { seed, recordFrames: false });
+      const [tested] = reps;
       const pressure = tested.pressure ? formatTime(tested.pressure.time) + " · " + tested.pressure.player.label : "—";
       values = [tested.result.title, pressure];
+    } else if (comparison === "protections") {
+      const summary = summarizeReps(reps);
+      values = [rate(summary.sacks, summary.attempts + summary.sacks), rate(summary.pressures, summary.reps)];
     } else {
-      $("compare-description").textContent = "Testing " + (index + 1) + " of " + scenarios.length + " · " + name;
-      const reps = await matchedReps(trial, analysis);
-      if (!reps || analysis !== analysisId) return;
-      if (comparison === "protections") {
-        const summary = summarizeReps(reps);
-        values = [rate(summary.sacks, summary.attempts + summary.sacks), rate(summary.pressures, summary.reps)];
-      } else {
-        const totalYards = reps.reduce((sum, rep) => sum + (rep.result.spotY ?? rep.result.yards), 0);
-        const success = reps.filter(rep => playSucceeded(rep.result, trial)).length;
-        values = [avg(totalYards, reps.length), rate(success, reps.length)];
-      }
+      const totalYards = reps.reduce((sum, rep) => sum + (rep.result.spotY ?? rep.result.yards), 0);
+      const success = reps.filter(rep => playSucceeded(rep.result, trial)).length;
+      values = [avg(totalYards, reps.length), rate(success, reps.length)];
     }
     for (const label of [name, ...values]) {
       const cell = document.createElement("td");
@@ -2537,8 +2585,8 @@ async function compareScenarios(title, column, description, scenarios, compariso
     action.append(replay);
     row.append(action);
     rows.append(row);
-  }
-  $("compare-description").textContent = description;
+  });
+  if (result) status.textContent = description;
 }
 
 function savedComparisons(team) {
@@ -2619,7 +2667,6 @@ function runMetrics(stats) {
 
 async function runStats() {
   const snapshot = copy(film() || play);
-  const analysis = ++analysisId;
   stopPlayback();
   updateTransport();
   const description = $("stats-description");
@@ -2627,10 +2674,10 @@ async function runStats() {
   description.textContent = "Running 32 reps…";
   rows.replaceChildren();
   openDialog("stats-dialog");
-  const reps = await matchedReps(snapshot, analysis, count => {
-    description.textContent = "Running reps · " + count + " of " + REP_COUNT;
-  });
-  if (!reps || analysisId !== analysis) return;
+  const analysis = startAnalysis("stats-dialog", description);
+  const groups = await collectReps(analysis, [snapshot], repSeeds);
+  if (!groups) return;
+  const [reps] = groups;
   const stats = summarizeReps(reps);
   const at = gameSituation(snapshot);
   const success = reps.filter(rep => playSucceeded(rep.result, snapshot)).length;
@@ -2875,7 +2922,16 @@ $("replay-rep").addEventListener("click", () => {
   replayRep();
 });
 for (const id of ["stats-dialog", "compare-dialog", "run-lab-dialog"]) {
-  $(id).addEventListener("close", () => { if (!$(id).open) analysisId++; });
+  $(id).addEventListener("close", () => { if (!$(id).open) stopAnalysis(id); });
+}
+for (const button of document.querySelectorAll("[data-cancel-analysis]")) {
+  button.addEventListener("click", () => {
+    const id = button.dataset.cancelAnalysis;
+    if (activeAnalysis?.id !== id) return;
+    activeAnalysis.status.textContent = "Analysis canceled.";
+    stopAnalysis(id);
+    $(id).querySelector("[data-close]").focus();
+  });
 }
 
 const callBook = mountCallLibrary({

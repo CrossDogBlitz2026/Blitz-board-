@@ -660,6 +660,9 @@ summary { color: #31594b; font-size: .95rem; font-weight: 670; }
 .play-events .button { justify-content: start; min-height: 38px; width: 100%; padding: 5px; text-align: left; font-weight: 550; }
 .event-time { flex: 0 0 6ch; color: #29765f; font: .85rem ui-monospace, monospace; white-space: nowrap; }
 .table-wrap { overflow-x: auto; }
+.analysis-progress { display: flex; align-items: center; gap: 12px; margin: 4px 0 9px; }
+.analysis-progress progress { width: 100%; min-width: 48px; height: 10px; accent-color: var(--accent); }
+.analysis-progress .button { flex: none; min-height: 44px; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 8px 5px; border-bottom: 1px solid var(--line); font-size: .91rem; }
 th { color: var(--muted); font-weight: 680; }

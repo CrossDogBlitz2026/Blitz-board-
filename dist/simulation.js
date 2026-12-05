@@ -1,13 +1,13 @@
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js?rev=16";
 import { repRoll } from "./rep-stats.js";
-import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=13";
+import { COVERAGE_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=19";
 import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=16";
 import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=18";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=18";
 import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=18";
 import { alignRunFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint } from "./run-fits.js?rev=18";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=19";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
 import { canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=16";
@@ -389,7 +389,7 @@ function containPoint(player, offenseCenterX, runner) {
 
 export function defensePath(player, offense) {
   if (player.kind === "zone") return player.path.length ? player.path : [zonePoint(player)];
-  if (player.kind === "man") return player.path;
+  if (player.kind === "man") return backCoverageTarget(player, offense) ? [] : player.path;
   const quarterback = offense.find(player => player.id === "QB");
   if (player.kind === "spy") return player.path.length ? player.path : [spyPoint(player, quarterback.x)];
   const center = offense.find(player => player.id === "C");
@@ -546,6 +546,7 @@ function defensiveGoal(athlete, playContext, time) {
 
   if (pass && breaksOnPass(athlete, pass, time)) return pass.targetPoint;
   if (athlete.coverage && athlete.matched) return coverageGoal(playContext.coverage, athlete, time);
+  if (athlete.backKey) return backManPoint(athlete, off.get(athlete.backKey), off.get("C").player.x);
 
   if (player.kind === "spy") {
     const shadow = spyPoint(player, quarterback.pos[0]);
@@ -963,7 +964,7 @@ function finishPick(takeaway, situation) {
 }
 
 export function simulate(setup, {
-  seed = 0, recordFrames = true, legacyCoverage = false, coverageVersion = 2, legacyRun = false, legacyRunTiming = false
+  seed = 0, recordFrames = true, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false
 } = {}) {
   const situation = gameSituation(setup);
   const players = legacyCoverage ? setup.defense : alignCoverage(setup);
@@ -1030,6 +1031,7 @@ export function simulate(setup, {
   const frames = [];
   const events = [...(motion?.calls || []), { time: 0, text: "Snap" }];
   const liveCoverageReads = !isRun && !legacyCoverage && coverageVersion >= 2;
+  const backManRules = !legacyCoverage && coverageVersion >= 3;
   const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label, { legacyReads: !liveCoverageReads });
   const checkRelease = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
   let checkComplete = false;
@@ -1044,10 +1046,29 @@ export function simulate(setup, {
   const qbPlan = isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, fake: play.personnel === "00" ? 0 : preset.fake,
-    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads };
+    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads, backManRules };
   const contact = isRun ? null : startSnapContact(context, defense, screen);
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
   context.runFits = runFits;
+  const trackedBacks = new Set();
+  const backLinks = [];
+  if (backManRules) {
+    for (const defender of defense) {
+      const target = backCoverageTarget(defender.player, play.offense);
+      if (!target || (isRun && runFits?.jobs.get(defender.player.id).role !== "back")) continue;
+      defender.backKey = target.id;
+      trackedBacks.add(target.id);
+      const link = [defender.player.id, target.id];
+      backLinks.push(link);
+      const event = { time: 0, text: label(defender.player) + " keyed " + target.label + " at the snap.",
+        technique: "back-man", links: [link] };
+      if (runFits) {
+        event.fit = { id: defender.player.id, point: origin(target) };
+        runFits.notes.push(event);
+      }
+      events.push(event);
+    }
+  }
   context.liveRun = Boolean(runFits && !legacyRunTiming);
   const runAction = context.liveRun ? startRunAction(context, blockers, runnerRoute) : null;
   context.runAction = runAction;
@@ -1062,9 +1083,11 @@ export function simulate(setup, {
     if (!recordFrames) return;
     const contacts = snapContactLinks(contact);
     const zones = liveCoverageReads && !isRun && !context.catchRun && !context.takeaway && !scramble ? zoneLinks(coverage) : [];
+    const matches = coverage ? coverageLinks(coverage) : [];
+    if (!context.catchRun && !context.takeaway && !scramble && (!isRun || lastTick * STEP < exchange.end)) matches.push(...backLinks);
     frames.push({
       offense: offense.map(athlete => [...athlete.pos]), defense: defense.map(athlete => [...athlete.pos]),
-      ball: [...ball], matches: coverage ? coverageLinks(coverage) : [], blocks: defense.flatMap((defender, index) => (
+      ball: [...ball], matches, blocks: defense.flatMap((defender, index) => (
         defender.blocked ? [[offense.indexOf(defender.blocked.blocker), index]] : []
       )), ...(contacts.length ? { contacts } : {}), ...(zones.length ? { zones } : {})
     });
@@ -1086,7 +1109,7 @@ export function simulate(setup, {
         const previous = mover.pos;
         const timed = runTrackPoint(runAction, mover, time, STEP);
         mover.pos = keepInField(timed || snapped.get(mover.player.id)(time));
-        if (mover === quarterback || runFits && mover === carrier) {
+        if (mover === quarterback || runFits && mover === carrier || trackedBacks.has(mover.player.id)) {
           mover.velocity = [(mover.pos[0] - previous[0]) / STEP, (mover.pos[1] - previous[1]) / STEP];
         }
       }
@@ -1301,6 +1324,6 @@ export function simulate(setup, {
   events.push({ time: duration, text: result.title });
   return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),
-    motion: recordFrames ? motion : null, duration, seed,
+    motion: recordFrames ? motion : null, duration, seed, coverageVersion,
     rushers: defense.filter(athlete => athlete.player.kind === "blitz").length, isRun };
 }

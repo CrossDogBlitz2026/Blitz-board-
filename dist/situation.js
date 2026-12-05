@@ -1,4 +1,5 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
+export const COVERAGE_VERSION = 3;
 export const HASHES = {
   left: { name: "Left hash", x: -3.0833 },
   middle: { name: "Middle", x: 0 },
@@ -143,7 +144,7 @@ export function applyDriveSnap(drive, play, result, seed) {
     offense: play.offenseCall, defense: play.defenseCall, result: result.title, yards: result.yards,
     spotY: result.spotY ?? result.yards, end: next.ballOn, converted: next.status === "active" && next.down === 1,
     ...(Number.isInteger(seed) ? {
-      setup: structuredClone(play), seed, coverageRules: true, coverageVersion: 2, runFitRules: true, runTimingRules: true
+      setup: structuredClone(play), seed, coverageRules: true, coverageVersion: COVERAGE_VERSION, runFitRules: true, runTimingRules: true
     } : {})
   };
   return {

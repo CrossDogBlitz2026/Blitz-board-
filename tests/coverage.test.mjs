@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createPlay, changePersonnel, simulate, STEP } from "../dist/simulation.js";
 import { readCoverage, startCoverage } from "../dist/coverage.js";
-import { applyDriveSnap, newDrive } from "../dist/situation.js";
+import { applyDriveSnap, COVERAGE_VERSION, newDrive } from "../dist/situation.js";
 
 const player = (play, team, id) => play[team].find(player => player.id === id);
 const frameAt = (rep, time) => rep.frames[Math.round(time / STEP)];
@@ -142,6 +142,6 @@ test("a counted snap stores its coverage version and replays the same result", (
   const rep = simulate(play, { seed: 18, recordFrames: false });
   const { drive } = applyDriveSnap(newDrive(play), play, rep.result, rep.seed);
   const entry = drive.entries[0];
-  assert.equal(entry.coverageVersion, 2);
+  assert.equal(entry.coverageVersion, COVERAGE_VERSION);
   assert.deepEqual(simulate(entry.setup, { seed: entry.seed, coverageVersion: entry.coverageVersion }).result, rep.result);
 });

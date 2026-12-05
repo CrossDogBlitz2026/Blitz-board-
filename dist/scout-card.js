@@ -1,7 +1,7 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=16";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=19";
 import { gameSituation, hashOffset } from "./situation.js?rev=13";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=16";
-import { alignRunFront, runFitPlan } from "./run-fits.js?rev=15";
+import { alignRunFront, runFitPlan } from "./run-fits.js?rev=19";
 import { buildMotion } from "./motion.js?rev=13";
 import { usesChipRelease, chipTargetFor, chuckTargetFor } from "./snap-contact.js?rev=16";
 
@@ -108,7 +108,8 @@ export function drawScoutCard(canvas, play, focus) {
     if (fitted) {
       if (fitted.role === "deep") continue;
       const depth = fitted.role === "alley" ? 3.4 : fitted.role === "gap" || fitted.role === "dive" ? .15 : .9;
-      path([origin(p), [fitted.x, depth]], ink.defense, { head: true, dash: [6, 4], width: 2.3 });
+      const back = fitted.role === "back" && snap.offense.find(receiver => receiver.id === fitted.target);
+      path([origin(p), back ? origin(back) : [fitted.x, depth]], ink.defense, { head: !back, dash: [6, 4], width: 2.3 });
     } else {
       const zone = coverage?.get(p.id)?.zone;
       const route = defensePath(zone ? { ...p, zone } : p, snap.offense);

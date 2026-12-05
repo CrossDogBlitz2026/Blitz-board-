@@ -1,4 +1,4 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=18";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=19";
 import { bookMatchup, callName } from "./call-library.js?rev=16";
 import { applyHash, playSucceeded } from "./situation.js?rev=13";
 
@@ -287,11 +287,10 @@ export async function testGamePlan(rows, { running, onProgress, yieldToUI }) {
       const delta = Math.abs(first.explosive - other.explosive) * 60 + Math.abs(first.stop - other.stop) * 40
         + Math.abs(first.yards - other.yards);
       if (!replay || delta > replay.delta) replay = { seed, delta, a: first.title, b: other.title };
-      if ((i + 1) % 4 === 0) {
-        onProgress(index, i + 1);
-        await yieldToUI();
-        if (!running()) return null;
-      }
+      if ((i + 1) % 4 === 0) onProgress(index, i + 1);
+      const wait = yieldToUI?.();
+      if (wait) await wait;
+      if (!running()) return null;
     }
     results.push({ ...row, a, b, replay });
   }

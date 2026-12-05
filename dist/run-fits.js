@@ -174,7 +174,22 @@ export function optionReadDefender(play, readID) {
   return edge?.id || readID;
 }
 
-export function runFitPlan(play, { readID, prepared = false } = {}) {
+export function backCoverageTarget(player, offense) {
+  if (player.kind !== "man" || (player.role !== "front" && player.id !== "DT")) return null;
+  return offense.find(receiver => receiver.id === player.target && receiver.role === "back");
+}
+
+export function backManPoint(defender, back, center) {
+  const [x, y] = back.pos;
+  const [vx, vy] = back.velocity || [0, 0];
+  const releasingWide = Math.abs(x - center) >= 5.65 && ((x - center) * vx > 3 || Math.abs(x - back.player.x) > 1.65);
+  const released = !back.isBlocking && (releasingWide || y >= -.6);
+  const width = x + clamp(vx * .22, -1.65, 1.65) + Math.sign(center - x) * .42;
+  const depth = released ? y + .72 + clamp(vy * .11, -.5, .72) : clamp(defender.player.y, .62, 1.35);
+  return [safeX(width), depth];
+}
+
+export function runFitPlan(play, { readID, prepared = false, backManRules = true } = {}) {
   const line = lineGeometry(play.offense);
   const { center, gaps, strength, edgeGaps } = line;
   const { front, edge } = runFitSettings(play);
@@ -187,8 +202,10 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
   const put = (player, role, side, gap, level = "support") => {
     const edgeX = gaps[edgeGaps[side]];
     const x = gaps[gap] ?? edgeX;
-    jobs.set(player.id, { id: player.id, player, role, side, gap, x, level });
+    const job = { id: player.id, player, role, side, gap, x, level };
+    jobs.set(player.id, job);
     if (gap && (role === "gap" || role === "cutback" || role === "force" || role === "spill")) claimed.add(gap);
+    return job;
   };
   const sortFrom = (players, x) => players.sort((a, b) =>
     (Math.abs(a.x - x) + a.y * .27) - (Math.abs(b.x - x) + b.y * .27));
@@ -200,6 +217,13 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
         : p.runGap?.startsWith("d") ? edgeGaps[side] : gapName("b", side)
         : undefined;
     put(p, p.runRole, side, gap, p.role === "front" || p.kind === "blitz" ? "line" : "support");
+  }
+  if (backManRules) {
+    for (const p of defense) {
+      if (jobs.has(p.id)) continue;
+      const target = backCoverageTarget(p, play.offense);
+      if (target) put(p, "back", signed(p.x - center)).target = target.id;
+    }
   }
   for (const p of defense) {
     if (jobs.has(p.id) || p.kind !== "blitz") continue;
@@ -220,7 +244,7 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
     }
   }
   const optionEnd = jobs.get(readID);
-  if (edge === "scrape" && optionEnd && (!optionEnd.player.runRole || optionEnd.player.runRole === "auto")) {
+  if (edge === "scrape" && optionEnd && optionEnd.role !== "back" && (!optionEnd.player.runRole || optionEnd.player.runRole === "auto")) {
     const scraper = sortFrom(defense.filter(p => p.role === "linebacker" && !jobs.has(p.id)), optionEnd.x)[0];
     if (scraper) {
       jobs.set(readID, { ...optionEnd, role: "dive", x: gaps[gapName("b", optionEnd.side)], gap: gapName("b", optionEnd.side) });
@@ -254,6 +278,7 @@ export function runFitPlan(play, { readID, prepared = false } = {}) {
 }
 
 export function jobText(job) {
+  if (job.role === "back") return "Key " + job.target;
   if (job.role === "dive") return "Crash the dive";
   if (job.role === "keeper") return "Scrape for the QB";
   if (job.role === "gap") return RUN_GAPS[job.gap].name + " gap";
@@ -271,7 +296,7 @@ function emit(unit, time, text, player, point) {
 }
 
 export function startRunFits(play, context) {
-  const plan = runFitPlan(play, { readID: context.read?.defender.player.id, prepared: true });
+  const plan = runFitPlan(play, { readID: context.read?.defender.player.id, prepared: true, backManRules: context.backManRules });
   const unit = { ...plan, events: context.events, notes: [], logged: new Set(), flow: null, contact: null, spill: null, label: context.label };
   emit(unit, 0, RUN_FRONTS[plan.front].name + " · " + RUN_EDGES[plan.edge].name + ".");
   return unit;
@@ -360,6 +385,11 @@ export function runFitGoal(unit, defender, context, time) {
   const job = unit.jobs.get(defender.player.id);
   const line = job.level === "line";
   const { carrier, quarterback, off, exchange, read } = context;
+  if (job.role === "back") {
+    return time >= exchange.end && (!read || read.decided)
+      ? pursuitPoint(defender, carrier)
+      : backManPoint(defender, off.get(job.target), unit.center);
+  }
   const [rx, ry] = carrier.pos;
   const fakePass = exchange.draw && time < (line ? .42 : .91);
   if (fakePass) return null;

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=17">
-  <script type="module" src="./board.js?rev=18"></script>
+  <link rel="stylesheet" href="./styles.css?rev=19">
+  <script type="module" src="./board.js?rev=19"></script>
 </head>
 <body>
   <header class="app-header">
@@ -357,6 +357,7 @@
     </div>
     <p class="dialog-help" id="lab-status" aria-live="polite"></p>
     <button id="lab-run" type="button" class="button primary">Run comparison</button>
+    <div class="analysis-progress" hidden><progress aria-label="Run comparison progress" value="0" max="1"></progress><button type="button" class="button plain" data-cancel-analysis="run-lab-dialog">Cancel</button></div>
     <div class="table-wrap" id="lab-summary" hidden>
       <table class="lab-summary"><thead><tr><th scope="col">Metric</th><th scope="col">My plan</th><th scope="col">Alternate</th></tr></thead><tbody id="lab-totals"></tbody></table>
     </div>
@@ -714,6 +715,7 @@
   <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
     <div class="dialog-head"><h2 id="compare-title">Offense comparison</h2><button type="button" class="button plain" data-close="compare-dialog" aria-label="Close">✕</button></div>
     <p class="dialog-help" id="compare-description"></p>
+    <div class="analysis-progress" hidden><progress aria-label="Comparison progress" value="0" max="1"></progress><button type="button" class="button plain" data-cancel-analysis="compare-dialog">Cancel</button></div>
     <div class="table-wrap">
       <table><thead><tr><th id="comparison-label" scope="col">Offense</th><th scope="col" id="comparison-result">Result</th><th scope="col" id="comparison-pressure">Pressure</th><th scope="col"><span class="sr-only">Replay</span></th></tr></thead><tbody id="comparison-rows"></tbody></table>
     </div>
@@ -721,6 +723,7 @@
   <dialog id="stats-dialog" class="compare-dialog" aria-labelledby="stats-title">
     <div class="dialog-head"><h2 id="stats-title">32-rep report</h2><button type="button" class="button plain" data-close="stats-dialog" aria-label="Close">✕</button></div>
     <p id="stats-description" class="dialog-help"></p>
+    <div class="analysis-progress" hidden><progress aria-label="32-rep report progress" value="0" max="1"></progress><button type="button" class="button plain" data-cancel-analysis="stats-dialog">Cancel</button></div>
     <div class="table-wrap">
       <table class="stats-table">
         <thead><tr><th scope="col">Metric</th><th scope="col">Your reps</th><th scope="col">NFL 2022–25</th></tr></thead>

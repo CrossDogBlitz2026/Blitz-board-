@@ -1,8 +1,9 @@
 import {
   CHART_LIMIT, DOWN_DISTANCE, LOOK_LIMIT, LOOK_REPS, SCOUT_SCOPES, TEST_LIMIT,
   filmCounts, gamePlan, parseScoutChart, planChoices, practicePriority, prepareGamePlan, readGamePlans,
-  sampleGamePlan, scopeLooks, scoutLook, sortedLooks, testGamePlan, weightedEvidence
-} from "./game-plan.js?rev=18";
+  sampleGamePlan, scopeLooks, scoutLook, sortedLooks, weightedEvidence
+} from "./game-plan.js?rev=19";
+import { analyzePlan } from "./analysis.js?rev=19";
 import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=13";
 
 const $ = id => document.getElementById(id);
@@ -120,6 +121,7 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
   let undo = null;
   let expanded = false;
   let runID = 0;
+  let runController;
   let running = false;
   let storageOK = true;
   const dialog = $("game-plan-dialog");
@@ -340,6 +342,8 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
   function cancel() {
     if (!running) return;
     runID++;
+    runController?.abort();
+    runController = null;
     setRunning(false);
     render();
     announce("Comparison canceled.");
@@ -389,6 +393,7 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     const { scoped, tested, blocked, validDefenses } = testView(plan, list);
     if (running || !tested.length || blocked || !validDefenses) return;
     const currentRun = ++runID;
+    runController = new AbortController();
     const key = fingerprint(plan, list, tested);
     clearReport();
     undo = null;
@@ -396,12 +401,11 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     announce("Testing " + countText(tested.length, "look") + "…");
     try {
       const matchups = prepareGamePlan(board(), plan, list, tested);
-      const rows = await testGamePlan(matchups.rows, {
-        running: () => running && currentRun === runID && dialog.open,
-        onProgress: (index, rep) => announce("Testing look " + (index + 1) + " of " + tested.length + " · pair " + rep + " of " + LOOK_REPS + "."),
-        yieldToUI: () => new Promise(resolve => setTimeout(resolve, 0))
+      const rows = await analyzePlan(matchups.rows, {
+        signal: runController.signal,
+        onProgress: ({ index, count }) => announce("Testing look " + (index + 1) + " of " + tested.length + " · pair " + count + " of " + LOOK_REPS + ".")
       });
-      if (!rows || currentRun !== runID) return;
+      if (!rows || currentRun !== runID || !dialog.open) return;
       report = { key, rows, names: matchups.names, scopedCount: filmCounts(scoped).snaps };
       announce("Comparison complete.");
       showReport();
@@ -409,6 +413,7 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
       if (currentRun === runID) announce(error.message || "The comparison could not finish.", true);
     } finally {
       if (currentRun === runID) {
+        runController = null;
         setRunning(false);
         render();
       }
