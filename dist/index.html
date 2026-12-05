@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=19">
-  <script type="module" src="./board.js?rev=19"></script>
+  <link rel="stylesheet" href="./styles.css?rev=20">
+  <script type="module" src="./board.js?rev=20"></script>
 </head>
 <body>
   <header class="app-header">
@@ -112,11 +112,11 @@
               <span class="field-direction"><span id="field-spot">Own 30</span><span id="field-distance">1st &amp; 10</span></span>
             </div>
           </div>
-          <div class="pitch-surface">
-            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
-            <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
-          </div>
           <div class="pitch-controls">
+            <div class="pitch-actions">
+              <button id="field-fit-toggle" class="button" type="button" aria-pressed="false" aria-controls="field-fit-view">Run fits</button>
+              <button id="field-fit-assignments" class="button" type="button" aria-haspopup="dialog" aria-controls="run-fits-dialog" hidden>Fit jobs</button>
+            </div>
             <p id="field-tool-tip" class="field-tool-tip">Drag a player to draw.</p>
             <div class="field-camera" role="group" aria-label="Field zoom">
               <button id="pan-field" type="button" aria-pressed="false" title="Drag the field to pan" hidden>Pan</button>
@@ -126,6 +126,12 @@
                 <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
               </div>
             </div>
+          </div>
+          <div id="field-fit-view" class="field-fit-view" role="group" aria-label="Run gaps and assigned defenders" hidden></div>
+          <p id="field-fit-selection" class="sr-only" role="status"></p>
+          <div class="pitch-surface">
+            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
+            <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
           </div>
         </div>
 

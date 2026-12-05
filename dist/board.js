@@ -111,6 +111,9 @@ let fieldSetup = play;
 let fitPreview = null;
 let fitFocus = null;
 let showFitPaths = false;
+let fieldFitPlan = null;
+let fieldFitGaps = [];
+let selectedFitGap = null;
 let paths = "team";
 let librarySide = "offense";
 let situation = gameSituation(play);
@@ -677,7 +680,8 @@ function updateFieldToolTip() {
   const tip = $("field-tool-tip");
   const back = atEdit && side === "defense" && mode !== "move" && backCoverageTarget(selectedPlayer(), play.offense);
   const message = panMode ? "Drag the field to pan." : !atEdit ? "Reset to edit the play."
-    : back ? "Man on " + back.label + " · Use Move to set alignment." : fieldToolTips[mode];
+    : showFitPaths ? "Select a gap to trace its fit."
+      : back ? "Man on " + back.label + " · Use Move to set alignment." : fieldToolTips[mode];
   if (tip.textContent !== message) tip.textContent = message;
 }
 
@@ -907,8 +911,9 @@ function updateTransport() {
   const distance = downAndDistance(shown);
   if ($("field-spot").textContent !== spot) $("field-spot").textContent = spot;
   if ($("field-distance").textContent !== distance) $("field-distance").textContent = distance;
-  const defenseTool = isRunPlay(historical || play) ? "Run fits" : "Coverage";
+  const defenseTool = isRunPlay(historical || play) ? "Run review" : "Coverage";
   if ($("open-coverage").textContent !== defenseTool) $("open-coverage").textContent = defenseTool;
+  syncFieldFits();
   $("film-caption").hidden = !historical;
   $("return-run-lab").hidden = !historical || !previewLabPlan;
   $("return-game-plan").hidden = !historical || !previewGamePlan;
@@ -1240,6 +1245,7 @@ function drawZones(setup, jobs) {
 
 function fieldPaths(setup) {
   if (paths === "none") return;
+  if (showFitPaths && atEdit && (!isRunPlay(setup) || paths !== "all")) return;
   const live = !atEdit && time >= 0;
   const players = atEdit || !preview?.motion ? setup : preview.motion;
   const motion = atEdit ? motionPreview : preview?.motion;
@@ -1495,18 +1501,36 @@ function drawRunFits(setup, frame) {
     ctx.stroke();
     return;
   }
-  if (!atEdit || !fitPreview || paths === "none" || !showFitPaths && (!isRunPlay(setup) || side !== "defense")) return;
+  if (!atEdit || !fitPreview || !showFitPaths && (paths === "none" || !isRunPlay(setup) || side !== "defense")) return;
+  if (showFitPaths) {
+    for (const gap of fieldFitGaps) {
+      const picked = gap.id === selectedFitGap;
+      const faded = selectedFitGap && !picked;
+      const [x, goal] = pointOnScreen([gap.x, .1]);
+      const [, top] = pointOnScreen([gap.x, picked ? 5.1 : 3.6]);
+      const width = clamp(view.scaleX * (picked ? 1.9 : 1.38), 5.5, 25);
+      const color = gap.owners.length ? "#ffda97" : "#ffa993";
+      ctx.save();
+      ctx.globalAlpha = faded ? .13 : picked ? .60 : .31;
+      ctx.fillStyle = color;
+      ctx.fillRect(x - width * .5, top, width, goal - top);
+      ctx.restore();
+      line([x - width * .5, top], [x + width * .5, top], faded ? color + "36" : color, picked ? 2.6 : 1.6);
+    }
+  }
   for (const player of setup.defense) {
     const job = fitPreview.jobs.get(player.id);
-    const active = selected.defense === player.id;
+    const focused = showFitPaths && selectedFitGap;
+    const active = focused ? job?.gap === selectedFitGap : selected.defense === player.id;
     if ((!showFitPaths && paths === "selected" && !active) || !job || job.role === "deep" ||
         (!showFitPaths && !active && !job.gap && job.role !== "back")) continue;
     const y = job.role === "alley" ? 3.4 : ["gap", "dive", "spill"].includes(job.role) ? .12 : .85;
     const moving = gesture?.tool === "move" && gesture.team === "defense" && gesture.id === player.id;
     const back = job.role === "back" && setup.offense.find(receiver => receiver.id === job.target);
-    arrow([moving ? gesture.point : playerOrigin(player), back ? playerOrigin(back) : [job.x, y]], back ? colors.defense : "#efce88", {
-      width: active ? 2.6 : 1.45, alpha: active ? .93 : .63,
-      dash: job.level === "line" ? [] : [4, 4], head: !back
+    const color = back ? colors.defense : showFitPaths && job.role === "alley" ? "#bfe6d6" : "#ffda97";
+    arrow([moving ? gesture.point : playerOrigin(player), back ? playerOrigin(back) : [job.x, y]], color, {
+      width: active ? 2.85 : 1.65, alpha: active ? .98 : focused ? .24 : .72,
+      dash: job.level === "line" ? [] : [4, 4], head: !back, outline: Boolean(focused && active)
     });
   }
 }
@@ -2320,6 +2344,78 @@ function fitTab(showFilm) {
   $("fit-film-view").hidden = !showFilm;
 }
 
+function fitGapRows(plan) {
+  const assignments = [...plan.jobs.values()];
+  return Object.entries(RUN_GAPS).filter(([id]) => plan.gaps[id] !== undefined).map(([id, gap]) => ({
+    ...gap, id, x: plan.gaps[id], owners: assignments.filter(job => job.gap === id)
+  }));
+}
+
+function updateFitSpotlight() {
+  for (const button of $("field-fit-view").children) {
+    button.setAttribute("aria-pressed", String(button.value === selectedFitGap));
+  }
+  const gap = fieldFitGaps.find(gap => gap.id === selectedFitGap);
+  $("field-fit-selection").textContent = gap
+    ? gap.name + " gap · " + (gap.owners.map(job => job.player.name).join(", ") || "Open")
+    : "";
+}
+
+function syncFieldFits() {
+  const active = atEdit && showFitPaths && Boolean(fitPreview);
+  const toggle = $("field-fit-toggle");
+  const controls = atEdit ? "field-fit-view" : "run-fits-dialog";
+  if (toggle.getAttribute("aria-controls") !== controls) {
+    toggle.setAttribute("aria-controls", controls);
+    if (atEdit) toggle.removeAttribute("aria-haspopup");
+    else toggle.setAttribute("aria-haspopup", "dialog");
+  }
+  const pressed = atEdit ? String(active) : null;
+  if (toggle.getAttribute("aria-pressed") !== pressed) {
+    if (pressed === null) toggle.removeAttribute("aria-pressed");
+    else toggle.setAttribute("aria-pressed", pressed);
+  }
+  toggle.disabled = Boolean(seriesRun);
+  const band = $("field-fit-view");
+  band.hidden = $("field-fit-assignments").hidden = !active;
+  $("pitch").toggleAttribute("data-run-fits", active);
+  if (!active || fieldFitPlan === fitPreview) return;
+  fieldFitPlan = fitPreview;
+  fieldFitGaps = fitGapRows(fitPreview);
+  if (!fieldFitGaps.some(gap => gap.id === selectedFitGap)) selectedFitGap = null;
+  band.style.setProperty("--fit-column-count", fieldFitGaps.length);
+  band.replaceChildren(...fieldFitGaps.map(gap => {
+    const button = makeButton("", "field-fit-gap", () => {
+      selectedFitGap = selectedFitGap === gap.id ? null : gap.id;
+      updateFitSpotlight();
+      drawField();
+    });
+    button.value = gap.id;
+    button.dataset.open = String(!gap.owners.length);
+    const name = gap.name + " gap · " + (gap.owners.map(job => job.player.name + " (" + jobText(job) + ")").join(", ") || "Open");
+    button.setAttribute("aria-label", name);
+    button.title = name;
+    const number = document.createElement("span");
+    number.textContent = gap.short;
+    const owners = document.createElement("strong");
+    owners.textContent = gap.owners.map(job => job.player.label).join(" ") || "Open";
+    button.append(number, owners);
+    return button;
+  }));
+  updateFitSpotlight();
+}
+
+function setFieldFits(show) {
+  showFitPaths = show;
+  if (!show && selectedFitGap) {
+    selectedFitGap = null;
+    updateFitSpotlight();
+  }
+  syncFieldFits();
+  updateFieldToolTip();
+  drawField();
+}
+
 function showRunFits(open = true) {
   stopPlayback();
   updateTransport();
@@ -2339,14 +2435,14 @@ function showRunFits(open = true) {
 
   const map = $("fit-map");
   map.replaceChildren();
-  map.style.setProperty("--fit-columns", Object.keys(plan.gaps).length);
-  for (const [id, gap] of Object.entries(RUN_GAPS)) {
-    if (plan.gaps[id] === undefined) continue;
+  const gaps = fitGapRows(plan);
+  map.style.setProperty("--fit-columns", gaps.length);
+  for (const gap of gaps) {
     const cell = document.createElement("div");
     const title = document.createElement("span");
     title.textContent = gap.short;
     const claim = document.createElement("span");
-    const owners = [...plan.jobs.values()].filter(job => job.gap === id);
+    const { id, owners } = gap;
     claim.textContent = owners.map(job => job.player.label).join(" · ") || "Open";
     cell.dataset.open = String(!owners.length);
     if (id.startsWith("a")) cell.dataset.inner = id.slice(1).toLowerCase();
@@ -2846,7 +2942,6 @@ $("run-play").addEventListener("click", togglePlayback);
 $("time-slider").addEventListener("input", event => seek(Number(event.target.value)));
 $("path-view").addEventListener("change", event => {
   paths = event.target.value;
-  if (paths === "none") showFitPaths = false;
   coverageFocus = [];
   fitFocus = null;
   drawField();
@@ -2875,6 +2970,12 @@ for (const [button, dialog] of [["open-setup", "setup-dialog"], ["open-film", "f
   });
 }
 $("open-coverage").addEventListener("click", () => isRunPlay(film() || play) ? showRunFits() : showCoverage());
+$("field-fit-toggle").addEventListener("click", () => {
+  if (gesture || seriesRun) return;
+  if (atEdit) setFieldFits(!showFitPaths);
+  else showRunFits();
+});
+$("field-fit-assignments").addEventListener("click", () => showRunFits());
 $("coverage-run-fits").addEventListener("click", () => showRunFits());
 $("fit-coverage").addEventListener("click", showCoverage);
 $("run-front").addEventListener("change", event => {
@@ -2888,10 +2989,10 @@ $("run-edge").addEventListener("change", event => {
 $("fit-jobs").addEventListener("click", () => fitTab(false));
 $("fit-film").addEventListener("click", () => fitTab(true));
 $("fit-overlay").addEventListener("click", () => {
-  if (paths === "none") $("path-view").value = paths = "team";
-  showFitPaths = !(atEdit && showFitPaths);
+  const show = !(atEdit && showFitPaths);
   $("run-fits-dialog").close();
-  resetToEdit();
+  if (!atEdit) resetToEdit();
+  setFieldFits(show);
   $("pitch").scrollIntoView({ block: "nearest" });
 });
 $("compare-run-plans").addEventListener("click", showRunLab);
