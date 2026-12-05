@@ -1,5 +1,5 @@
-import { ZONES, zoneAnchor } from "./defense-book.js?rev=18";
-import { FIELD } from "./situation.js?rev=13";
+import { ZONES, zoneAnchor } from "./defense-book.js?rev=21";
+import { FIELD } from "./situation.js?rev=21";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -84,18 +84,29 @@ function capRead(unit, defender, threats) {
   return { goal: [x, y], focus, split };
 }
 
+function zoneSide(job) {
+  return job.zone?.endsWith("Left") ? "left" : job.zone?.endsWith("Right") ? "right" : job.side;
+}
+
 function flatRead(unit, defender, threats) {
-  const job = defender.coverage;
+  const { coverage: job } = defender;
   const base = zoneAnchor(defender.player, job.zone);
-  const sign = job.zone?.endsWith("Left") ? -1 : job.zone?.endsWith("Right") ? 1 : job.side === "left" ? -1 : 1;
+  const sideName = zoneSide(job);
+  const sign = sideName === "left" ? -1 : 1;
   const side = threats.filter(threat => (threat.aheadX - unit.read.center) * sign > 6.15
     && Math.abs(threat.x - base[0]) < 12.4);
   const flat = side.filter(threat => threat.y >= -2.0 && threat.y <= 6
     && (threat.vx * sign > 1.5 || threat.branch === "out" || !threat.vertical && threat.y >= 2 && Math.abs(threat.x - base[0]) < 5.2))
     .sort((a, b) => range(base, a) - range(base, b))[0];
-  if (job.technique === "hardFlat") {
+  if (job.technique === "hardFlat" || job.technique === "cloud") {
     if (flat) return { focus: flat, goal: [base[0] * .19 + flat.aheadX * .81, Math.max(1.0, flat.y + .7)] };
-    const outsideRelease = side.find(threat => threat.vertical && Math.abs(threat.x - base[0]) <= 6.5);
+    const first = unit.read[sideName][0]?.id;
+    const outsideRelease = side.find(threat => threat.vertical && Math.abs(threat.x - base[0]) <= 6.5
+      && (job.technique !== "cloud" || threat.id === first));
+    if (job.technique === "cloud" && outsideRelease) {
+      return { focus: outsideRelease, goal: [base[0] * .42 + outsideRelease.x * .58,
+        Math.min(8.2, Math.max(base[1], outsideRelease.y - .58))] };
+    }
     return { goal: outsideRelease ? [base[0] * .65 + outsideRelease.x * .35, Math.min(7.3, Math.max(base[1], outsideRelease.y + .75))] : base };
   }
   const curl = side.filter(threat => threat.y >= 5.25 && threat.y <= 12.5 && Math.abs(threat.x - base[0]) < 7.4
@@ -106,6 +117,23 @@ function flatRead(unit, defender, threats) {
     return { focus: curl, goal: [width * .68 + base[0] * .32, Math.max(4.3, Math.min(10.8, curl.y - .75))] };
   }
   return flat ? { focus: flat, goal: [flat.aheadX * .72 + base[0] * .28, Math.max(2.2, flat.y + 2.55)] } : { goal: base };
+}
+
+function underneathCarry(unit, defender, threats, decisions) {
+  const job = defender.coverage;
+  const side = zoneSide(job);
+  const id = unit.read[side][1]?.id;
+  const sign = side === "left" ? -1 : 1;
+  const key = threats.find(threat => threat.id === id && threat.vertical
+    && (threat.aheadX - unit.read.center) * sign >= 1.6 && Math.abs(threat.aheadX - unit.read.center) < 17.7);
+  if (!key || key.id === job.seamPassed) return flatRead(unit, defender, threats);
+  const help = key.y >= 9.5 && unit.units.find(other => other !== defender && deepJob(other.coverage)
+    && (decisions.get(other)?.focus?.id === id || trueMatch(other) === id) && inPhase(other, key));
+  if (help) {
+    job.seamPassed = id;
+    return flatRead(unit, defender, threats.filter(threat => threat.id !== id));
+  }
+  return { focus: key, carry: true, goal: [key.aheadX - sign * .56, Math.max(4.65, key.y - .62)] };
 }
 
 function robberRead(unit, defender, threats) {
@@ -172,13 +200,23 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   const previous = job.focus;
   job.focus = focus?.id || null;
   job.goal = decision.goal;
+  if (decision.carry) {
+    job.last = "Underneath carry · " + focus.label;
+    const key = defender.player.id + ":underneath:" + focus.id;
+    if (!unit.releases.has(key)) {
+      unit.releases.add(key);
+      emit(unit, time, unit.label(defender.player) + " carried " + focus.label + " underneath.", [[defender.player.id, focus.id]]);
+    }
+  } else if (job.technique === "seamCarry") job.last = "";
   if (previous && previous !== job.focus) {
     const released = threats.find(threat => threat.id === previous);
     const support = released && unit.defense.find(other => {
       if (other === defender) return false;
       const taking = decisions.get(other)?.focus?.id === previous || trueMatch(other) === previous;
       if (!taking) return false;
-      if (deepJob(job) || deepJob(other.coverage)) return released.deep && inPhase(other, released);
+      if (deepJob(job) || deepJob(other.coverage)) {
+        return (deepJob(other.coverage) || trueMatch(other) === previous) && released.deep && inPhase(other, released);
+      }
       return job.technique === "wall" && other.coverage?.technique === "wall" && crossing(released) && wallCanTake(other, released);
     });
     const key = defender.player.id + ":" + support?.player.id + ":" + previous;
@@ -211,14 +249,17 @@ export function readZoneAssignments(unit, time, emit) {
   const threats = readThreats(unit, time);
   const decisions = new Map();
   const walls = [];
+  const seams = [];
   for (const defender of unit.units) {
     if (defender.matched) continue;
     const job = defender.coverage;
     if (deepJob(job)) decisions.set(defender, capRead(unit, defender, threats));
     else if (job.technique === "wall") walls.push(defender);
+    else if (job.technique === "seamCarry") seams.push(defender);
     else if (job.technique === "robber") decisions.set(defender, robberRead(unit, defender, threats));
-    else if (job.technique === "hardFlat" || job.technique === "curlFlat") decisions.set(defender, flatRead(unit, defender, threats));
+    else if (["hardFlat", "curlFlat", "cloud"].includes(job.technique)) decisions.set(defender, flatRead(unit, defender, threats));
   }
   assignWalls(unit, walls, threats, decisions);
+  for (const defender of seams) decisions.set(defender, underneathCarry(unit, defender, threats, decisions));
   for (const [defender, decision] of decisions) recordRead(unit, defender, decision, decisions, threats, time, emit);
 }

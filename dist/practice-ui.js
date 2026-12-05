@@ -1,11 +1,11 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=13";
-import { FORMATIONS } from "./simulation.js?rev=16";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=21";
+import { FORMATIONS } from "./simulation.js?rev=21";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, exampleScript, importPractice, makePracticeRep, makeScript,
   matchupName, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=16";
-import { drawScoutCard } from "./scout-card.js?rev=19";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=16";
+} from "./practice.js?rev=21";
+import { drawScoutCard } from "./scout-card.js?rev=21";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=21";
 
 const $ = id => document.getElementById(id);
 

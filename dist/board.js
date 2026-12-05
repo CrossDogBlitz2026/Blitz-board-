@@ -4,31 +4,32 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=19";
+} from "./simulation.js?rev=21";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=19";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=21";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=21";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=16";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=19";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=18";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=18";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=21";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=21";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=21";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, jobText, backCoverageTarget } from "./run-fits.js?rev=19";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=16";
+  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget } from "./run-fits.js?rev=21";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=21";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { mountPractice } from "./practice-ui.js?rev=19";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=16";
-import { mountCallLibrary } from "./call-library-ui.js?rev=16";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
-import { mountGamePlan } from "./game-plan-ui.js?rev=19";
-import { analyzeMatchups } from "./analysis.js?rev=19";
-import { readOrder } from "./quarterback.js?rev=18";
+import { mountPractice } from "./practice-ui.js?rev=21";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=21";
+import { mountCallLibrary } from "./call-library-ui.js?rev=21";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=21";
+import { mountGamePlan } from "./game-plan-ui.js?rev=21";
+import { analyzeMatchups } from "./analysis.js?rev=21";
+import { readOrder } from "./quarterback.js?rev=21";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
-import { CHIP_TIMINGS, canChip, usesChipRelease, chipTargetFor, chuckTargetFor, isTightEnd } from "./snap-contact.js?rev=16";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=21";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -445,6 +446,14 @@ function defenseAssignment(player, container) {
         }
       }, "defense");
     }));
+  if (["man", "zone"].includes(player.kind)) {
+    options.append(addSelect("At the line", [["", "As aligned"], ...optionPairs(PRESS_TECHNIQUES)], player.pressTechnique || "", technique => {
+      changed(() => {
+        if (technique) player.pressTechnique = technique;
+        else delete player.pressTechnique;
+      }, "defense");
+    }));
+  }
   if (player.kind === "blitz") {
     const gaps = player.path.length ? [["custom", "Drawn rush path"], ...optionPairs(GAPS)] : optionPairs(GAPS);
     const aligned = fieldSetup.defense.find(defender => defender.id === player.id);
@@ -701,14 +710,17 @@ function fieldAssignment(player) {
     const fit = call.type === "run" && fitPreview?.jobs.get(player.id);
     if (fit?.role === "back") return "Man on " + fit.target + " · from snap";
     if (fit) return "Run fit · " + jobText(fit);
+    const press = player.pressTechnique === "bail" ? "Press bail" : player.pressTechnique === "jam" ? "Press" : "";
     if (player.kind === "zone") {
       const job = coveragePreview?.jobs.get(player.id);
       const landmark = ZONES[job?.zone || player.zone]?.name;
+      if (press) return press + " · " + (job?.name || landmark || "Zone");
       return player.path.length ? "Drawn zone drop" : landmark ? "Zone · " + landmark : "Zone coverage";
     }
     if (player.kind === "man") {
       const receiver = play.offense.find(item => item.id === player.target);
-      return receiver ? "Man on " + receiver.label + (backCoverageTarget(player, play.offense) ? " · from snap" : "") : "Man coverage";
+      return receiver ? (press ? press + " · " : "") + "Man on " + receiver.label +
+        (backCoverageTarget(player, play.offense) ? " · from snap" : "") : "Man coverage";
     }
     if (player.kind === "spy") return "QB spy";
     if (player.chuckTarget) return "Chuck TE & rush";
@@ -959,7 +971,7 @@ function updateTransport() {
 function refresh() {
   situation = gameSituation(play);
   play.defense = alignCoverage(play);
-  fieldSetup = { ...play, defense: alignRunFront(play) };
+  fieldSetup = { ...play, defense: alignPress({ ...play, defense: alignRunFront(play) }) };
   motionPreview = buildMotion(fieldSetup);
   const atSnap = motionPreview ? { ...fieldSetup, offense: motionPreview.offense, defense: motionPreview.defense } : fieldSetup;
   coveragePreview = coveragePlan(atSnap);
@@ -1291,6 +1303,12 @@ function fieldPaths(setup) {
           protectionJob(contactLook, receiver.id) !== "block");
         if (target) arrow([playerOrigin(player), playerOrigin(target)], "#deb9ff", { dash: [3, 4], alpha: .86, width: 1.85, head: false });
       }
+      if (contactLook && team === "defense" && player.pressTechnique === "jam") {
+        const target = pressTargetFor(contactLook, player);
+        if (target && distance(playerOrigin(player), playerOrigin(target)) < 2.25) {
+          arrow([playerOrigin(player), playerOrigin(target)], "#ffbbab", { head: false, alpha: .88, width: 2.2 });
+        }
+      }
       if (active && !live && team === "defense" && player.kind === "man") {
         const receiver = players.offense.find(offense => offense.id === player.target);
         if (receiver) arrow([path.at(-1) || playerOrigin(player), playerOrigin(receiver)], colors.defense, { dash: [4, 5], head: false, alpha: .76 });
@@ -1524,11 +1542,10 @@ function drawRunFits(setup, frame) {
     const active = focused ? job?.gap === selectedFitGap : selected.defense === player.id;
     if ((!showFitPaths && paths === "selected" && !active) || !job || job.role === "deep" ||
         (!showFitPaths && !active && !job.gap && job.role !== "back")) continue;
-    const y = job.role === "alley" ? 3.4 : ["gap", "dive", "spill"].includes(job.role) ? .12 : .85;
     const moving = gesture?.tool === "move" && gesture.team === "defense" && gesture.id === player.id;
     const back = job.role === "back" && setup.offense.find(receiver => receiver.id === job.target);
     const color = back ? colors.defense : showFitPaths && job.role === "alley" ? "#bfe6d6" : "#ffda97";
-    arrow([moving ? gesture.point : playerOrigin(player), back ? playerOrigin(back) : [job.x, y]], color, {
+    arrow([moving ? gesture.point : playerOrigin(player), back ? playerOrigin(back) : fitLandmark(job)], color, {
       width: active ? 2.85 : 1.65, alpha: active ? .98 : focused ? .24 : .72,
       dash: job.level === "line" ? [] : [4, 4], head: !back, outline: Boolean(focused && active)
     });
@@ -1616,8 +1633,8 @@ function drawField() {
       const from = frame.defense[setup.defense.findIndex(player => player.id === defender)];
       const to = frame.offense[setup.offense.findIndex(player => player.id === receiver)];
       if (!from || !to) continue;
-      const contact = technique === "chip" || technique === "chuck";
-      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff"
+      const contact = ["chip", "chuck", "press"].includes(technique);
+      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff" : technique === "press" ? "#ffbbab"
         : coverageFocus.length ? "#b9eaff" : technique ? "#a4dcc976" : "#b9eaff9d";
       line(pointOnScreen(from), pointOnScreen(to), color, contact || coverageFocus.length ? 2.4 : 1.3, [4, 4]);
     }
@@ -2081,7 +2098,7 @@ function showDrive() {
         $("drive-dialog").close();
         startFilm(entry.setup, simulate(entry.setup, {
           seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
-          legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules
+          legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules, runFitVersion: entry.runFitVersion ?? 1
         }));
       });
       watch.setAttribute("aria-label", "Watch " + (offense || "the snap") + " · " + down);
@@ -2303,16 +2320,19 @@ function showCoverage() {
     summary.textContent = player.kind === "blitz" ? "Chuck " + (player.chuckTarget === "auto" ? "nearby TE" : player.chuckTarget) + ", then rush"
       : job?.name || (player.kind === "man" ? "Man · " + (man?.label || "receiver") : "QB spy");
     const carry = matching.find(option => option.id === player.id);
-    if (carry || job?.zone) {
+    const press = PRESS_TECHNIQUES[player.pressTechnique];
+    const pressTarget = press && pressTargetFor(planned, player);
+    if (carry || job?.zone || press) {
       const extra = document.createElement("small");
-      extra.textContent = carry ? carry.assignment : ZONES[job.zone]?.name || "";
+      extra.textContent = [press ? press.name + (pressTarget ? " · " + pressTarget.label : "") : "",
+        carry ? carry.assignment : ZONES[job?.zone]?.name].filter(Boolean).join(" · ");
       summary.append(extra);
     }
   }
   const events = $("coverage-events");
   events.replaceChildren();
   const reviewEvents = [...(recorded?.coverage?.notes || []),
-    ...(recorded?.events.filter(event => event.technique === "chuck" || event.technique === "back-man") || [])]
+    ...(recorded?.events.filter(event => ["chuck", "back-man", "press"].includes(event.technique)) || [])]
     .sort((a, b) => a.time - b.time);
   for (const event of reviewEvents) {
     const row = document.createElement("li");
@@ -2423,15 +2443,22 @@ function showRunFits(open = true) {
   const setup = historical || play;
   const recorded = !atEdit && preview;
   const atSnap = historical && recorded?.motion;
-  const plan = historical ? runFitPlan(atSnap ? { ...setup, offense: atSnap.offense, defense: atSnap.defense } : setup,
-    { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read, prepared: Boolean(atSnap), backManRules: recorded?.coverageVersion >= 3 }) : fitPreview;
+  const reviewed = atSnap ? { ...setup, offense: atSnap.offense, defense: atSnap.defense } : setup;
+  const aligned = historical && !atSnap ? { ...reviewed, defense: alignCoverage(reviewed) } : reviewed;
+  const positioned = historical && !atSnap ? { ...aligned, defense: alignPress({ ...aligned, defense: alignRunFront(aligned) }) } : aligned;
+  const plan = historical ? runFitPlan(positioned, { readID: OFFENSIVE_CALLS[setup.offenseCall].run?.read,
+    prepared: true, backManRules: recorded?.coverageVersion >= 3, version: recorded?.runFitVersion ?? 1 }) : fitPreview;
   makeOptions($("run-front"), optionPairs(RUN_FRONTS).filter(([key]) => runFrontFitsPackage(setup, key)), plan.front);
   makeOptions($("run-edge"), optionPairs(RUN_EDGES), plan.edge);
   $("run-front").disabled = $("run-edge").disabled = Boolean(historical);
   $("fit-overlay").textContent = showFitPaths && atEdit ? "Hide fit paths" : "Show fits on field";
   $("fit-front-note").textContent = RUN_FRONTS[plan.front].note;
   const missing = plan.uncovered.map(id => RUN_GAPS[id].name).join(", ");
-  $("fit-note").textContent = RUN_EDGES[plan.edge].note + (missing ? " No primary fit drawn for " + missing + "." : "");
+  const openEdge = plan.version >= 2 && plan.missingForce.map(sign => sign < 0 ? "left" : "right").join(" and ");
+  $("fit-note").textContent = RUN_EDGES[plan.edge].note;
+  const warnings = [missing ? "Unassigned gaps: " + missing : "", openEdge ? "No force defender: " + openEdge : ""].filter(Boolean);
+  $("fit-alert").textContent = warnings.join(" · ");
+  $("fit-alert").hidden = !warnings.length;
 
   const map = $("fit-map");
   map.replaceChildren();
@@ -2453,8 +2480,7 @@ function showRunFits(open = true) {
 
   const rows = $("fit-job-rows");
   rows.replaceChildren();
-  const starters = [...plan.jobs.values()].filter(job => job.role !== "deep");
-  for (const job of starters) {
+  for (const job of plan.jobs.values()) {
     const row = rows.insertRow();
     row.insertCell().textContent = job.player.name;
     row.insertCell().textContent = jobText(job);

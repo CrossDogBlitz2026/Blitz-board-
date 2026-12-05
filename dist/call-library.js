@@ -1,7 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=16";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=15";
-import { applyHash, gameSituation } from "./situation.js?rev=13";
-import { motionPlayers } from "./motion.js?rev=13";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=21";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=21";
+import { applyHash, gameSituation } from "./situation.js?rev=21";
+import { motionPlayers } from "./motion.js?rev=21";
 import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const CALL_KINDS = {
@@ -44,8 +44,10 @@ export function describeCall(entry) {
   }
   if (entry.kind === "defense") {
     const chucks = play.defense.filter(p => p.chuckTarget && p.kind === "blitz").map(p => p.label);
+    const press = play.defense.some(p => p.pressTechnique && ["man", "zone"].includes(p.kind));
     return [DEFENSE_PACKAGES[defensePackageID(play)].name, DEFENSIVE_CALLS[play.defenseCall].name,
-      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name, chucks.length && chucks.join(", ") + " chuck & rush"].filter(Boolean).join(" · ");
+      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name, press && "Press alignment",
+      chucks.length && chucks.join(", ") + " chuck & rush"].filter(Boolean).join(" · ");
   }
   return matchupName(play);
 }

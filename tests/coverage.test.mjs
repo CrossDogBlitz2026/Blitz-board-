@@ -96,8 +96,8 @@ function underneathLook(jobs, assignments) {
   const play = createPlay("blank", "cover3");
   const offense = play.offense.map(player => ({ player, pos: [player.x, player.y] }));
   const defense = play.defense.filter(player => jobs[player.id]).map(player => {
-    const { zone, pos } = jobs[player.id];
-    return { player: { ...player, kind: "zone", zone }, pos };
+    const { zone, pos, zoneTechnique } = jobs[player.id];
+    return { player: { ...player, kind: "zone", zone, zoneTechnique }, pos };
   });
   const notes = [];
   for (const [id, path] of Object.entries(assignments)) player(play, "offense", id).path = path;
@@ -135,6 +135,58 @@ test("a curl-flat defender protects the higher route when the flat is threatened
   assert.equal(state("SS").focus, "Y");
   assert.equal(state("RCB").focus, "Z");
   assert.ok(state("SS").goal[1] > state("RCB").goal[1] + 2);
+});
+
+test("the underneath defender stays with the seam until deep help takes over", () => {
+  for (const ready of [false, true]) {
+    const { move, read, state, notes } = underneathLook({
+      SS: { zone: "curlRight", zoneTechnique: "seamCarry", pos: [10.6, 6.25] },
+      FS: { zone: "thirdRight", pos: [ready ? 11 : 20.35, 13.8] }
+    }, { Y: [[10.2, 25]] });
+    move("Y", 10.2, 5.8);
+    read(.4);
+    assert.equal(state("SS").focus, "Y");
+    assert.ok(notes.some(note => note.text.includes("carried Y underneath")));
+    move("Y", 10.2, 10.7);
+    read(.88);
+    assert.equal(notes.some(note => /passed Y over the top/.test(note.text) && hasLink(note.links, "FS", "Y")), ready);
+    assert.equal(state("SS").focus, ready ? null : "Y");
+    if (!ready) assert.ok(state("SS").goal[1] < 10.7);
+  }
+});
+
+test("press changes the receiver's release and press bail gains depth without a jam", () => {
+  const play = createPlay("verts", "cover1");
+  const corner = player(play, "defense", "LCB");
+  const off = simulate(play, { seed: 12 });
+  corner.pressTechnique = "jam";
+  const jam = simulate(play, { seed: 12 });
+  assert.ok(jam.events.some(event => event.technique === "press" && /jammed X/.test(event.text)));
+  assert.ok(jam.frames.some(frame => hasLink(frame.contacts, "LCB", "X")));
+  assert.ok(position(play, frameAt(off, .5), "offense", "X")[1] - position(play, frameAt(jam, .5), "offense", "X")[1] >= 1);
+  corner.pressTechnique = "bail";
+  const bail = simulate(play, { seed: 12 });
+  assert.ok(bail.events.some(event => event.technique === "press" && event.text.includes("bailed")));
+  assert.ok(bail.frames.every(frame => !hasLink(frame.contacts, "LCB", "X")));
+  assert.ok(position(play, frameAt(bail, .3), "defense", "LCB")[1] > position(play, frameAt(jam, .3), "defense", "LCB")[1] + 1);
+
+  Object.assign(corner, { pressTechnique: "jam", fixedAlignment: true, y: 8.5 });
+  const fixed = simulate(play, { seed: 12 });
+  assert.equal(position(play, fixed.frames[0], "defense", "LCB")[1], 8.5);
+  assert.ok(fixed.events.every(event => event.technique !== "press"));
+});
+
+test("Cloud rotates a safety over the outside receiver while the corner plays underneath", () => {
+  for (const [side, corner, key] of [["Left", "LCB", "X"], ["Right", "RCB", "Z"]]) {
+    const play = createPlay("verts", "cloud" + side);
+    const film = simulate(play, { seed: 12 });
+    assert.equal(player(play, "defense", "SS").zone, "third" + side);
+    assert.equal(player(play, "defense", corner).zoneTechnique, "cloud");
+    assert.ok(film.events.some(event => event.technique === "press" && hasLink(event.links, corner, key)));
+    const frame = frameAt(film, 1.2);
+    assert.ok(position(play, frame, "defense", "SS")[1] > position(play, frame, "offense", key)[1]);
+    assert.ok(position(play, frame, "defense", corner)[1] <= 8.2);
+  }
 });
 
 test("a counted snap stores its coverage version and replays the same result", () => {

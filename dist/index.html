@@ -7,7 +7,7 @@
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
   <link rel="stylesheet" href="./styles.css?rev=20">
-  <script type="module" src="./board.js?rev=20"></script>
+  <script type="module" src="./board.js?rev=21"></script>
 </head>
 <body>
   <header class="app-header">
@@ -311,6 +311,7 @@
       <summary>Coverage notes and sources</summary>
       <p>The board uses one set of coaching rules per call. Teams vary in how they handle releases, landmarks, and formation checks.</p>
       <p><a href="https://blogs.usafootball.com/blog/5054/how-nfl-teams-are-using-the-scissors-concept" target="_blank" rel="noopener">USA Football on Quarters</a> · <a href="https://bleacherreport.com/articles/2486941-nfl-101-introducing-trap-coverage" target="_blank" rel="noopener">Matt Bowen on trap coverage</a> · <a href="https://www.matchquarters.com/p/three-coverages-to-carry-this-fall" target="_blank" rel="noopener">MatchQuarters on Poach</a></p>
+      <p><a href="https://bleacherreport.com/articles/2047445-nfl-101-introducing-the-basics-of-cover-3" target="_blank" rel="noopener">Matt Bowen on Cover 3 Cloud</a> · <a href="https://www.xandolabs.com/wp-content/uploads/2023/12/The-Quarters-Coverage-Study-1.pdf#page=21" target="_blank" rel="noopener">Pat Narduzzi on press technique</a></p>
     </details>
   </dialog>
 
@@ -326,6 +327,7 @@
         <label class="input-label"><span>Edge rule</span><select id="run-edge"></select></label>
       </div>
       <p id="fit-note" class="dialog-help"></p>
+      <p id="fit-alert" class="coverage-check" role="status" hidden></p>
       <div id="fit-map" class="fit-map" aria-label="Run gaps and their primary defenders"></div>
       <div class="review-tools fit-actions">
         <button id="compare-run-plans" type="button" class="button primary">Compare plans</button>
@@ -340,7 +342,7 @@
         <p id="fit-front-note"></p>
         <p>A gaps sit between the center and guards. B gaps sit between the guards and tackles. Attaching a tight end creates a D gap outside him and leaves the C gap between him and the tackle.</p>
         <p><a href="https://www.afca.com/using-pullers-to-control-space-and-create-running-lanes/" target="_blank" rel="noopener">AFCA on pullers</a> · <a href="https://www.afca.com/simplifying-your-2nd-level-run-fits/" target="_blank" rel="noopener">AFCA on run fits and pursuit</a></p>
-        <p><a href="https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense" target="_blank" rel="noopener">USA Football on force and cutback</a> · <a href="https://blogs.usafootball.com/blog/6144/how-st-john-bosco-s-spread-option-offense-helped-josh-rosen-show-his-stuff-in-high-school" target="_blank" rel="noopener">USA Football on scrape exchange</a></p>
+        <p><a href="https://blogs.usafootball.com/blog/678/here" target="_blank" rel="noopener">USA Football on wrong-arming kick-outs</a> · <a href="https://blogs.usafootball.com/blog/7717/defending-the-zone-with-fill-and-fold" target="_blank" rel="noopener">USA Football on zone read and scrape exchange</a></p>
       </details>
     </div>
     <div id="fit-film-view" hidden>

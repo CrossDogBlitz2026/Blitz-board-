@@ -1,9 +1,9 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=19";
-import { gameSituation, hashOffset } from "./situation.js?rev=13";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=16";
-import { alignRunFront, runFitPlan } from "./run-fits.js?rev=19";
-import { buildMotion } from "./motion.js?rev=13";
-import { usesChipRelease, chipTargetFor, chuckTargetFor } from "./snap-contact.js?rev=16";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=21";
+import { gameSituation, hashOffset } from "./situation.js?rev=21";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=21";
+import { alignRunFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=21";
+import { buildMotion } from "./motion.js?rev=21";
+import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=21";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
@@ -79,7 +79,8 @@ export function drawScoutCard(canvas, play, focus) {
   if (state.toGo < state.goal - .05 && state.toGo < top) {
     path([[FIELD.left, state.toGo], [FIELD.right, state.toGo]], "#78827f", { dash: [3, 6], width: 1.3 });
   }
-  const prepared = { ...play, defense: alignRunFront({ ...play, defense: alignCoverage(play) }) };
+  const linedUp = { ...play, defense: alignRunFront({ ...play, defense: alignCoverage(play) }) };
+  const prepared = { ...linedUp, defense: alignPress(linedUp) };
   const motion = buildMotion(prepared);
   const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;
   const call = OFFENSIVE_CALLS[play.offenseCall];
@@ -107,9 +108,8 @@ export function drawScoutCard(canvas, play, focus) {
     const fitted = fits?.jobs.get(p.id);
     if (fitted) {
       if (fitted.role === "deep") continue;
-      const depth = fitted.role === "alley" ? 3.4 : fitted.role === "gap" || fitted.role === "dive" ? .15 : .9;
       const back = fitted.role === "back" && snap.offense.find(receiver => receiver.id === fitted.target);
-      path([origin(p), back ? origin(back) : [fitted.x, depth]], ink.defense, { head: !back, dash: [6, 4], width: 2.3 });
+      path([origin(p), back ? origin(back) : fitLandmark(fitted)], ink.defense, { head: !back, dash: [6, 4], width: 2.3 });
     } else {
       const zone = coverage?.get(p.id)?.zone;
       const route = defensePath(zone ? { ...p, zone } : p, snap.offense);
@@ -117,6 +117,12 @@ export function drawScoutCard(canvas, play, focus) {
       if (!run && p.chuckTarget) {
         const target = chuckTargetFor(snap, p, receiver => protectionJob(snap, receiver.id) !== "block");
         if (target) path([origin(p), origin(target)], "#744d91", { dash: [3, 4], width: 2 });
+      }
+      if (!run && p.pressTechnique === "jam") {
+        const target = pressTargetFor(snap, p);
+        if (target && Math.hypot(p.x - target.x, p.y - target.y) < 2.25) {
+          path([origin(p), origin(target)], "#a34f42", { width: 2.25 });
+        }
       }
       if (p.kind === "man") {
         const target = snap.offense.find(receiver => receiver.id === p.target);

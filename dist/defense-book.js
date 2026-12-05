@@ -20,7 +20,9 @@ export const ZONES = {
 export const ZONE_TECHNIQUES = {
   drop: { name: "Landmark drop", note: "Settle at the drawn spot or zone landmark. Break when the ball is thrown." },
   hardFlat: { name: "Hard flat", note: "Drive the first short outside release. Stay underneath the throw." },
+  cloud: { name: "Cloud flat", note: "Protect the short outside throw and sink under No. 1 when the flat is clear. A deep defender plays over the top." },
   curlFlat: { name: "Curl to flat", note: "Sink under the curl first. Widen when a receiver threatens the flat." },
+  seamCarry: { name: "Underneath vertical carry", note: "Carry No. 2 underneath a vertical release until the deep defender takes it. Work back to the curl or flat after the exchange." },
   wall: { name: "Hook wall", note: "Get inside a shallow crosser or seam. Pass crossers to a nearby hook defender." },
   cap: { name: "Deep cap", note: "Stay over vertical threats in your zone. Split two threats and pass a route once the next defender is in position." },
   robber: { name: "Robber", note: "Read inside breaks and cut under digs and crossers in the middle." },
@@ -60,6 +62,20 @@ const quarters = {
   LCB: read("quarterLO", "leftCorner"), RCB: read("quarterRO", "rightCorner"),
   FS: read("quarterLI", "leftSafety"), SS: read("quarterRI", "rightSafety")
 };
+
+function cloudCall(side) {
+  const left = side === "Left";
+  const away = left ? "Right" : "Left";
+  return {
+    name: "Cover 3 Cloud " + side, group: "zone",
+    note: "The " + side.toLowerCase() + " corner reroutes No. 1 and plays the flat. A safety replaces him in the deep third.",
+    align: { FS: [left ? 8.8 : -8.8, 13.7], SS: [left ? -11.1 : 11.1, 13.2],
+      NCB: [left ? 10.4 : -10.4, 5.4], [left ? "RCB" : "LCB"]: [left ? 20.1 : -20.1, 7.1] },
+    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curl" + away),
+      [left ? "LCB" : "RCB"]: { ...cover("flat" + side, "cloud"), pressTechnique: "jam" },
+      [left ? "RCB" : "LCB"]: cover("third" + away), SS: cover("third" + side), FS: cover("deep") }
+  };
+}
 
 export const DEFENSIVE_CALLS = {
   overload: {
@@ -108,6 +124,16 @@ export const DEFENSIVE_CALLS = {
     align: thirdShell,
     jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlLeft"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
   },
+  cloudLeft: cloudCall("Left"),
+  cloudRight: cloudCall("Right"),
+  seamThree: {
+    name: "Cover 3 · Underneath Seam Carry", group: "zone",
+    note: "Curl-flat defenders carry No. 2 from underneath. The three deep defenders stay over the top.",
+    align: thirdShell,
+    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"),
+      NCB: cover("curlLeft", "seamCarry"), SS: cover("curlRight", "seamCarry"),
+      LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
+  },
   chuckThree: {
     name: "Cover 3 · Chuck & Rush", group: "zone",
     note: "The right end disrupts a nearby tight end at the line, then rushes. The secondary plays three deep.",
@@ -131,6 +157,14 @@ export const DEFENSIVE_CALLS = {
     name: "Cover 1 Robber", group: "man", note: "Man underneath with a post safety and an extra defender cutting in-breaking throws.",
     align: { FS: [0, 14.2], SS: [3.6, 10] },
     jobs: { ...front, WILL: man("RB"), MIKE: man("Y"), NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("deep"), SS: cover("hook", "robber") }
+  },
+  pressOne: {
+    name: "Cover 1 · Press Man", group: "man",
+    note: "Outside corners and the nickel challenge the release, then follow their receivers. A post safety plays deep middle.",
+    align: { FS: [0, 14.2], SS: [3.6, 10] },
+    jobs: { ...front, WILL: man("RB"), MIKE: man("Y"), SS: cover("hook", "robber"), FS: cover("deep"),
+      LCB: { ...man("X"), pressTechnique: "jam" }, RCB: { ...man("Z"), pressTechnique: "jam" },
+      NCB: { ...man("H"), pressTechnique: "jam" } }
   },
   palms: {
     name: "Palms · 2 Read", group: "match", pattern: "palms",

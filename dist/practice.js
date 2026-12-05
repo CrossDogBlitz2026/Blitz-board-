@@ -1,13 +1,13 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=16";
-import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=13";
-import { MOTION_SPOTS } from "./motion.js?rev=13";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=15";
-import { callName } from "./call-library.js?rev=16";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=21";
+import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=21";
+import { MOTION_SPOTS } from "./motion.js?rev=21";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=21";
+import { callName } from "./call-library.js?rev=21";
 import { RUN_BLOCK_TYPES } from "./run-action.js?rev=13";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES } from "./defense-personnel.js?rev=15";
-import { CHIP_TIMINGS } from "./snap-contact.js?rev=16";
-export { matchupName } from "./call-library.js?rev=16";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=21";
+export { matchupName } from "./call-library.js?rev=21";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -78,7 +78,7 @@ function validSide(roster, ids, defense) {
       && (player.chipTime == null || CHIP_TIMINGS.some(([seconds]) => seconds === player.chipTime));
     if (!["front", "linebacker", "corner", "safety"].includes(player.role) || !["zone", "man", "blitz", "spy"].includes(player.kind)) return false;
     if (player.kind === "man" && !ATTACK.includes(player.target)) return false;
-    return optional(GAPS, player.gap) && optional(ZONES, player.zone)
+    return optional(GAPS, player.gap) && optional(ZONES, player.zone) && optional(PRESS_TECHNIQUES, player.pressTechnique)
       && (player.chuckTarget == null || ["auto", "Y", "H"].includes(player.chuckTarget))
       && optional(DEFENDER_TYPES, player.defenderType) && optional(DEFENDER_TYPES, player.baseDefenderType);
   });
