@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 export function mountBoardShell() {
   const workspace = $("workspace");
   const tabs = $("inspector-tabs");
+  const selection = $("field-selection");
   const waypoints = $("point-tools");
   const workflows = $("board-workflows");
   const wide = matchMedia("(min-width: 1160px)");
@@ -28,6 +29,8 @@ export function mountBoardShell() {
     if (next === docked) return;
     docked = next;
     workspace.toggleAttribute("data-docked", docked);
+    if (docked) selection.removeAttribute("aria-haspopup");
+    else selection.setAttribute("aria-haspopup", "dialog");
     $(docked ? "inspector-tabs-slot" : "inspector-inline").append(tabs);
     $(docked ? "waypoints-slot" : "waypoints-inline").append(waypoints);
     $(docked ? "workflows-slot" : "workflows-inline").append(workflows);
@@ -51,6 +54,19 @@ export function mountBoardShell() {
     selectPane(active);
   }
 
+  const view = $("field-view");
+  document.addEventListener("pointerdown", event => {
+    if (view.open && !view.contains(event.target)) view.open = false;
+  });
+  view.addEventListener("focusout", event => {
+    if (event.relatedTarget && !view.contains(event.relatedTarget)) view.open = false;
+  });
+  view.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !view.open) return;
+    event.preventDefault();
+    view.open = false;
+    $("field-view-trigger").focus();
+  });
   const expand = $("expand-field");
   expand.addEventListener("click", () => {
     const focused = workspace.classList.toggle("field-expanded");
@@ -67,6 +83,7 @@ export function mountBoardShell() {
 
   return {
     open(id) {
+      view.open = false;
       const dialog = $(id);
       for (const current of document.querySelectorAll("dialog[open]:not([data-docked])")) {
         if (current !== dialog) current.close();

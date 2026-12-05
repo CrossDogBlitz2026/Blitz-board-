@@ -23,7 +23,7 @@ import { mountCallLibrary } from "./call-library-ui.js?rev=16";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
 import { mountGamePlan } from "./game-plan-ui.js?rev=16";
 import { readOrder } from "./quarterback.js?rev=16";
-import { mountBoardShell } from "./board-shell.js?rev=14";
+import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
@@ -658,14 +658,62 @@ function appendPathActions(container, player, helpText, field = "path") {
   container.append(bar);
 }
 
+const fieldToolTips = {
+  draw: "Drag a player to draw.",
+  move: "Drag a player to set their alignment.",
+  points: "Tap turf to add a point. Drag a point to move it."
+};
+
+function updateFieldToolTip() {
+  const tip = $("field-tool-tip");
+  const message = panMode ? "Drag the field to pan." : atEdit ? fieldToolTips[mode] : "Reset to edit the play.";
+  if (tip.textContent !== message) tip.textContent = message;
+}
+
 function updateDrawingTools() {
   for (const tool of ["draw", "move", "points"]) $(tool + "-mode").setAttribute("aria-pressed", String(!panMode && tool === mode));
   $("pan-field").setAttribute("aria-pressed", String(panMode));
   canvas.classList.toggle("is-moving", mode === "move");
   canvas.classList.toggle("is-panning", panMode);
   $("field-grid").value = String(gridSize).replace(/^0\./, ".");
-  $("field-grid").dataset.active = String(Boolean(gridSize));
+  updateFieldToolTip();
   updatePointTools();
+}
+
+function fieldAssignment(player) {
+  const call = OFFENSIVE_CALLS[play.offenseCall];
+  if (side === "defense") {
+    const fit = call.type === "run" && fitPreview?.jobs.get(player.id);
+    if (fit) return "Run fit · " + jobText(fit);
+    if (player.kind === "zone") {
+      const job = coveragePreview?.jobs.get(player.id);
+      const landmark = ZONES[job?.zone || player.zone]?.name;
+      return player.path.length ? "Drawn zone drop" : landmark ? "Zone · " + landmark : "Zone coverage";
+    }
+    if (player.kind === "man") {
+      const receiver = play.offense.find(item => item.id === player.target);
+      return receiver ? "Man on " + receiver.label : "Man coverage";
+    }
+    if (player.kind === "spy") return "QB spy";
+    if (player.chuckTarget) return "Chuck TE & rush";
+    if (player.finish === "contain") return "Edge contain";
+    if (player.path.length) return "Drawn rush path";
+    const aligned = fieldSetup.defense.find(item => item.id === player.id);
+    const lane = aligned?.frontRushX !== undefined ? RUN_GAPS[aligned.frontFitGap]?.name : GAPS[player.gap]?.name;
+    return lane ? "Rush · " + lane : "Pass rush";
+  }
+  if (call.type === "run") {
+    if (player.id === (call.run?.carrier || "RB")) return "Run track";
+    if (player.role === "qb") return call.run?.read ? "Read the edge" : "Handoff";
+    if (player.kind === "block") return RUN_BLOCK_TYPES[runBlockJob(play.offenseCall, player)]?.name || "Run block";
+  }
+  if (player.role === "qb") return player.path.length ? "Drawn dropback" : "Dropback & reads";
+  if (usesChipRelease(play, player, call.screen)) return "Chip & release";
+  const passJob = protectionJob(play, player.id);
+  if (passJob === "check") return "Check & release";
+  if (player.kind === "block" || passJob === "block") return "Pass protection";
+  if (call.screen?.target === player.id) return "Screen target";
+  return player.path.length ? "Route · " + player.path.length + (player.path.length === 1 ? " point" : " points") : "Draw a route";
 }
 
 function updateEditor() {
@@ -681,6 +729,14 @@ function updateEditor() {
   makeOptions($("players"), play[side].map(player => [player.id, player.label + " · " + player.name]), selected[side]);
 
   const player = selectedPlayer();
+  const title = player.name + (player.defenderType ? " (" + player.defenderType + ")" : "");
+  const job = fieldAssignment(player);
+  const selection = $("field-selection");
+  selection.dataset.team = side;
+  selection.setAttribute("aria-label", "Edit " + player.label + ", " + title + ". " + job);
+  $("selection-marker").textContent = player.label;
+  $("selection-name").textContent = title;
+  $("selection-job").textContent = job;
   $("player-pill").className = "player-pill " + side;
   $("player-pill").textContent = player.label + (player.defenderType ? " · " + player.defenderType : "");
   const tools = $("assignment-tools");
@@ -831,10 +887,14 @@ function updateTransport() {
   const status = playing ? "running" : ended ? "final" : atEdit ? "pre-snap" : "paused";
   const historical = film();
   const scripted = historical && previewPractice;
+  $("field-selection").hidden = !atEdit;
+  updateFieldToolTip();
   $("point-tools").hidden = !editingPoints();
   const shown = historical ? previewSituation : situation;
-  const spot = (shown.hashProfile === "hs" ? "HS · " : "") + fieldPosition(shown.ballOn) + " · " + downAndDistance(shown);
-  if ($("field-situation").textContent !== spot) $("field-situation").textContent = spot;
+  const spot = (shown.hashProfile === "hs" ? "HS · " : "") + fieldPosition(shown.ballOn);
+  const distance = downAndDistance(shown);
+  if ($("field-spot").textContent !== spot) $("field-spot").textContent = spot;
+  if ($("field-distance").textContent !== distance) $("field-distance").textContent = distance;
   const defenseTool = isRunPlay(historical || play) ? "Run fits" : "Coverage";
   if ($("open-coverage").textContent !== defenseTool) $("open-coverage").textContent = defenseTool;
   $("film-caption").hidden = !historical;
@@ -1002,8 +1062,8 @@ function background(situation) {
   const firstDownLabel = showFirstDown && firstDownY + 14 <= bottom && Math.abs(firstDownY - snapY) >= 15;
   const snapLabelY = snapY + (snapY + 14 <= bottom ? 11 : -10);
   const grass = ctx.createLinearGradient(0, 0, 0, height);
-  grass.addColorStop(0, "#214c41");
-  grass.addColorStop(1, "#143a32");
+  grass.addColorStop(0, "#225246");
+  grass.addColorStop(1, "#163c33");
   ctx.fillStyle = "#15342d";
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = grass;
@@ -1022,7 +1082,7 @@ function background(situation) {
     ctx.fillRect(leftInk, topY, rightInk - leftInk, bottomY - topY);
   }
 
-  for (let yard = 0; yard < 100; yard += 10) shade(yard, yard + 5, "#b9edcc0c");
+  for (let yard = 0; yard < 100; yard += 10) shade(yard, yard + 5, "#b9edcc09");
   shade(-10, 0, "#255049");
   shade(100, 110, "#255049");
   shade(-40, -10, "#15342d");
@@ -1035,7 +1095,7 @@ function background(situation) {
   const hashRight = pointOnScreen([hashOffset("right", situation.hashProfile), 0])[0];
   ctx.font = "700 " + monoSize + "px ui-monospace, monospace";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#b3d4c5b8";
+  ctx.fillStyle = "#b8d9c9cc";
   for (let yard = start; yard <= end; yard++) {
     const y = yAt(yard);
     if (yard === 0 || yard === 100) {
@@ -1795,7 +1855,7 @@ function drawEnd(event, commit = true) {
   }
   if (!finished.moved) {
     drawField();
-    openDialog("assignment-panel");
+    boardShell.selectPane("assignment-panel");
     return;
   }
   if (finished.tool === "move" && distance(finished.initial, finished.point) > .28) {
@@ -2715,7 +2775,6 @@ $("points-mode").addEventListener("click", () => selectDrawingTool("points"));
 $("field-grid").addEventListener("change", event => {
   gridSize = Number(event.target.value);
   writeStorage(gridKey, gridSize);
-  $("field-grid").dataset.active = String(Boolean(gridSize));
 });
 $("waypoint-choice").addEventListener("change", event => {
   pointIndex = event.target.value === "end" ? null : Number(event.target.value);
@@ -2750,11 +2809,13 @@ $("pan-field").addEventListener("click", () => {
   updateDrawingTools();
   drawField();
 });
-$("jump-assignment").addEventListener("click", () => {
-  stopPlayback();
-  updateTransport();
-  openDialog("assignment-panel");
-});
+for (const button of ["jump-assignment", "field-selection"]) {
+  $(button).addEventListener("click", () => {
+    stopPlayback();
+    updateTransport();
+    openDialog("assignment-panel");
+  });
+}
 for (const [button, dialog] of [["open-setup", "setup-dialog"], ["open-film", "film-dialog"]]) {
   $(button).addEventListener("click", () => {
     stopPlayback();

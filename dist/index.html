@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=16">
-  <script type="module" src="./board.js?rev=16"></script>
+  <link rel="stylesheet" href="./styles.css?rev=17">
+  <script type="module" src="./board.js?rev=17"></script>
 </head>
 <body>
   <header class="app-header">
@@ -35,19 +35,21 @@
             <strong id="defense-call-name"></strong>
             <span class="call-detail"><span><span id="defense-call-detail"></span><span id="defense-rush-detail"></span></span><span id="defense-call-edited" hidden>Edited</span></span>
           </button>
-          <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
         </div>
         <div class="toolbar">
           <div class="segmented team-switch" role="group" aria-label="Team to edit">
             <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
             <button id="edit-offense" type="button" aria-pressed="false">Offense</button>
           </div>
-          <div id="inspector-inline">
-            <nav class="inspector-tabs" id="inspector-tabs" aria-label="Board inspector">
-              <button id="jump-assignment" type="button" class="button plain" aria-haspopup="dialog" aria-controls="assignment-panel">Player</button>
-              <button id="open-setup" type="button" class="button plain" aria-haspopup="dialog" aria-controls="setup-dialog">Setup</button>
-              <button id="open-film" type="button" class="button plain" aria-haspopup="dialog" aria-controls="film-dialog">Film</button>
-            </nav>
+          <div class="board-actions">
+            <div id="inspector-inline">
+              <nav class="inspector-tabs" id="inspector-tabs" aria-label="Board inspector">
+                <button id="jump-assignment" type="button" class="button plain" aria-haspopup="dialog" aria-controls="assignment-panel">Player</button>
+                <button id="open-setup" type="button" class="button plain" aria-haspopup="dialog" aria-controls="setup-dialog">Setup</button>
+                <button id="open-film" type="button" class="button plain" aria-haspopup="dialog" aria-controls="film-dialog">Film</button>
+              </nav>
+            </div>
+            <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
           </div>
           <div class="tools">
             <div class="segmented" role="group" aria-label="Drawing tool">
@@ -55,18 +57,26 @@
               <button id="move-mode" type="button" aria-pressed="false">Move</button>
               <button id="points-mode" type="button" aria-pressed="false">Points</button>
             </div>
-            <label class="grid-picker">
-              <span class="sr-only">Snap grid</span>
-              <select id="field-grid" title="Snap drawing to a yard grid">
-                <option value="0">Grid off</option>
-                <option value=".5">½ yd</option>
-                <option value="1">1 yd</option>
-              </select>
-            </label>
             <div class="edit-history" role="group" aria-label="Drawing history">
               <button id="undo" class="button plain" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
               <button id="redo" class="button plain" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
             </div>
+            <details id="field-view" class="field-view">
+              <summary id="field-view-trigger" class="button outline" aria-controls="field-view-options">View</summary>
+              <div id="field-view-options" class="field-view-options">
+                <label class="input-label"><span>Show paths</span><select id="path-view">
+                  <option value="team">Editing side</option>
+                  <option value="all">Both sides</option>
+                  <option value="selected">Selected player</option>
+                  <option value="none">Hidden</option>
+                </select></label>
+                <label class="input-label"><span>Snap grid</span><select id="field-grid">
+                  <option value="0">Off</option>
+                  <option value=".5">½ yard</option>
+                  <option value="1">1 yard</option>
+                </select></label>
+              </div>
+            </details>
           </div>
         </div>
         <div id="film-caption" class="film-caption" hidden>
@@ -89,20 +99,25 @@
         </div>
         <div id="pitch" class="pitch">
           <div class="pitch-bar">
-            <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span><span id="drawing-coordinates" aria-hidden="true" hidden></span></div>
-            <span class="field-direction" id="field-situation">Own 30 · 1st &amp; 10</span>
+            <button id="field-selection" class="field-selection" data-team="defense" type="button" aria-haspopup="dialog" aria-controls="assignment-panel">
+              <span id="selection-marker" class="selection-marker" aria-hidden="true"></span>
+              <span class="selection-info">
+                <span id="selection-name" class="selection-name"></span>
+                <span id="selection-job" class="selection-job"></span>
+              </span>
+              <span class="selection-edit" aria-hidden="true">Edit</span>
+            </button>
+            <div class="pitch-context">
+              <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span><span id="drawing-coordinates" aria-hidden="true" hidden></span></div>
+              <span class="field-direction"><span id="field-spot">Own 30</span><span id="field-distance">1st &amp; 10</span></span>
+            </div>
           </div>
           <div class="pitch-surface">
-            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-instructions"></canvas>
-            <span id="field-instructions" class="sr-only">Drag a player to draw or move. In Points mode, choose a player, drag a numbered waypoint, or tap the turf to add one. The arrow keys move a selected waypoint. Use the zoom and Pan controls to work on tight alignments.</span>
+            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
+            <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
           </div>
           <div class="pitch-controls">
-            <label class="field-paths"><span>Paths</span><select id="path-view">
-              <option value="team">Editing side</option>
-              <option value="all">Both sides</option>
-              <option value="selected">Selected only</option>
-              <option value="none">Hidden</option>
-            </select></label>
+            <p id="field-tool-tip" class="field-tool-tip">Drag a player to draw.</p>
             <div class="field-camera" role="group" aria-label="Field zoom">
               <button id="pan-field" type="button" aria-pressed="false" title="Drag the field to pan" hidden>Pan</button>
               <div class="zoom-controls">
