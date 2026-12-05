@@ -1,15 +1,16 @@
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js?rev=16";
 import { repRoll } from "./rep-stats.js";
 import { FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=13";
 import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=13";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=13";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=13";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=13";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=16";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=16";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=16";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage } from "./coverage.js?rev=16";
 import { alignRunFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
   runContact, logRunRead, logRunContact, runFitReview, logRunAction } from "./run-fits.js?rev=15";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
+import { canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=16";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -188,6 +189,11 @@ export function callFitsPersonnel(call, personnel = "11") {
   return personnel !== "00" || !preset.needsBack && (preset.type === "pass" || preset.run.carrier === "QB");
 }
 
+export function formationForCall(call, personnel, current) {
+  const preset = OFFENSIVE_CALLS[call];
+  return pickFormation(personnel, preset.chips && preset.defaultFormation ? preset.defaultFormation : current);
+}
+
 export function makeOffense(call, personnel = "11", shape, hash = "middle", hashProfile) {
   const preset = OFFENSIVE_CALLS[call];
   const formation = FORMATIONS[pickFormation(personnel, shape || preset.defaultFormation)];
@@ -216,6 +222,7 @@ export function makeOffense(call, personnel = "11", shape, hash = "middle", hash
       const route = preset.group === "shot" ? "streak" : preset.group === "quick" ? "flat" : preset.type === "run" ? "curl" : "out";
       player.path = routeTemplate(player, route);
     }
+    if (preset.chips?.[id] && canChip({ personnel }, player, preset.screen)) player.chipTarget = preset.chips[id];
     return putPlayerOnHash(player, hash, hashProfile);
   });
 }
@@ -241,6 +248,9 @@ export function changePersonnel(play, personnel, shape) {
       player.kind = old.kind;
       if (old.blockPath) player.blockPath = old.blockPath.map(shift);
       if (old.runBlock) player.runBlock = old.runBlock;
+      if (old.chipTarget) player.chipTarget = old.chipTarget;
+      else delete player.chipTarget;
+      if (old.chipTime !== undefined) player.chipTime = old.chipTime;
     }
   }
   play.personnel = personnel;
@@ -284,6 +294,7 @@ export function canUseProtection(play, id) {
 export function protectionJob(play, id) {
   const call = OFFENSIVE_CALLS[play.offenseCall];
   if (call.type !== "pass" || call.screen?.target === id) return null;
+  if (usesChipRelease(play, play.offense.find(player => player.id === id), call.screen)) return null;
   const scheme = PROTECTIONS[play.protection] || PROTECTIONS.five;
   if (id === "RB" && play.personnel !== "00") return scheme.back || null;
   if (id === "Y" && scheme.tightEnd && canUseProtection(play, play.protection)) return "block";
@@ -461,7 +472,7 @@ export function blockingPoint(player, play, liveRun = true) {
 }
 
 function rushActive(athlete, time) {
-  return athlete.player.kind === "blitz" && time >= (athlete.player.delay || 0);
+  return athlete.player.kind === "blitz" && !athlete.chuck && time >= (athlete.player.delay || 0);
 }
 
 function rushRoute(athlete, path, fallback) {
@@ -502,6 +513,7 @@ function defensiveGoal(athlete, playContext, time) {
     if (goal) return goal;
   }
   if (player.kind === "blitz") {
+    if (athlete.chuck) return athlete.chuck.aim || pos;
     if (!rushActive(athlete, time)) return pos;
     const pursuit = isRun && time >= exchange.end + .05 ? carrier.pos : quarterback.pos;
     if (athlete.counterPoint) {
@@ -1018,6 +1030,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, fake: play.personnel === "00" ? 0 : preset.fake,
     pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage };
+  const contact = isRun ? null : startSnapContact(context, defense, screen);
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
   context.runFits = runFits;
   context.liveRun = Boolean(runFits && !legacyRunTiming);
@@ -1032,11 +1045,12 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
   let lastTick = 0;
   function record() {
     if (!recordFrames) return;
+    const contacts = snapContactLinks(contact);
     frames.push({
       offense: offense.map(athlete => [...athlete.pos]), defense: defense.map(athlete => [...athlete.pos]),
       ball: [...ball], matches: coverage ? coverageLinks(coverage) : [], blocks: defense.flatMap((defender, index) => (
         defender.blocked ? [[offense.indexOf(defender.blocked.blocker), index]] : []
-      ))
+      )), ...(contacts.length ? { contacts } : {})
     });
   }
 
@@ -1052,7 +1066,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
       }
     } else {
       for (const mover of movers) {
-        if ((mover === quarterback && scramble) || mover === context.catchRun?.runner) continue;
+        if ((mover === quarterback && scramble) || mover === context.catchRun?.runner || mover.chip) continue;
         const previous = mover.pos;
         const timed = runTrackPoint(runAction, mover, time, STEP);
         mover.pos = keepInField(timed || snapped.get(mover.player.id)(time));
@@ -1064,6 +1078,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
       if (context.catchRun) advanceCatch(context.catchRun, defense, situation);
     }
 
+    stepSnapContact(contact, context, time, STEP, makeSampler);
     if (coverage && !isRun && !pass && !scramble) readCoverage(coverage, time, situation.goal);
     releaseBlocks(defense, blockers, time, context);
     if (isRun) {
@@ -1117,13 +1132,17 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
     const flightPoint = pass ? mix(pass.origin, pass.targetPoint, clamp((time - pass.start) / pass.airTime, 0, 1)) : null;
     for (const defender of defense) {
       const contact = defender.blocked?.blocker.pos;
-      const goal = defender.blocked
+      let goal = defender.blocked
         ? defender.blocked.runAnchor ? runBlockPoint(defender.blocked, time, true)
           : isRun ? [contact[0] + (defender.blocked.runLever?.x || 0), contact[1] + .80] : engagedRushPoint(defender)
         : isRun && !runFits ? defensiveGoal(defender, context, time) : defender.intent;
       const burst = Math.min(1, .50 + time * 2.3);
       const speedRush = !isRun && defender.player.kind === "blitz" && defender.player.rushMove === "speed" ? 1.115 : 1;
-      const speed = defender.speed * (defender.blocked ? .39 : speedRush);
+      const chipped = defender.chipHit;
+      const inContact = chipped && time < chipped.end;
+      const slowdown = inContact ? .43 : chipped && time < chipped.end + .14 ? .76 : 1;
+      if (inContact && !defender.blocked) goal = [goal[0] + chipped.shade * .63, goal[1]];
+      const speed = defender.speed * (defender.blocked ? .39 : speedRush * slowdown);
       const old = defender.pos;
       defender.pos = keepInField(travel(old, goal, speed * STEP * burst));
       defender.velocity = [(defender.pos[0] - old[0]) / STEP, (defender.pos[1] - old[1]) / STEP];
@@ -1197,7 +1216,7 @@ export function simulate(setup, { seed = 0, recordFrames = true, legacyCoverage 
       }
     }
     if (!isRun && !pass && time >= .24) {
-      const liveRush = defense.filter(athlete => rushActive(athlete, time));
+      const liveRush = defense.filter(athlete => rushActive(athlete, time) && !(time < athlete.chipHit?.end));
       const nearest = closestDefender(quarterback.pos, liveRush);
       if (!pressure && nearest.range <= 2.45) {
         pressure = { time, player: nearest.found.player, free: !nearest.found.hasBeenBlocked };

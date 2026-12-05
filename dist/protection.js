@@ -55,7 +55,7 @@ export function passSet(player, play, front = protectionFront(play)) {
 }
 
 function liveThreats(defense, time, passer, front) {
-  return defense.filter(defender => defender.player.kind === "blitz" && time >= (defender.player.delay || 0))
+  return defense.filter(defender => defender.player.kind === "blitz" && !defender.chuck && time >= (defender.player.delay || 0))
     .filter(defender => defender.pos[1] <= 10.5 && Math.abs(defender.pos[0] - passer[0]) <= 17)
     .map(defender => {
       const [x, y] = defender.pos;

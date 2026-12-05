@@ -108,6 +108,13 @@ export const DEFENSIVE_CALLS = {
     align: thirdShell,
     jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlLeft"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
   },
+  chuckThree: {
+    name: "Cover 3 · Chuck & Rush", group: "zone",
+    note: "The right end disrupts a nearby tight end at the line, then rushes. The secondary plays three deep.",
+    align: thirdShell,
+    jobs: { ...front, RE: { ...rush("cRight"), chuckTarget: "auto" }, WILL: cover("hookLeft"), MIKE: cover("hookRight"),
+      NCB: cover("curlLeft"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
+  },
   quarters: {
     name: "Cover 4 Match", group: "match", pattern: "quarters",
     note: "Corners take No. 1 up. Safeties carry No. 2 up or help over No. 1 when No. 2 goes short.",

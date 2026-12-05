@@ -1,8 +1,9 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=15";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=16";
 import { gameSituation, hashOffset } from "./situation.js?rev=13";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=13";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=16";
 import { alignRunFront, runFitPlan } from "./run-fits.js?rev=15";
 import { buildMotion } from "./motion.js?rev=13";
+import { usesChipRelease, chipTargetFor, chuckTargetFor } from "./snap-contact.js?rev=16";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
@@ -81,7 +82,8 @@ export function drawScoutCard(canvas, play, focus) {
   const prepared = { ...play, defense: alignRunFront({ ...play, defense: alignCoverage(play) }) };
   const motion = buildMotion(prepared);
   const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;
-  const run = OFFENSIVE_CALLS[play.offenseCall].run;
+  const call = OFFENSIVE_CALLS[play.offenseCall];
+  const run = call.run;
   const fits = run && runFitPlan(snap, { readID: run.read, prepared: true });
   const coverage = !run && coveragePlan(snap).jobs;
 
@@ -91,6 +93,10 @@ export function drawScoutCard(canvas, play, focus) {
     const planned = block ? blockingPath(p, snap) : p.path;
     const route = block && !planned.length ? [blockingPoint(p, snap)] : planned;
     path([origin(p), ...route], ink.offense, { head: block ? "block" : true, width: 2.65 });
+    if (!run && route.length && usesChipRelease(snap, p, call.screen)) {
+      const target = chipTargetFor(snap, p);
+      if (target) path([origin(p), origin(target)], "#826029", { head: "block", dash: [3, 4], width: 2 });
+    }
   }
   if (motion && focus !== "defense") {
     path([motion.from, motion.to], "#6e5e7c", { head: true, dash: [5, 5], width: 2.5 });
@@ -107,6 +113,10 @@ export function drawScoutCard(canvas, play, focus) {
       const zone = coverage?.get(p.id)?.zone;
       const route = defensePath(zone ? { ...p, zone } : p, snap.offense);
       path([origin(p), ...route], ink.defense, { head: true, dash: p.kind === "blitz" ? [] : [5, 4], width: 2.15 });
+      if (!run && p.chuckTarget) {
+        const target = chuckTargetFor(snap, p, receiver => protectionJob(snap, receiver.id) !== "block");
+        if (target) path([origin(p), origin(target)], "#744d91", { dash: [3, 4], width: 2 });
+      }
       if (p.kind === "man") {
         const target = snap.offense.find(receiver => receiver.id === p.target);
         if (target) path([route.at(-1) || origin(p), origin(target)], ink.defense, { dash: [4, 5], width: 1.45 });

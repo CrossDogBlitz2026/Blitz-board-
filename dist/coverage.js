@@ -1,4 +1,4 @@
-import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=13";
+import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=16";
 import { matchReceiver, receiverDistribution } from "./motion.js?rev=13";
 import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=13";
 
@@ -116,13 +116,13 @@ function emit(unit, time, text, links) {
   unit.events.push(event);
 }
 
-function declare(track, center, elapsed, threshold) {
+function declare(track, center, elapsed, threshold, time) {
   const { athlete } = track;
   const [x, y] = athlete.pos;
   track.vx = track.vx * .32 + (x - track.at[0]) / elapsed * .68;
   track.vy = track.vy * .32 + (y - track.at[1]) / elapsed * .68;
   track.at = [x, y];
-  if (athlete.isBlocking || !athlete.player.path.length) return;
+  if (athlete.isBlocking || !athlete.player.path.length || time < athlete.routeHeldUntil) return;
   const from = athlete.player.x;
   const side = direction(sideOf(from - center));
   const shift = (x - from) * side;
@@ -274,7 +274,7 @@ export function readCoverage(unit, time, goal) {
   const elapsed = time - unit.clock;
   unit.clock = time;
   const threshold = Math.min(6.15, goal + 3.25);
-  for (const track of unit.tracks.values()) declare(track, unit.read.center, elapsed, threshold);
+  for (const track of unit.tracks.values()) declare(track, unit.read.center, elapsed, threshold, time);
   // Top defenders declare first, so a low defender sees the exchange before jumping a flat.
   for (const defender of unit.units) {
     if (!defender.matched && ["palmsSafety", "specialSafety", "ripCorner", "boxOutside"].includes(defender.coverage.key)) matchPlayCall(unit, defender, time);

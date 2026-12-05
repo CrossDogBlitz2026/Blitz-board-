@@ -44,6 +44,13 @@ export const BUILT_IN_CONCEPTS = {
     note: "A shallow cross holds the underneath defenders and opens the dig behind it.",
     routes: { H: [[-10.3, 3.5], [18, 4.3]], X: [[-21.6, 12.1], [-3.5, 12.4]], Y: [[10.2, 7.4], [8.25, 7.2]], Z: [[22, 13], [22, 29.5]], RB: [[-6.5, -2.1], [-14.6, 1.4]] }
   },
+  chipFlood: {
+    name: "TE Chip Flood", group: "dropback", type: "pass", needsTE: true, defaultFormation: "wingRight",
+    ready: 1.68, chips: { Y: "auto" }, reads: ["H", "Y", "Z", "RB", "X"],
+    note: "From Gun Wing Right, Y chips the edge before releasing to the flat. H sails above him and Z clears deep.",
+    routes: { X: [[-21.6, 9.5], [-9.5, 12.5]], H: [[-9.9, 7.6], [-1, 10.6], [3.2, 11.5]],
+      Y: [[15.8, 2.5], [23.2, 4.5]], Z: [[22.3, 17.6], [24.8, 29.5]], RB: [[-7, -2.35], [-12.9, .6]] }
+  },
   dagger: {
     name: "Dagger", group: "dropback", type: "pass", ready: 1.78, reads: ["Z", "Y", "H", "RB", "X"],
     note: "The inside seam clears space for the outside receiver's deep dig.",
@@ -63,6 +70,13 @@ export const BUILT_IN_CONCEPTS = {
     name: "Texas · RB Angle", group: "dropback", type: "pass", needsBack: true, ready: 1.31, reads: ["RB", "Y", "H", "Z", "X"],
     note: "The back sells the flat and cuts inside while the receivers clear the middle.",
     routes: { RB: [[-7.5, -1.85], [-7.7, 2.25], [4.3, 8.4]], Y: [[10, 10.3], [12.2, 25]], H: [[-9.8, 8.8], [-17.3, 11.2]], X: [[-22.6, 14], [-22.1, 29.5]], Z: [[21.5, 10], [18.6, 8.5]] }
+  },
+  chipAngle: {
+    name: "RB Chip Angle", group: "dropback", type: "pass", needsBack: true, ready: 1.69,
+    chips: { RB: "auto" }, reads: ["RB", "H", "Y", "Z", "X"],
+    note: "The back helps the near tackle, then cuts inside on an angle route. The slot clears the underneath defender.",
+    routes: { RB: [[-7.6, .15], [-6.75, 2.3], [3.6, 7.25]], H: [[-11.1, 12.6], [-16.8, 14.45]],
+      Y: [[10.35, 14], [10.1, 28.5]], Z: [[22.3, 9.8], [13.2, 10.3]], X: [[-22.7, 18], [-23.4, 29.5]] }
   },
   whip: {
     name: "Whip / Pivot", group: "dropback", type: "pass", ready: 1.36, reads: ["H", "X", "Y", "RB", "Z"],

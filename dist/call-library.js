@@ -1,4 +1,4 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=15";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=16";
 import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=15";
 import { applyHash, gameSituation } from "./situation.js?rev=13";
 import { motionPlayers } from "./motion.js?rev=13";
@@ -38,11 +38,14 @@ export function matchupName(play) {
 export function describeCall(entry) {
   const play = entry.play;
   if (entry.kind === "offense") {
-    return [OFFENSIVE_CALLS[play.offenseCall].name, FORMATIONS[play.formation]?.name, PERSONNEL[play.personnel]?.name].filter(Boolean).join(" · ");
+    const chips = play.offense.filter(p => p.chipTarget && p.kind === "route" && p.path.length).map(p => p.label);
+    return [OFFENSIVE_CALLS[play.offenseCall].name, FORMATIONS[play.formation]?.name, PERSONNEL[play.personnel]?.name,
+      chips.length && chips.join(", ") + " chip & release"].filter(Boolean).join(" · ");
   }
   if (entry.kind === "defense") {
+    const chucks = play.defense.filter(p => p.chuckTarget && p.kind === "blitz").map(p => p.label);
     return [DEFENSE_PACKAGES[defensePackageID(play)].name, DEFENSIVE_CALLS[play.defenseCall].name,
-      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name].filter(Boolean).join(" · ");
+      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name, chucks.length && chucks.join(", ") + " chuck & rush"].filter(Boolean).join(" · ");
   }
   return matchupName(play);
 }

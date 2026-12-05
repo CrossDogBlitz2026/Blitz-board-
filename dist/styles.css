@@ -492,6 +492,7 @@ summary { color: #31594b; font-size: .95rem; font-weight: 670; }
 .player-pill.offense { background: #f9eddc; color: #84530e; }
 .assignment-types button { flex: 1; padding-inline: 4px; }
 .assignment-options > :only-child { grid-column: 1 / -1; }
+.contact-controls { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #f4f8f3; }
 .qb-order { margin: 8px 0; padding-left: 1.8rem; }
 .qb-order li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 .qb-order li::marker { color: var(--accent-dark); font-weight: 750; }

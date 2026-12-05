@@ -1,32 +1,33 @@
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
   PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES, PERSONNEL, FORMATIONS,
-  createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, callFitsPersonnel,
+  createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=15";
+} from "./simulation.js?rev=16";
 import { NFL_RATES, summarizeReps } from "./rep-stats.js";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
   newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=13";
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=13";
-import { CONCEPT_GROUPS } from "./playbook.js?rev=13";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=15";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=13";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=13";
+import { CONCEPT_GROUPS } from "./playbook.js?rev=16";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=16";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=16";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=16";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
   runFrontFitsPackage, jobText } from "./run-fits.js?rev=15";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=15";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=16";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { mountPractice } from "./practice-ui.js?rev=15";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=15";
-import { mountCallLibrary } from "./call-library-ui.js?rev=15";
+import { mountPractice } from "./practice-ui.js?rev=16";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=16";
+import { mountCallLibrary } from "./call-library-ui.js?rev=16";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=13";
-import { mountGamePlan } from "./game-plan-ui.js?rev=15";
-import { readOrder } from "./quarterback.js?rev=13";
+import { mountGamePlan } from "./game-plan-ui.js?rev=16";
+import { readOrder } from "./quarterback.js?rev=16";
 import { mountBoardShell } from "./board-shell.js?rev=14";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
+import { CHIP_TIMINGS, canChip, usesChipRelease, chipTargetFor, chuckTargetFor, isTightEnd } from "./snap-contact.js?rev=16";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -280,6 +281,7 @@ function redo() {
 function loadOffense(call) {
   pointIndex = null;
   play.offenseCall = call;
+  play.formation = formationForCall(call, play.personnel, play.formation);
   play.offense = makeOffense(call, play.personnel, play.formation, play.hash, play.hashProfile);
   play.customOffense = false;
   play.qbRead = "auto";
@@ -363,7 +365,9 @@ function updateMatchup() {
     const protection = protectionFront(fieldSetup);
     const cover = protection.scheme.slide === "man" ? "5-0 man" : (protection.scheme.slide === "full" ? "Full" : "Half") + " slide " + (protection.direction > 0 ? "right" : "left");
     const count = play.offense.filter(p => p.id !== "QB" && (p.kind === "block" || protectionJob(play, p.id))).length;
-    callout.textContent = cover + " · " + count + " in protection" + (protection.point ? " · Point " + protection.point.label : "");
+    const chipCount = play.offense.filter(p => p.path.length && usesChipRelease(play, p, OFFENSIVE_CALLS[play.offenseCall].screen)).length;
+    const chips = chipCount ? " · " + chipCount + " chip-release" : "";
+    callout.textContent = cover + " · " + count + " in protection" + chips + (protection.point ? " · Point " + protection.point.label : "");
   }
   const count = callBook.entries().length;
   $("saved-count").textContent = count ? String(count) : "";
@@ -491,8 +495,24 @@ function defenseAssignment(player, container) {
     return;
   }
   if (options.childElementCount) container.append(options);
+  if (player.kind === "blitz" && !isRunPlay()) {
+    const targets = [["", "Use rush assignment"], ["auto", "Chuck nearby TE"]];
+    for (const receiver of play.offense.filter(p => isTightEnd(play, p))) {
+      targets.push([receiver.id, "Chuck " + receiver.label + " · " + receiver.name]);
+    }
+    if (player.chuckTarget && !targets.some(([id]) => id === player.chuckTarget)) {
+      targets.push([player.chuckTarget, "Chuck " + player.chuckTarget + " · TE unavailable"]);
+    }
+    container.append(addSelect("Before the rush", targets, player.chuckTarget || "", target => {
+      changed(() => {
+        if (target) player.chuckTarget = target;
+        else delete player.chuckTarget;
+      }, "defense");
+    }));
+  }
   const help = {
-    blitz: player.finish === "contain" ? "Keep outside leverage and close if the runner turns upfield." : "Choose a gap or draw the rush path.",
+    blitz: player.chuckTarget && !isRunPlay() ? "Redirect the TE at the line, then follow the rush path. Rush if the TE blocks or releases away."
+      : player.finish === "contain" ? "Keep outside leverage and close if the runner turns upfield." : "Choose a gap or draw the rush path.",
     man: "Draw an initial path or let the defender follow the receiver.",
     zone: player.match ? "Start in the zone and carry the assigned receiver if they release vertically." : "Draw to a spot or choose a zone landmark.",
     spy: "Mirror the quarterback and close as soon as he scrambles."
@@ -556,8 +576,10 @@ function offenseAssignment(player, container) {
   }
 
   const passJob = protectionJob(play, player.id);
+  const chipAllowed = !isRun && canChip(play, player, call.screen);
   if (passJob === "block") {
     const blockField = player.blockPath?.length || player.kind !== "block" ? "blockPath" : "path";
+    if (chipAllowed) addChipControls(player, container);
     appendPathActions(container, player, "This player stays in protection. Draw their path to the block.", blockField);
     return;
   }
@@ -571,6 +593,10 @@ function offenseAssignment(player, container) {
       if (player.kind !== kind) changed(() => {
         player.kind = kind;
         player.path = [];
+        if (kind === "block") {
+          delete player.chipTarget;
+          delete player.chipTime;
+        }
       }, "offense");
     });
     button.setAttribute("aria-pressed", String(player.kind === kind));
@@ -583,10 +609,38 @@ function offenseAssignment(player, container) {
     }));
   }
   if (options.childElementCount) container.append(options);
-  const routeHelp = passJob === "check" ? "Draw the RB release route. The back checks for pressure first."
+  if (chipAllowed) addChipControls(player, container);
+  const routeHelp = player.chipTarget ? "Draw the route this player runs after helping the tackle."
+    : passJob === "check" ? "Draw the RB release route. The back checks for pressure first."
     : "Draw a route from the player or pick a template.";
   appendPathActions(container, player, player.kind === "route" ? routeHelp
     : isRun ? "Draw at least two waypoints to set a timed lead or pull path." : "Draw to set a blocking landmark.");
+}
+
+function addChipControls(player, container) {
+  const targets = [["", "No chip"], ["auto", "Chip the near edge"]];
+  for (const defender of play.defense) targets.push([defender.id, "Chip " + defender.label + " · " + defender.name]);
+  const controls = document.createElement("div");
+  controls.className = "assignment-options contact-controls";
+  controls.append(addSelect("Chip & release", targets, player.chipTarget || "", target => {
+    changed(() => {
+      if (!target) {
+        delete player.chipTarget;
+        delete player.chipTime;
+        return;
+      }
+      if (player.kind !== "route" || !player.path.length) {
+        const center = play.offense.find(p => p.id === "C").x;
+        player.path = routeTemplate(player, "flat", center);
+      }
+      player.kind = "route";
+      player.chipTarget = target;
+    }, "offense");
+  }));
+  if (player.chipTarget) controls.append(addSelect("Chip contact time", CHIP_TIMINGS, player.chipTime ?? .28, seconds => {
+    changed(() => { player.chipTime = Number(seconds); }, "offense");
+  }));
+  container.append(controls);
 }
 
 function appendPathActions(container, player, helpText, field = "path") {
@@ -1119,6 +1173,8 @@ function fieldPaths(setup) {
   const motion = atEdit ? motionPreview : preview?.motion;
   const jobs = setup === fieldSetup ? coveragePreview?.jobs : null;
   const activeRun = isRunPlay(setup);
+  const call = OFFENSIVE_CALLS[setup.offenseCall];
+  const contactLook = !live && !activeRun ? { ...setup, offense: players.offense, defense: players.defense } : null;
   if (!live && !activeRun) drawZones(setup, jobs);
   for (const team of ["offense", "defense"]) {
     if (activeRun && team === "defense") continue;
@@ -1147,6 +1203,15 @@ function fieldPaths(setup) {
       }
       if (!live && passJob === "check" && !isBlock) {
         arrow([playerOrigin(player), blockingPoint(player, setup)], color, { alpha: .7, width: 1.65, cap: true });
+      }
+      if (contactLook && team === "offense" && usesChipRelease(contactLook, player, call.screen) && player.path.length) {
+        const target = chipTargetFor(contactLook, player);
+        if (target) arrow([playerOrigin(player), playerOrigin(target)], "#ffd394", { dash: [3, 4], alpha: .9, width: 1.85, cap: true });
+      }
+      if (contactLook && team === "defense" && player.chuckTarget) {
+        const target = chuckTargetFor(contactLook, player, receiver =>
+          protectionJob(contactLook, receiver.id) !== "block");
+        if (target) arrow([playerOrigin(player), playerOrigin(target)], "#deb9ff", { dash: [3, 4], alpha: .86, width: 1.85, head: false });
       }
       if (active && !live && team === "defense" && player.kind === "man") {
         const receiver = players.offense.find(offense => offense.id === player.target);
@@ -1441,12 +1506,15 @@ function drawField() {
         line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), paths === "all" ? "#eff8ffb0" : "#eff8ff4e", 1.6);
       }
     }
-    const links = coverageFocus.length ? coverageFocus : paths === "all" ? frame.matches || [] : [];
-    for (const [defender, receiver] of links) {
+    const matches = coverageFocus.length ? coverageFocus : paths === "all" ? frame.matches || [] : [];
+    const contacts = paths !== "none" || coverageFocus.length ? frame.contacts || [] : [];
+    const links = [...matches.filter(([defender, receiver]) => !contacts.some(([d, r]) => d === defender && r === receiver)), ...contacts];
+    for (const [defender, receiver, technique] of links) {
       const from = frame.defense[setup.defense.findIndex(player => player.id === defender)];
       const to = frame.offense[setup.offense.findIndex(player => player.id === receiver)];
       if (!from || !to) continue;
-      line(pointOnScreen(from), pointOnScreen(to), coverageFocus.length ? "#b9eaff" : "#b9eaff9d", coverageFocus.length ? 2.4 : 1.3, [4, 4]);
+      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff" : coverageFocus.length ? "#b9eaff" : "#b9eaff9d";
+      line(pointOnScreen(from), pointOnScreen(to), color, technique || coverageFocus.length ? 2.4 : 1.3, [4, 4]);
     }
   }
   drawRunFits(setup, frame);
@@ -2113,14 +2181,15 @@ function showCoverage() {
   const rows = $("coverage-rows");
   rows.replaceChildren();
   const matching = recorded?.coverage?.carries || [];
-  for (const player of planned.defense.filter(player => player.kind !== "blitz")) {
+  for (const player of planned.defense.filter(player => player.kind !== "blitz" || player.chuckTarget)) {
     const row = rows.insertRow();
     const defender = row.insertCell();
     defender.textContent = player.name;
     const job = jobs.get(player.id);
     const summary = row.insertCell();
     const man = planned.offense.find(receiver => receiver.id === player.target);
-    summary.textContent = job?.name || (player.kind === "man" ? "Man · " + (man?.label || "receiver") : "QB spy");
+    summary.textContent = player.kind === "blitz" ? "Chuck " + (player.chuckTarget === "auto" ? "nearby TE" : player.chuckTarget) + ", then rush"
+      : job?.name || (player.kind === "man" ? "Man · " + (man?.label || "receiver") : "QB spy");
     const carry = matching.find(option => option.id === player.id);
     if (carry || job?.zone) {
       const extra = document.createElement("small");
@@ -2130,7 +2199,9 @@ function showCoverage() {
   }
   const events = $("coverage-events");
   events.replaceChildren();
-  for (const event of recorded?.coverage?.notes || []) {
+  const reviewEvents = [...(recorded?.coverage?.notes || []), ...(recorded?.events.filter(event => event.technique === "chuck") || [])]
+    .sort((a, b) => a.time - b.time);
+  for (const event of reviewEvents) {
     const row = document.createElement("li");
     const clock = document.createElement("span");
     clock.className = "event-time";
@@ -2413,11 +2484,12 @@ function savedComparisons(team) {
 }
 
 function compareOffenses() {
-  const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => ({
-    name,
-    trial: { ...play, offenseCall: id, offenseLabel: undefined, customOffense: false, qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined,
-      offense: makeOffense(id, play.personnel, play.formation, play.hash, play.hashProfile) }
-  }));
+  const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => {
+    const formation = formationForCall(id, play.personnel, play.formation);
+    return { name, trial: { ...play, offenseCall: id, formation, offenseLabel: undefined, customOffense: false,
+      qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined,
+      offense: makeOffense(id, play.personnel, formation, play.hash, play.hashProfile) } };
+  });
   scenarios.unshift(...savedComparisons("offense"));
   return compareScenarios("Offense comparison", "Offense", callName(play, "defense") + " against " + scenarios.length + " offensive plays.", scenarios);
 }

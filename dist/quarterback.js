@@ -94,8 +94,10 @@ function scoutWindows(context, defense, time, hot) {
   const options = [];
   for (const id of qbPlan.order) {
     const receiver = off.get(id);
-    if (receiver.isBlocking) {
-      options.push({ id, name: receiver.player.label, blocked: true });
+    if (receiver.isBlocking || time < receiver.routeHeldUntil) {
+      const blockNote = receiver.chip ? "Still helping in protection"
+        : time < receiver.routeHeldUntil ? "Release delayed by a chuck" : undefined;
+      options.push({ id, name: receiver.player.label, blocked: true, blockNote });
       continue;
     }
     const flight = flightWindow(quarterback.pos, receiver.pos, snapped.get(id), time);
@@ -119,7 +121,7 @@ function scoutWindows(context, defense, time, hot) {
 }
 
 function noteFor(window, winner, reason, needsConversion) {
-  if (window.blocked) return "In protection";
+  if (window.blocked) return window.blockNote || "In protection";
   if (window.id === winner) return reason;
   if (needsConversion && !window.canConvert) return "Short of the marker";
   if (window.lane >= .47) return "Defender in the throwing lane";
@@ -214,7 +216,7 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
     return release(current, plan.index === 1 ? "Took the first read" : "Took the next read");
   }
   const label = context.off.get(read).player.label;
-  const why = !current ? "stayed in protection" : !fitsSituation ? "short of the marker"
+  const why = !current ? options.find(option => option.id === read)?.blockNote?.toLowerCase() || "stayed in protection" : !fitsSituation ? "short of the marker"
     : current.lane >= .47 ? "throwing lane closed" : "coverage held";
   events.push({ time, text: "QB checked " + label + " · " + why + "." });
   return null;
