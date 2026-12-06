@@ -1,0 +1,18 @@
+{
+  "name": "blitz-board",
+  "version": "0.27.0",
+  "private": true,
+  "type": "module",
+  "description": "Football play design, matchup simulation and practice preparation",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test",
+    "test:matrix": "node scripts/formation-matrix.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "verify": "npm run check && npm test && npm run test:matrix"
+  }
+}

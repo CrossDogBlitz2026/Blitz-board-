@@ -1,6 +1,6 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 4;
-export const RUN_FIT_VERSION = 3;
+export const COVERAGE_VERSION = 5;
+export const RUN_FIT_VERSION = 4;
 export const BLOCKING_VERSION = 1;
 export const PLAY_VERSION = 1;
 export const HASHES = {
@@ -138,17 +138,28 @@ export function nextDown(play, result) {
   return { status: "active", ballOn: newBall, down: state.down + 1, toGo: Math.max(.05, Math.round((state.toGo - yards) * 100) / 100) };
 }
 
-export function applyDriveSnap(drive, play, result, seed) {
+export function driveReplayOptions(entry) {
+  return {
+    seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
+    legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules, runFitVersion: entry.runFitVersion ?? 1,
+    blockingVersion: entry.blockingVersion ?? 0, playVersion: entry.playVersion ?? 0
+  };
+}
+
+export function applyDriveSnap(drive, play, result, seedOrReplay) {
   if (!drive || drive.status !== "active") return null;
   const state = gameSituation(play);
   const next = nextDown(play, result);
+  const replay = typeof seedOrReplay === "number" ? { seed: seedOrReplay } : seedOrReplay;
   const entry = {
     ballOn: state.ballOn, down: state.down, toGo: state.toGo,
     offense: play.offenseCall, defense: play.defenseCall, result: result.title, yards: result.yards,
     spotY: result.spotY ?? result.yards, end: next.ballOn, converted: next.status === "active" && next.down === 1,
-    ...(Number.isInteger(seed) ? {
-      setup: structuredClone(play), seed, coverageRules: true, coverageVersion: COVERAGE_VERSION,
-      runFitRules: true, runTimingRules: true, runFitVersion: RUN_FIT_VERSION, blockingVersion: BLOCKING_VERSION, playVersion: PLAY_VERSION
+    ...(Number.isInteger(replay?.seed) ? {
+      setup: structuredClone(play), seed: replay.seed,
+      coverageRules: !replay.legacyCoverage, coverageVersion: replay.coverageVersion ?? COVERAGE_VERSION,
+      runFitRules: !replay.legacyRun, runTimingRules: !replay.legacyRunTiming, runFitVersion: replay.runFitVersion ?? RUN_FIT_VERSION,
+      blockingVersion: replay.blockingVersion ?? BLOCKING_VERSION, playVersion: replay.playVersion ?? PLAY_VERSION
     } : {})
   };
   return {

@@ -1,7 +1,7 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, stockOffense, simulate } from "./simulation.js?rev=26";
+import { OFFENSIVE_CALLS, callFitsPersonnel, stockOffense, simulate } from "./simulation.js?rev=27";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=25";
-import { bookMatchup, validMatchup } from "./call-library.js?rev=26";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=27";
+import { bookMatchup, validMatchup } from "./call-library.js?rev=27";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
@@ -89,7 +89,7 @@ export function nextSeriesSnap(editor, drive, { recordFrames = false } = {}) {
   if (drive.caller === "scout" && !saved) return null;
   const setup = saved ? bookMatchup(editor, saved) : stockSeriesSetup(editor, drive, seed);
   const rep = simulate(setup, { seed, recordFrames });
-  const advance = applyDriveSnap(drive, setup, rep.result, seed);
+  const advance = applyDriveSnap(drive, setup, rep.result, rep.replay);
   const { status, ballOn, down, toGo } = advance.next;
   const nextEditor = status === "active" ? { ...editor, ballOn, down, toGo } : editor;
   return { ...advance, editor: nextEditor, setup, rep };

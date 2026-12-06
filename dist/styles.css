@@ -521,6 +521,8 @@ select:hover:not(:disabled), input:hover:not(:disabled) { border-color: #9fb4a7;
 #time-slider { width: 100%; min-width: 31px; height: 30px; margin: 0; accent-color: var(--accent); }
 #clock { color: var(--muted); white-space: nowrap; font: .84rem ui-monospace, "SF Mono", Consolas, monospace; }
 .speed-control select { min-width: 65px; }
+.frame-controls:not([hidden]) { display: flex; gap: 5px; }
+.frame-controls .button { font-size: .82rem; min-height: 36px; white-space: nowrap; }
 .field-hint { margin: 6px 0; color: #80530b; font-size: .9rem; line-height: 1.4; }
 .board-tools {
   display: grid;
@@ -1034,6 +1036,11 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
     box-shadow: 0 -4px 14px #1c3e3020;
   }
   .transport .button { min-height: 44px; }
+  .transport:has(.frame-controls:not([hidden])) { flex-wrap: wrap; }
+  .frame-controls:not([hidden]) { order: 1; justify-content: center; flex-basis: 100%; }
+  html:has(.frame-controls:not([hidden])) { scroll-padding-bottom: calc(115px + env(safe-area-inset-bottom)); }
+  .app:has(.frame-controls:not([hidden])) { padding-bottom: calc(117px + env(safe-area-inset-bottom)); }
+  .app:has(.frame-controls:not([hidden])) .notification { bottom: calc(117px + env(safe-area-inset-bottom)); }
   .notification { bottom: calc(68px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 530px) {

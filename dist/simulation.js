@@ -1,18 +1,19 @@
+import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=25";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=25";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=27";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=27";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=26";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=25";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=27";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=26";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=26";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=27";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=26";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=27";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=24";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=25";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=27";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -557,10 +558,17 @@ function defensiveGoal(athlete, playContext, time) {
     return liveCoverageReads ? pursuitPoint(athlete, runner) : runner.pos;
   }
   if (isRun && playContext.runFits) {
-    if (player.kind === "blitz" && !rushActive(athlete, time)) return pos;
-    const job = playContext.runFits.jobs.get(player.id);
-    const goal = runFitGoal(playContext.runFits, athlete, playContext, time);
-    const followsRushPath = player.kind === "blitz" && player.path.length && athlete.next < player.path.length
+    const fits = playContext.runFits;
+    const holdingBlitz = player.kind === "blitz" && !rushActive(athlete, time);
+    if (holdingBlitz) {
+      const optionSettled = !playContext.read || playContext.read.decided;
+      const runKey = fits.cue || time >= exchange.end + .06;
+      if (fits.version < 4 || !optionSettled || !runKey) return pos;
+      athlete.readRunBeforeRush = true;
+    }
+    const job = fits.jobs.get(player.id);
+    const goal = runFitGoal(fits, athlete, playContext, time);
+    const followsRushPath = !athlete.readRunBeforeRush && player.kind === "blitz" && player.path.length && athlete.next < player.path.length
       && !playContext.runFits.pursuing?.has(player.id)
       && (playContext.runFits.version < 2 || (!job.option && (!player.runRole || player.runRole === "auto")))
       && time < exchange.end + .20 && !["dive", "keeper"].includes(job.role);
@@ -613,6 +621,8 @@ function defensiveGoal(athlete, playContext, time) {
     const readLag = .12 + (player.role === "linebacker" ? .07 : 0);
     const target = off.get(player.target);
     if (!target) return origin(player);
+    const observed = manLeverage(playContext.manReads, athlete, off.get("C").player.x);
+    if (observed) return observed;
     const point = target.isBlocking ? target.pos : snapped.get(target.player.id)(Math.max(0, time - readLag));
     return [point[0] - Math.sign(point[0]) * .35, point[1] + .65];
   }
@@ -1182,6 +1192,8 @@ export function simulate(setup, {
       events.push(event);
     }
   }
+  const manReads = !isRun && !legacyCoverage && coverageVersion >= 5 ? startManReads(defense, off, STEP) : null;
+  context.manReads = manReads;
   const dogs = !isRun && currentCoverage ? defense.filter(defender => defender.backKey && defender.player.greenDog) : [];
   const declaredRush = defense.filter(defender => defender.player.kind === "blitz").length;
   const shownRush = play.defense.filter(player => player.y <= 2.8 && Math.abs(player.x - snap.pos[0]) <= 11.8
@@ -1213,6 +1225,7 @@ export function simulate(setup, {
     const zones = liveCoverageReads && !isRun && !context.catchRun && !context.takeaway && !scramble ? zoneLinks(coverage) : [];
     const matches = coverage ? coverageLinks(coverage) : [];
     if (!context.catchRun && !context.takeaway && !scramble && (!isRun || lastTick * STEP < exchange.end)) {
+      if (manReads) matches.push(...manReads.links);
       for (const link of backLinks) if (!dogs.some(defender => defender.player.id === link[0] && defender.greenDog)) matches.push(link);
     }
     frames.push({
@@ -1259,6 +1272,7 @@ export function simulate(setup, {
     }
 
     stepSnapContact(contact, context, time, STEP, makeSampler);
+    if (!context.catchRun && !context.takeaway && !scramble) observeManReleases(manReads);
     if (coverage && !isRun && !pass && !scramble) readCoverage(coverage, time, situation.goal);
     releaseBlocks(defense, blockers, time, context);
     if (dogs.length && !pass && !scramble) readBackProtection(context, dogs, time);

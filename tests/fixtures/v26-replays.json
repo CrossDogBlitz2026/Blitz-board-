@@ -1,0 +1,1521 @@
+{
+  "release": 26,
+  "source": "d27bb911dc2385ea7e45b3cf170b304957d90b0f",
+  "cases": [
+    {
+      "name": "Fourth-and-10 vs Cover 0",
+      "setup": {
+        "offenseCall": "flood",
+        "defenseCall": "zero",
+        "protection": "five",
+        "qbRead": "auto",
+        "qbResponse": "balanced",
+        "personnel": "11",
+        "formation": "doubles",
+        "protectionPoint": "auto",
+        "repMode": "varied",
+        "down": 4,
+        "toGo": 10,
+        "ballOn": 49,
+        "hash": "middle",
+        "offense": [
+          {
+            "id": "X",
+            "label": "X",
+            "position": "WR",
+            "name": "Left wide receiver",
+            "role": "receiver",
+            "x": -21.8,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                -21.100000000000005,
+                11
+              ],
+              [
+                -3.5,
+                19
+              ]
+            ]
+          },
+          {
+            "id": "H",
+            "label": "H",
+            "position": "WR",
+            "name": "Slot receiver",
+            "role": "receiver",
+            "x": -10.8,
+            "y": -1.45,
+            "speed": 8.25,
+            "kind": "route",
+            "path": [
+              [
+                -8.5,
+                6
+              ],
+              [
+                18,
+                9
+              ]
+            ]
+          },
+          {
+            "id": "LT",
+            "label": "LT",
+            "position": "LT",
+            "name": "Left tackle",
+            "role": "line",
+            "x": -4.9,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "LG",
+            "label": "LG",
+            "position": "LG",
+            "name": "Left guard",
+            "role": "line",
+            "x": -2.45,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "position": "C",
+            "name": "Center",
+            "role": "line",
+            "x": 0,
+            "y": -0.35,
+            "speed": 4.25,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RG",
+            "label": "RG",
+            "position": "RG",
+            "name": "Right guard",
+            "role": "line",
+            "x": 2.45,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RT",
+            "label": "RT",
+            "position": "RT",
+            "name": "Right tackle",
+            "role": "line",
+            "x": 4.9,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "position": "TE",
+            "name": "Tight end",
+            "role": "receiver",
+            "x": 10.2,
+            "y": -1.45,
+            "speed": 7.8,
+            "kind": "route",
+            "path": [
+              [
+                10.2,
+                9.4
+              ],
+              [
+                23.000000000000004,
+                12.9
+              ]
+            ]
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "position": "WR",
+            "name": "Right wide receiver",
+            "role": "receiver",
+            "x": 21.8,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                23.499999999999996,
+                13.799999999999999
+              ],
+              [
+                23.499999999999996,
+                30.55
+              ]
+            ]
+          },
+          {
+            "id": "QB",
+            "label": "QB",
+            "position": "QB",
+            "name": "Quarterback",
+            "role": "qb",
+            "x": 0,
+            "y": -5,
+            "speed": 5.1,
+            "kind": "route",
+            "path": []
+          },
+          {
+            "id": "RB",
+            "label": "RB",
+            "position": "RB",
+            "name": "Running back",
+            "role": "back",
+            "x": -3.2,
+            "y": -5.2,
+            "speed": 8,
+            "kind": "route",
+            "path": [
+              [
+                1,
+                -4.150000000000001
+              ],
+              [
+                15.5,
+                1.4
+              ],
+              [
+                24.4,
+                2.8
+              ]
+            ]
+          }
+        ],
+        "customDefense": false,
+        "defense": [
+          {
+            "id": "LE",
+            "label": "LE",
+            "name": "Left defensive end",
+            "role": "front",
+            "x": -6.8,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cLeft",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "NT",
+            "label": "NT",
+            "name": "Nose tackle",
+            "role": "front",
+            "x": -1.35,
+            "y": 1.55,
+            "speed": 5.8,
+            "kind": "blitz",
+            "gap": "aLeft",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "DT",
+            "label": "DT",
+            "name": "Defensive tackle",
+            "role": "front",
+            "x": 3.85,
+            "y": 1.55,
+            "speed": 5.9,
+            "kind": "blitz",
+            "gap": "bRight",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "RE",
+            "label": "RE",
+            "name": "Right defensive end",
+            "role": "front",
+            "x": 6.9,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cRight",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "WILL",
+            "label": "W",
+            "name": "Will linebacker",
+            "role": "linebacker",
+            "x": -3.55,
+            "y": 3.2,
+            "speed": 7.5,
+            "kind": "blitz",
+            "gap": "aLeft",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "MIKE",
+            "label": "M",
+            "name": "Mike linebacker",
+            "role": "linebacker",
+            "x": 3.45,
+            "y": 3.2,
+            "speed": 7.65,
+            "kind": "blitz",
+            "gap": "aRight",
+            "delay": 0.12,
+            "path": []
+          },
+          {
+            "id": "NCB",
+            "label": "N",
+            "name": "Nickel corner",
+            "role": "corner",
+            "x": -11.3,
+            "y": 5,
+            "speed": 8.25,
+            "kind": "man",
+            "target": "H",
+            "path": []
+          },
+          {
+            "id": "LCB",
+            "label": "CB",
+            "name": "Left cornerback",
+            "role": "corner",
+            "x": -21.4,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "man",
+            "target": "X",
+            "path": []
+          },
+          {
+            "id": "RCB",
+            "label": "CB",
+            "name": "Right cornerback",
+            "role": "corner",
+            "x": 21.4,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "man",
+            "target": "Z",
+            "path": []
+          },
+          {
+            "id": "FS",
+            "label": "FS",
+            "name": "Free safety",
+            "role": "safety",
+            "x": -5.35,
+            "y": 5.9,
+            "speed": 8.2,
+            "kind": "man",
+            "target": "RB",
+            "path": []
+          },
+          {
+            "id": "SS",
+            "label": "SS",
+            "name": "Strong safety",
+            "role": "safety",
+            "x": 9.55,
+            "y": 5.25,
+            "speed": 8.1,
+            "kind": "man",
+            "target": "Y",
+            "path": []
+          }
+        ]
+      },
+      "replay": {
+        "seed": 922480359,
+        "coverageVersion": 4,
+        "runFitVersion": 3,
+        "blockingVersion": 1,
+        "playVersion": 1,
+        "legacyCoverage": false,
+        "legacyRun": false,
+        "legacyRunTiming": false
+      },
+      "digest": "66d7aecaa014f216c6084857f646f775f6d2d899deea8d743d58bc5039e68b74"
+    },
+    {
+      "name": "Wing Left Split Zone vs Sam Fire",
+      "setup": {
+        "offenseCall": "wingLSplitZone",
+        "defenseCall": "under34SamFire",
+        "protection": "five",
+        "qbRead": "auto",
+        "qbResponse": "balanced",
+        "personnel": "11",
+        "formation": "wingLeft",
+        "protectionPoint": "auto",
+        "repMode": "varied",
+        "down": 1,
+        "toGo": 10,
+        "ballOn": 30,
+        "hash": "right",
+        "offense": [
+          {
+            "id": "X",
+            "label": "X",
+            "position": "WR",
+            "name": "Left wide receiver",
+            "role": "receiver",
+            "x": -15.582428940568473,
+            "y": -1.45,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                -15.582428940568473,
+                8
+              ],
+              [
+                -15.582428940568473,
+                12
+              ]
+            ]
+          },
+          {
+            "id": "H",
+            "label": "H",
+            "position": "WR",
+            "name": "Slot receiver",
+            "role": "receiver",
+            "x": 0.13888888888888928,
+            "y": -1.5,
+            "speed": 8.25,
+            "kind": "route",
+            "path": [
+              [
+                0.13888888888888928,
+                8
+              ],
+              [
+                0.13888888888888928,
+                9
+              ]
+            ]
+          },
+          {
+            "id": "LT",
+            "label": "LT",
+            "position": "LT",
+            "name": "Left tackle",
+            "role": "line",
+            "x": 3.988888888888889,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "LG",
+            "label": "LG",
+            "position": "LG",
+            "name": "Left guard",
+            "role": "line",
+            "x": 6.438888888888889,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "position": "C",
+            "name": "Center",
+            "role": "line",
+            "x": 8.88888888888889,
+            "y": -0.35,
+            "speed": 4.25,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RG",
+            "label": "RG",
+            "position": "RG",
+            "name": "Right guard",
+            "role": "line",
+            "x": 11.338888888888889,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RT",
+            "label": "RT",
+            "position": "RT",
+            "name": "Right tackle",
+            "role": "line",
+            "x": 13.78888888888889,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "position": "TE",
+            "name": "Tight end",
+            "role": "receiver",
+            "x": 2.5888888888888895,
+            "y": -0.35,
+            "speed": 7.8,
+            "kind": "block",
+            "path": [
+              [
+                4.03888888888889,
+                -2.1
+              ],
+              [
+                12.28888888888889,
+                -2.33
+              ],
+              [
+                15.78888888888889,
+                -0.3
+              ],
+              [
+                16.238888888888887,
+                1.1
+              ]
+            ],
+            "runBlock": "sift"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "position": "WR",
+            "name": "Right wide receiver",
+            "role": "receiver",
+            "x": 23.204134366925064,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                23.204134366925064,
+                8
+              ],
+              [
+                23.204134366925064,
+                12
+              ]
+            ]
+          },
+          {
+            "id": "QB",
+            "label": "QB",
+            "position": "QB",
+            "name": "Quarterback",
+            "role": "qb",
+            "x": 8.88888888888889,
+            "y": -5,
+            "speed": 5.1,
+            "kind": "route",
+            "path": []
+          },
+          {
+            "id": "RB",
+            "label": "RB",
+            "position": "RB",
+            "name": "Running back",
+            "role": "back",
+            "x": 5.688888888888889,
+            "y": -5.2,
+            "speed": 8,
+            "kind": "route",
+            "path": [
+              [
+                10.38888888888889,
+                -3.85
+              ],
+              [
+                7.0888888888888895,
+                -0.8
+              ],
+              [
+                6.638888888888889,
+                4.25
+              ],
+              [
+                5.238888888888889,
+                14
+              ],
+              [
+                4.28888888888889,
+                29
+              ]
+            ]
+          }
+        ],
+        "defensePackage": "odd34",
+        "runFront": "oddUnder",
+        "runEdge": "box",
+        "customDefense": false,
+        "defense": [
+          {
+            "id": "LE",
+            "label": "LE",
+            "name": "Left defensive end",
+            "role": "front",
+            "x": 2.0888888888888895,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cLeft",
+            "delay": 0,
+            "frontRush": true,
+            "path": [],
+            "baseDefenderType": "DE"
+          },
+          {
+            "id": "NT",
+            "label": "NT",
+            "name": "Nose tackle",
+            "role": "front",
+            "x": 7.53888888888889,
+            "y": 1.55,
+            "speed": 5.8,
+            "kind": "blitz",
+            "gap": "aLeft",
+            "delay": 0,
+            "frontRush": true,
+            "path": [],
+            "baseDefenderType": "NT"
+          },
+          {
+            "id": "DT",
+            "label": "J",
+            "name": "Jack outside linebacker",
+            "role": "linebacker",
+            "x": 12.738888888888889,
+            "y": 1.55,
+            "speed": 7.55,
+            "kind": "blitz",
+            "gap": "bRight",
+            "delay": 0,
+            "frontRush": true,
+            "finish": "contain",
+            "path": [],
+            "baseDefenderType": "OLB"
+          },
+          {
+            "id": "RE",
+            "label": "RE",
+            "name": "Right defensive end",
+            "role": "front",
+            "x": 15.78888888888889,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cRight",
+            "delay": 0,
+            "frontRush": true,
+            "path": [],
+            "baseDefenderType": "DE"
+          },
+          {
+            "id": "WILL",
+            "label": "W",
+            "name": "Will inside linebacker",
+            "role": "linebacker",
+            "x": 4.888888888888889,
+            "y": 4.6,
+            "speed": 7.5,
+            "kind": "zone",
+            "zone": "hookLeft",
+            "zoneTechnique": "wall",
+            "frontZone": "weakHook",
+            "path": [],
+            "baseDefenderType": "ILB"
+          },
+          {
+            "id": "MIKE",
+            "label": "M",
+            "name": "Mike inside linebacker",
+            "role": "linebacker",
+            "x": 11.988888888888889,
+            "y": 4.6,
+            "speed": 7.5,
+            "kind": "zone",
+            "zone": "curlRight",
+            "zoneTechnique": "seamCarry",
+            "frontZone": "strongCurl",
+            "path": [],
+            "baseDefenderType": "ILB"
+          },
+          {
+            "id": "NCB",
+            "label": "SAM",
+            "name": "Sam outside linebacker",
+            "role": "linebacker",
+            "x": -3.5997416020671835,
+            "y": 5,
+            "speed": 7.55,
+            "kind": "blitz",
+            "gap": "cRight",
+            "delay": 0.1,
+            "frontLane": "strongEdge",
+            "path": [],
+            "baseDefenderType": "OLB"
+          },
+          {
+            "id": "LCB",
+            "label": "CB",
+            "name": "Left cornerback",
+            "role": "corner",
+            "x": -18.919379844961238,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "zone",
+            "zone": "thirdLeft",
+            "path": [],
+            "baseDefenderType": "CB"
+          },
+          {
+            "id": "RCB",
+            "label": "CB",
+            "name": "Right cornerback",
+            "role": "corner",
+            "x": 23.88062015503876,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "zone",
+            "zone": "thirdRight",
+            "path": [],
+            "baseDefenderType": "CB"
+          },
+          {
+            "id": "FS",
+            "label": "FS",
+            "name": "Free safety",
+            "role": "safety",
+            "x": 0.8888888888888893,
+            "y": 13.55,
+            "speed": 8.2,
+            "kind": "zone",
+            "zone": "deep",
+            "frontStart": "strong",
+            "path": [],
+            "baseDefenderType": "S"
+          },
+          {
+            "id": "SS",
+            "label": "SS",
+            "name": "Strong safety",
+            "role": "safety",
+            "x": 16.88888888888889,
+            "y": 13.55,
+            "speed": 8.1,
+            "kind": "zone",
+            "zone": "curlLeft",
+            "zoneTechnique": "curlFlat",
+            "frontZone": "weakCurl",
+            "frontStart": "weak",
+            "path": [],
+            "baseDefenderType": "S"
+          }
+        ],
+        "hashProfile": "hs"
+      },
+      "replay": {
+        "seed": 44812,
+        "coverageVersion": 4,
+        "runFitVersion": 3,
+        "blockingVersion": 1,
+        "playVersion": 1,
+        "legacyCoverage": false,
+        "legacyRun": false,
+        "legacyRunTiming": false
+      },
+      "digest": "30267f1095a9e5435b66c12fd105aa6ffab876dcf3b664262749f617e8b7caa2"
+    },
+    {
+      "name": "Front defender keys the back with a saved old rush path",
+      "setup": {
+        "offenseCall": "chipFlood",
+        "defenseCall": "cover1",
+        "protection": "five",
+        "qbRead": "auto",
+        "qbResponse": "balanced",
+        "personnel": "11",
+        "formation": "wingRight",
+        "protectionPoint": "auto",
+        "repMode": "varied",
+        "down": 1,
+        "toGo": 10,
+        "ballOn": 30,
+        "hash": "middle",
+        "offense": [
+          {
+            "id": "X",
+            "label": "X",
+            "position": "WR",
+            "name": "Left wide receiver",
+            "role": "receiver",
+            "x": -21.8,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                -21.600000000000005,
+                9.5
+              ],
+              [
+                -9.5,
+                12.5
+              ]
+            ]
+          },
+          {
+            "id": "H",
+            "label": "H",
+            "position": "WR",
+            "name": "Slot receiver",
+            "role": "receiver",
+            "x": 8.15,
+            "y": -1.75,
+            "speed": 8.25,
+            "kind": "route",
+            "path": [
+              [
+                9.05,
+                7.3
+              ],
+              [
+                17.950000000000003,
+                10.299999999999999
+              ],
+              [
+                22.150000000000002,
+                11.2
+              ]
+            ]
+          },
+          {
+            "id": "LT",
+            "label": "LT",
+            "position": "LT",
+            "name": "Left tackle",
+            "role": "line",
+            "x": -4.9,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "LG",
+            "label": "LG",
+            "position": "LG",
+            "name": "Left guard",
+            "role": "line",
+            "x": -2.45,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "position": "C",
+            "name": "Center",
+            "role": "line",
+            "x": 0,
+            "y": -0.35,
+            "speed": 4.25,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RG",
+            "label": "RG",
+            "position": "RG",
+            "name": "Right guard",
+            "role": "line",
+            "x": 2.45,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RT",
+            "label": "RT",
+            "position": "RT",
+            "name": "Right tackle",
+            "role": "line",
+            "x": 4.9,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "position": "TE",
+            "name": "Tight end",
+            "role": "receiver",
+            "x": 6.8,
+            "y": -1.2,
+            "speed": 7.8,
+            "kind": "route",
+            "path": [
+              [
+                12.400000000000002,
+                1.65
+              ],
+              [
+                19.8,
+                3.65
+              ]
+            ],
+            "chipTarget": "auto"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "position": "WR",
+            "name": "Right wide receiver",
+            "role": "receiver",
+            "x": 17.4,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                17.900000000000002,
+                18.7
+              ],
+              [
+                20.400000000000002,
+                30.55
+              ]
+            ]
+          },
+          {
+            "id": "QB",
+            "label": "QB",
+            "position": "QB",
+            "name": "Quarterback",
+            "role": "qb",
+            "x": 0,
+            "y": -5,
+            "speed": 5.1,
+            "kind": "route",
+            "path": []
+          },
+          {
+            "id": "RB",
+            "label": "RB",
+            "position": "RB",
+            "name": "Running back",
+            "role": "back",
+            "x": -3.2,
+            "y": -5.2,
+            "speed": 8,
+            "kind": "route",
+            "path": [
+              [
+                -6.999999999999999,
+                -2.3500000000000005
+              ],
+              [
+                -12.900000000000002,
+                0.5999999999999996
+              ]
+            ]
+          }
+        ],
+        "customDefense": false,
+        "defense": [
+          {
+            "id": "LE",
+            "label": "LE",
+            "name": "Left defensive end",
+            "role": "front",
+            "x": -6.8,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cLeft",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "NT",
+            "label": "NT",
+            "name": "Nose tackle",
+            "role": "front",
+            "x": -1.35,
+            "y": 1.55,
+            "speed": 5.8,
+            "kind": "blitz",
+            "gap": "aLeft",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "DT",
+            "label": "DT",
+            "name": "Defensive tackle",
+            "role": "front",
+            "x": 3.85,
+            "y": 1.55,
+            "speed": 5.9,
+            "kind": "blitz",
+            "gap": "bRight",
+            "delay": 0,
+            "path": []
+          },
+          {
+            "id": "RE",
+            "label": "RE",
+            "name": "Right defensive end",
+            "role": "front",
+            "x": 6.9,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "man",
+            "gap": "cRight",
+            "delay": 0,
+            "path": [
+              [
+                6.9,
+                -0.2
+              ],
+              [
+                4,
+                -5
+              ]
+            ],
+            "target": "RB"
+          },
+          {
+            "id": "WILL",
+            "label": "W",
+            "name": "Will linebacker",
+            "role": "linebacker",
+            "x": -4,
+            "y": 4.6,
+            "speed": 7.5,
+            "kind": "man",
+            "target": "RB",
+            "path": []
+          },
+          {
+            "id": "MIKE",
+            "label": "M",
+            "name": "Mike linebacker",
+            "role": "linebacker",
+            "x": 3.1,
+            "y": 4.6,
+            "speed": 7.65,
+            "kind": "man",
+            "target": "Y",
+            "path": []
+          },
+          {
+            "id": "NCB",
+            "label": "N",
+            "name": "Nickel corner",
+            "role": "corner",
+            "x": -11.3,
+            "y": 5,
+            "speed": 8.25,
+            "kind": "man",
+            "target": "H",
+            "path": []
+          },
+          {
+            "id": "LCB",
+            "label": "CB",
+            "name": "Left cornerback",
+            "role": "corner",
+            "x": -21.4,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "man",
+            "target": "X",
+            "path": []
+          },
+          {
+            "id": "RCB",
+            "label": "CB",
+            "name": "Right cornerback",
+            "role": "corner",
+            "x": 21.4,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "man",
+            "target": "Z",
+            "path": []
+          },
+          {
+            "id": "FS",
+            "label": "FS",
+            "name": "Free safety",
+            "role": "safety",
+            "x": 0,
+            "y": 14.2,
+            "speed": 8.2,
+            "kind": "zone",
+            "zone": "deep",
+            "path": []
+          },
+          {
+            "id": "SS",
+            "label": "SS",
+            "name": "Strong safety",
+            "role": "safety",
+            "x": 3.6,
+            "y": 10,
+            "speed": 8.1,
+            "kind": "zone",
+            "zone": "hook",
+            "zoneTechnique": "robber",
+            "path": []
+          }
+        ]
+      },
+      "replay": {
+        "seed": 50142,
+        "coverageVersion": 4,
+        "runFitVersion": 3,
+        "blockingVersion": 1,
+        "playVersion": 1,
+        "legacyCoverage": false,
+        "legacyRun": false,
+        "legacyRunTiming": false
+      },
+      "digest": "50449ca8ab67cbfeb9bbcd4d238c816a0b11b76c7551afab76d0dd2eb6477065"
+    },
+    {
+      "name": "Set shift before GT Counter vs Tite with spill",
+      "setup": {
+        "offenseCall": "counterRight",
+        "defenseCall": "cover3",
+        "protection": "five",
+        "qbRead": "auto",
+        "qbResponse": "balanced",
+        "personnel": "11",
+        "formation": "doubles",
+        "protectionPoint": "auto",
+        "repMode": "varied",
+        "down": 1,
+        "toGo": 10,
+        "ballOn": 30,
+        "hash": "left",
+        "offense": [
+          {
+            "id": "X",
+            "label": "X",
+            "position": "WR",
+            "name": "Left wide receiver",
+            "role": "receiver",
+            "x": -24.883300000000002,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                -25.083299999999998,
+                12
+              ]
+            ]
+          },
+          {
+            "id": "H",
+            "label": "H",
+            "position": "WR",
+            "name": "Slot receiver",
+            "role": "receiver",
+            "x": -13.8833,
+            "y": -1.45,
+            "speed": 8.25,
+            "kind": "route",
+            "path": [
+              [
+                -14.0833,
+                8
+              ]
+            ]
+          },
+          {
+            "id": "LT",
+            "label": "LT",
+            "position": "LT",
+            "name": "Left tackle",
+            "role": "line",
+            "x": -7.9833,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": [
+              [
+                -7.633299999999998,
+                -2.05
+              ],
+              [
+                1.0166999999999997,
+                -2.04
+              ],
+              [
+                3.4667,
+                0.12
+              ],
+              [
+                3.6667,
+                2.95
+              ]
+            ]
+          },
+          {
+            "id": "LG",
+            "label": "LG",
+            "position": "LG",
+            "name": "Left guard",
+            "role": "line",
+            "x": -5.5333000000000006,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": [
+              [
+                -5.183300000000001,
+                -1.52
+              ],
+              [
+                1.5667000000000004,
+                -1.52
+              ],
+              [
+                4.4167000000000005,
+                0.68
+              ]
+            ]
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "position": "C",
+            "name": "Center",
+            "role": "line",
+            "x": -3.0833,
+            "y": -0.35,
+            "speed": 4.25,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RG",
+            "label": "RG",
+            "position": "RG",
+            "name": "Right guard",
+            "role": "line",
+            "x": -0.6332999999999998,
+            "y": -0.35,
+            "speed": 4.3,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "RT",
+            "label": "RT",
+            "position": "RT",
+            "name": "Right tackle",
+            "role": "line",
+            "x": 1.8167000000000004,
+            "y": -0.35,
+            "speed": 4.4,
+            "kind": "block",
+            "path": []
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "position": "TE",
+            "name": "Tight end",
+            "role": "receiver",
+            "x": 7.1167,
+            "y": -1.45,
+            "speed": 7.8,
+            "kind": "block",
+            "path": [
+              [
+                7.816700000000003,
+                0.20000000000000007
+              ],
+              [
+                9.6167,
+                2.5000000000000004
+              ]
+            ]
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "position": "WR",
+            "name": "Right wide receiver",
+            "role": "receiver",
+            "x": 18.7167,
+            "y": -0.35,
+            "speed": 8.5,
+            "kind": "route",
+            "path": [
+              [
+                18.916699999999995,
+                16.1
+              ]
+            ]
+          },
+          {
+            "id": "QB",
+            "label": "QB",
+            "position": "QB",
+            "name": "Quarterback",
+            "role": "qb",
+            "x": -3.0833,
+            "y": -5,
+            "speed": 5.1,
+            "kind": "route",
+            "path": []
+          },
+          {
+            "id": "RB",
+            "label": "RB",
+            "position": "RB",
+            "name": "Running back",
+            "role": "back",
+            "x": -6.2833000000000006,
+            "y": -5.2,
+            "speed": 8,
+            "kind": "route",
+            "path": [
+              [
+                -7.0333000000000006,
+                -5.150000000000001
+              ],
+              [
+                -3.1833,
+                -4.900000000000001
+              ],
+              [
+                1.7666999999999997,
+                -3.6800000000000006
+              ],
+              [
+                3.6167000000000002,
+                -0.3600000000000003
+              ],
+              [
+                4.066700000000001,
+                8
+              ],
+              [
+                5.216700000000001,
+                29.5
+              ]
+            ]
+          }
+        ],
+        "customDefense": false,
+        "defense": [
+          {
+            "id": "LE",
+            "label": "LE",
+            "name": "Left defensive end",
+            "role": "front",
+            "x": -9.8833,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cLeft",
+            "delay": 0,
+            "path": [],
+            "baseDefenderType": "DE"
+          },
+          {
+            "id": "NT",
+            "label": "NT",
+            "name": "Nose tackle",
+            "role": "front",
+            "x": -4.4333,
+            "y": 1.55,
+            "speed": 5.8,
+            "kind": "blitz",
+            "gap": "aLeft",
+            "delay": 0,
+            "path": [],
+            "baseDefenderType": "NT"
+          },
+          {
+            "id": "DT",
+            "label": "E",
+            "name": "Rush outside linebacker",
+            "role": "linebacker",
+            "x": 0.7667000000000002,
+            "y": 1.55,
+            "speed": 7.55,
+            "kind": "blitz",
+            "gap": "bRight",
+            "delay": 0,
+            "path": [],
+            "baseDefenderType": "OLB"
+          },
+          {
+            "id": "RE",
+            "label": "RE",
+            "name": "Right defensive end",
+            "role": "front",
+            "x": 3.8167000000000004,
+            "y": 1.75,
+            "speed": 6.6,
+            "kind": "blitz",
+            "gap": "cRight",
+            "delay": 0,
+            "path": [],
+            "baseDefenderType": "DE"
+          },
+          {
+            "id": "WILL",
+            "label": "W",
+            "name": "Will inside linebacker",
+            "role": "linebacker",
+            "x": -7.0832999999999995,
+            "y": 4.6,
+            "speed": 7.5,
+            "kind": "zone",
+            "zone": "hookLeft",
+            "path": [],
+            "baseDefenderType": "ILB"
+          },
+          {
+            "id": "MIKE",
+            "label": "M",
+            "name": "Mike inside linebacker",
+            "role": "linebacker",
+            "x": 0.01670000000000016,
+            "y": 4.6,
+            "speed": 7.5,
+            "kind": "zone",
+            "zone": "hookRight",
+            "path": [],
+            "baseDefenderType": "ILB"
+          },
+          {
+            "id": "NCB",
+            "label": "OLB",
+            "name": "Field outside linebacker",
+            "role": "linebacker",
+            "x": -14.3833,
+            "y": 5,
+            "speed": 7.55,
+            "kind": "zone",
+            "zone": "curlLeft",
+            "path": [],
+            "baseDefenderType": "OLB"
+          },
+          {
+            "id": "LCB",
+            "label": "CB",
+            "name": "Left cornerback",
+            "role": "corner",
+            "x": -24.4833,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "zone",
+            "zone": "thirdLeft",
+            "path": [],
+            "baseDefenderType": "CB"
+          },
+          {
+            "id": "RCB",
+            "label": "CB",
+            "name": "Right cornerback",
+            "role": "corner",
+            "x": 18.316699999999997,
+            "y": 5.4,
+            "speed": 8.45,
+            "kind": "zone",
+            "zone": "thirdRight",
+            "path": [],
+            "baseDefenderType": "CB"
+          },
+          {
+            "id": "FS",
+            "label": "FS",
+            "name": "Free safety",
+            "role": "safety",
+            "x": -3.2333,
+            "y": 13.9,
+            "speed": 8.2,
+            "kind": "zone",
+            "zone": "deep",
+            "path": [],
+            "baseDefenderType": "S"
+          },
+          {
+            "id": "SS",
+            "label": "SS",
+            "name": "Strong safety",
+            "role": "safety",
+            "x": 9.0167,
+            "y": 5.2,
+            "speed": 8.1,
+            "kind": "zone",
+            "zone": "curlRight",
+            "path": [],
+            "baseDefenderType": "S"
+          }
+        ],
+        "defensePackage": "odd34",
+        "runFront": "tite",
+        "runEdge": "spill",
+        "motion": {
+          "player": "H",
+          "spot": "rightSlot",
+          "style": "set",
+          "response": "adjust"
+        }
+      },
+      "replay": {
+        "seed": 12204,
+        "coverageVersion": 4,
+        "runFitVersion": 3,
+        "blockingVersion": 1,
+        "playVersion": 1,
+        "legacyCoverage": false,
+        "legacyRun": false,
+        "legacyRunTiming": false
+      },
+      "digest": "12fa07092ae4f34f88d47654f55c2f18bff5a445cc1c2b3770cfa338ee637671"
+    }
+  ]
+}

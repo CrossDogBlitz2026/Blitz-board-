@@ -1,0 +1,86 @@
+# Blitz Board
+
+Blitz Board is an American football play design and simulation app for coaches. Draw offensive and defensive assignments, test a call against a front, review the snap, and turn a matchup into a practice install. The current handoff starts from the existing Site history and ships as a buildless application.
+
+## Run locally
+
+Requirements are Git and Node.js 24 LTS with npm. The verified runtime is recorded in [.node-version](.node-version). The repository uses the Node standard library and native browser APIs, with no runtime packages, API keys, database or build step.
+
+From the repository root:
+
+~~~bash
+npm start
+~~~
+
+Open http://127.0.0.1:4173/ in a modern browser. The development server binds to loopback and serves dist/. Use the BLITZ_BOARD_PORT environment variable if port 4173 is occupied. Use Ctrl+C to stop the server. Opening index.html directly as a file does not provide the HTTP origin expected by browser modules and workers.
+
+## Verify a change
+
+| Command | Purpose |
+| --- | --- |
+| npm run check | Verify static assets, module references and revisions, element IDs and JavaScript syntax. |
+| npm test | Check assignment behavior, saved replay compatibility, the local HTTP server, workers’ shared analysis logic and coaching data workflows. |
+| node --test tests/back-coverage.test.mjs | Run a focused regression file. Use the file for the mechanic under development. |
+| npm run test:matrix | Exercise every current formation-specific offensive call against every installed defensive call, using seeded reps and HS/NFL hashes. |
+| npm run verify | Run all static checks, unit/integration tests and the formation matrix. |
+| npm run bench | Measure headless engine time with film and 32-rep summary batches. See the audit for the measurement scope. |
+
+GitHub Actions runs npm run verify on main and pull requests. Its configuration is in [.github/workflows/checks.yml](.github/workflows/checks.yml). GitHub execution begins when the repository is transferred to an enabled GitHub project.
+
+## Open in Codex and transfer to GitHub
+
+For the Git bundle, run the commands below with the downloaded file in the current directory. This preserves the existing commit history. The ZIP can also be extracted and opened directly as a working folder in Codex.
+
+~~~bash
+git clone Blitz-Board.bundle blitz-board
+cd blitz-board
+npm run verify
+npm start
+~~~
+
+To transfer the cloned history, create an empty private repository in your GitHub account or organization. Then use its URL in these commands.
+
+~~~bash
+git remote set-url origin https://github.com/YOUR_ORG/YOUR_REPOSITORY.git
+git push -u origin main
+~~~
+
+Open the local repository folder in Codex, or connect the new GitHub repository in Codex. The root [AGENTS.md](AGENTS.md) is the starting instruction file. Ask for one named regression or roadmap milestone at a time to keep context and test scope small.
+
+## Coach walkthrough
+
+1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
+2. Turn on Run fits, check the shaded nose and edge assignments, and run the play. Pause for one-frame steps or select an event in Film to jump to it.
+3. Open Practice, load the demo install or pin the current rep, then open Staff install. Download a standalone staff HTML file or print the scout cards.
+4. Use Game plan to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds.
+
+[Private hosted Blitz Board](https://blitz-board-football-plays.zmalakzaygmail-com.chatgpt.site)
+
+## Data during a move
+
+The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.
+
+On the browser that has the saved work, open Playbook → Backup and restore → Download backup. On the destination browser or new host, open the same menu and import the JSON. Supported backups carry saved plays, practice scripts and game plans. Imports add missing IDs and preserve existing entries. Practice also exports editable script JSON and a standalone staff file.
+
+To carry a current board draft, use Save play → Matchup before making the playbook backup. To carry an individual drive rep, open its film, pin it to a practice script and export the script or complete playbook backup. One-file migration of the active drive, browser preferences and edit history is a backlog item.
+
+## Deploy
+
+Run npm run verify from a clean commit. The deployable site is the contents of dist/ and its entry point is index.html. Serve the directory over HTTPS from a static host with correct JavaScript and CSS MIME types. No server build, database provisioning or account integration is required for the current private app.
+
+The existing ChatGPT Site is configured by [.openai/hosting.json](.openai/hosting.json). For that Site, open the configured source checkout with the Sites source workflow, verify and package the matching commit, then save and deploy privately to its existing audience. Use Sites version history to roll back a release and retain the published commit and test totals. For an independent host, publish dist/ as the static directory and keep the existing Site’s identity separate from that deployment.
+
+The current model is a coaching tool with configurable rules and probabilistic results. Refer to the engine audit before using its outputs as prediction, player evaluation or live-game advice.
+
+## Repository guide
+
+| Document | Use |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Working rules and decisions for Codex. |
+| [ROADMAP.md](ROADMAP.md) | Ten milestones, dependencies, acceptance and test gates. |
+| [FOOTBALL_ENGINE.md](FOOTBALL_ENGINE.md) | Football rules, execution model, evidence and compatibility. |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Prioritized bugs, limitations and next slices. |
+| [CHANGELOG.md](CHANGELOG.md) | Shipped and verified changes. |
+| [Technical architecture](docs/ARCHITECTURE.md) | Module guide, data contracts and deployment boundaries. |
+| [Technical audit](docs/TECHNICAL_AUDIT.md) | Findings, evidence and verification record. |
+| [Commercial plan](docs/COMMERCIAL_PLAN.md) | Buyer, competitive review, pilot, pricing and cost assumptions. |

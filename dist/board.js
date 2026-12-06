@@ -1,42 +1,43 @@
+import { stepFilmTime } from "./film-step.js?rev=27";
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
   PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES, PERSONNEL, FORMATIONS,
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=26";
+} from "./simulation.js?rev=27";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=25";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=25";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=26";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=27";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=27";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=27";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=26";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=27";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=26";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=26";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=27";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=26";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=26";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=27";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=27";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=26";
-import { readPracticeLibrary } from "./practice.js?rev=26";
-import { readGamePlans } from "./game-plan.js?rev=26";
-import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=26";
+import { mountPractice } from "./practice-ui.js?rev=27";
+import { readPracticeLibrary } from "./practice.js?rev=27";
+import { readGamePlans } from "./game-plan.js?rev=27";
+import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=27";
 import { downloadText } from "./download.js?rev=25";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=26";
-import { mountCallLibrary } from "./call-library-ui.js?rev=26";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=25";
-import { mountGamePlan } from "./game-plan-ui.js?rev=26";
-import { analyzeMatchups } from "./analysis.js?rev=26";
-import { readOrder } from "./quarterback.js?rev=25";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
+import { mountCallLibrary } from "./call-library-ui.js?rev=27";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=27";
+import { mountGamePlan } from "./game-plan-ui.js?rev=27";
+import { analyzeMatchups } from "./analysis.js?rev=27";
+import { readOrder } from "./quarterback.js?rev=27";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=25";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=27";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -977,6 +978,9 @@ function updateTransport() {
   $("open-line").disabled = Boolean(seriesRun);
   $("pin-practice-rep").hidden = atEdit || !hasPlayback;
   $("rewind").disabled = !hasPlayback || atEdit;
+  $("frame-controls").hidden = !hasPlayback || atEdit || playing;
+  $("frame-back").disabled = !hasPlayback || time <= -(preview.motion?.duration || 0) + .0001;
+  $("frame-forward").disabled = !hasPlayback || ended;
   const slider = $("time-slider");
   const duration = hasPlayback ? preview.duration : 1;
   slider.disabled = !hasPlayback;
@@ -1058,6 +1062,12 @@ function seek(seconds) {
   if (preview.duration - time <= .011) time = preview.duration;
   updateTransport();
   drawField();
+}
+
+function stepFilm(direction) {
+  if (!preview || atEdit || gesture || seriesRun) return;
+  lineFocus = [];
+  seek(stepFilmTime(time, direction, { step: STEP, duration: preview.duration, preroll: preview.motion?.duration }));
 }
 
 function resetToEdit() {
@@ -2145,11 +2155,7 @@ function showDrive() {
     if (validMatchup(entry.setup)) {
       const watch = makeButton("Watch", "button plain watch-snap", () => {
         $("drive-dialog").close();
-        startFilm(entry.setup, simulate(entry.setup, {
-          seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
-          legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules, runFitVersion: entry.runFitVersion ?? 1,
-          blockingVersion: entry.blockingVersion ?? 0, playVersion: entry.playVersion ?? 0
-        }));
+        startFilm(entry.setup, simulate(entry.setup, driveReplayOptions(entry)));
       });
       watch.setAttribute("aria-label", "Watch " + (offense || "the snap") + " · " + down);
       result.append(watch);
@@ -2162,7 +2168,7 @@ function showDrive() {
 function countSnap() {
   if (!preview || time < preview.duration - .0001 || !activeDrive() || automaticDrive() || film()) return;
   const result = preview.result;
-  const advance = applyDriveSnap(drive, play, result, preview.seed);
+  const advance = applyDriveSnap(drive, play, result, preview.replay);
   if (!advance) return;
   changed(() => {
     drive = advance.drive;
@@ -3200,6 +3206,13 @@ $("redo").addEventListener("click", redo);
 $("rewind").addEventListener("click", resetToEdit);
 $("run-play").addEventListener("click", togglePlayback);
 $("time-slider").addEventListener("input", event => { lineFocus = []; seek(Number(event.target.value)); });
+$("time-slider").addEventListener("keydown", event => {
+  if (atEdit || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  stepFilm(event.key === "ArrowLeft" ? -1 : 1);
+});
+$("frame-back").addEventListener("click", () => stepFilm(-1));
+$("frame-forward").addEventListener("click", () => stepFilm(1));
 $("path-view").addEventListener("change", event => {
   paths = event.target.value;
   coverageFocus = [];

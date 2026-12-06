@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=26">
-  <script type="module" src="./board.js?rev=26"></script>
+  <link rel="stylesheet" href="./styles.css?rev=27">
+  <script type="module" src="./board.js?rev=27"></script>
 </head>
 <body>
   <header class="app-header">
@@ -168,6 +168,10 @@
               <option value="2">2×</option>
             </select>
           </label>
+          <div id="frame-controls" class="frame-controls" role="group" aria-label="Frame controls" hidden>
+            <button id="frame-back" type="button" class="button outline" aria-label="Previous frame" disabled>−1 frame</button>
+            <button id="frame-forward" type="button" class="button outline" aria-label="Next frame" disabled>+1 frame</button>
+          </div>
         </div>
         <p class="field-hint" id="field-hint" hidden></p>
         <div id="workflows-inline">

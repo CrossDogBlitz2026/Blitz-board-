@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD } from "./situation.js?rev=25";
+import { FIELD } from "./situation.js?rev=27";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

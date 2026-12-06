@@ -1,0 +1,87 @@
+# Football engine
+
+Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of calls, game situation and a seed. It distinguishes the following layers.
+
+| Layer | Meaning | Example |
+| --- | --- | --- |
+| Assignment | What the coach called, including explicit drawing overrides. | The Sam owns the strong edge. The center and left guard double the nose with the Will as the linebacker key. |
+| Decision and technique | How a player applies the assignment to observable movement and leverage. | The Sam widens to force the back inside. A combo blocker leaves only after the partner can keep the down lineman and the key threatens the track. |
+| Outcome | What happens with the simulated speed, pressure, contact, spacing and probability in that rep. | A sound throw can fall incomplete. A breakdown can still produce a gain. |
+
+## Field, calls and personnel
+
+- X runs laterally across the field and Y measures yards from the line of scrimmage. Offense starts on negative Y and attacks positive Y. All geometry is in yards. Game situation sets down, distance, ball spot and hash.
+- The High school hash profile uses an 8.89-yard offset from center. The NFL profile uses about 3.08 yards. The College hash profile is a backlog item. High school terminology and rules should be configurable and verified independently of an NFL example.
+- The five eligible IDs are X, H, Y, Z and RB. Slots adapt to personnel. Empty uses RB as a fifth receiver. H is the fullback in 21 and a second TE in 12. Custom roster grades require a separate profile model.
+- Stable defensive slot IDs survive substitutions and front changes. Three-down packages turn DT and NCB into stand-up linebackers. Existing saved player IDs are part of the replay and import contracts.
+- The formation library builds stock positions, routes, progressions, puller tracks and defensive assignments. General concepts remain available. Formation variants are authored teaching versions of documented schemes.
+- 3–4 Under shades the nose to strength, puts a weak 3-technique outside the guard and sets a strong end next to the tackle. The weak Jack and strong Sam set opposite edges, with weak A and strong B fit by the inside backers by default. Attached tight ends create additional interior/outside responsibilities. The overlay displays openings, including uncovered gaps this call leaves against a new surface.
+
+## Resolution order
+
+1. Build the chosen personnel, call and field situation. Derive front strength and secondary alignments from the actual offense. Respect fixed spots and specific assignments.
+2. Run selected pre-snap motion. A set shift may reset automatic fit and pressure lanes, while live movement can trigger coverage adjustments. Press/chuck/chip techniques then interact with timing near the line.
+3. At 1/60-second increments, advance observed routes, evaluate coverage and run cues, coordinate blocking, and resolve the ball. A pass can progress through a throw, catch, incompletion, interception, sack or scramble. A run resolves through give/keep or its called carrier, pursuit, contact and field spot.
+4. Record the film grid, assignment links, decision events, result and replay metadata. A batch can compute the decision and result without storing frames.
+5. Resolve scoring, first down, next down and game situation. Counted drive snaps and practice pins retain their setup and replay versions.
+
+## Coverage and communication
+
+| Technique | Rule |
+| --- | --- |
+| Man | Key the assigned receiver. Coverage version 5 observes an actual movement history with a short position-dependent reaction delay. Default leverage shades toward the formation center, including on either hash. |
+| Man on a back | A front defender or linebacker keyed to the back takes the assignment from the snap. On run fits an explicit coaching override can give him a different run job. |
+| Green dog | A man defender can join the rush only when explicitly assigned the rule and the back stays in to protect. A check-release and chip-release are distinct jobs. |
+| Press, bail and chuck | Press challenges an eligible receiver near the line, bail gains depth, and a designated chuck can delay a TE release before the edge rushes. Chip is an offensive assist before a receiver releases. |
+| Flat and Cloud | Hard flat drives threats outside underneath. Cloud corners protect short outside first and sink under a vertical when the flat is clear. A teammate caps the deep route. |
+| Curl–flat and seam carry | Protect the intermediate curl/seam before widening to the flat. A carry can turn into a handoff when the deep defender is in position. |
+| Hook wall and robber | The hook defender walls a seam or crosser and can pass it to a nearby defender. A robber sits inside to cut in-breakers. |
+| Deep cap and middle pole | Stay above threats in the assigned lane. The post safety gives priority to live, uncapped inside verticals. Tampa 2 uses a middle runner between deep halves. |
+| Quarters and Palms | Quarters keys the numbered releases by side. Palms reads No. 2 out or up, with the corner and safety exchanging coverage responsibilities. |
+| Rip/Liz | Three deep with seam players carrying No. 2 vertical/out and support on fast No. 3. The post handles inside seams under the call’s rules. |
+| Trips Poach and Special | Poach assigns a backside safety to the trips No. 3 vertical with an appropriate backside lock. Special locks No. 1 and has the triangle sort the other releases. |
+| Bunch Box | The underneath pair handles early in/out release and the top pair sorts verticals. Uses the observed bunch spacing when choosing the check. |
+
+A receiver declaring a vertical is a cue, and a match lock is an assignment decision. A deep helper can gain depth and split threats without taking a new man lock. Debug these with film targets and positions, not completion percentage alone. Current exchange logic implements a subset of team rules. Tournament-specific matching calls, switch checks and user-defined conditional rules belong in the planned assignment editor.
+
+## Run fits and pursuit
+
+- A gaps sit between center and guards. B gaps sit between guard and tackle. C is off the tackle, or between a tackle and attached TE. D is the edge outside an attached TE.
+- An automatic fit is derived from the front, player roles, drawn rush paths and a declared edge technique. A coach can override a player’s run gap or job.
+- Force keeps outside leverage to turn the back inside. Spill wrong-arms the kick-out so another player can cap the perimeter. Alley is the lane between those players. Cutback protects the backside. Scrape exchange puts the edge on the dive and a replacement linebacker on the keeper.
+- Guard depth/step/pull and carrier flow shape reads. Run-fit version 4 allows a delayed blitzer to move to his called fit on a visible run key or after a settled mesh. He keeps the assigned rush delay on a dropback.
+- A defender holds the fit until a real release trigger such as a cleared edge, runner past the fit, confirmed flow or a nearby tackle. Pursuit leads the ball with a bounded intercept angle. Slower reaction and intentional open fits can still produce large gains.
+- Zone read models give/keep. QB runs, motion, play action and screens are separate. A post-snap run-or-pass choice with a shared mesh, conflict-defender read and college/high-school timing rules is future work.
+
+## Offensive line, backs and releases
+
+- Dropback protection identifies the front, point and rush threats, then applies 5-0 man or half/full slide responsibilities. Back or tight end help depends on the selected protection. An uncovered blocker seeks a useful threat or supported assignment. Games and stunts can exchange through compatible lanes instead of sending everyone after the first threat.
+- On runs, zone, stretch and gap landmarks drive the initial step. Combination plans identify both blockers, a down lineman and the second-level key. The release rule governs who climbs and when. A forced user tag carries with saved offense. Pullers and lead blockers use kick, wrap, reach, insert or sift routes. Runner pacing responds to the turn and readiness of relevant leads. The lane resolver handles bounce, bang or bend.
+- The pass-block back can stay in or check and release when his responsibility clears. A named chip assist releases to the drawn route when the contact phase ends. Only eligible positions with a route and reachable target are considered for chip contact.
+- Routes are authored waypoint paths with speed and acceleration approximations. Contact alters release timing and geometry. Landmark and approach logic sometimes uses fixed thresholds. Receiver option routes, route conversion by coverage and per-athlete blocking/route profiles are future work.
+
+## QB and probability
+
+The quarterback uses an authored or edited progression, route timing, available passing windows, pressure, outlet options and situational needs. In the fourth-down engine path, a viable route beyond the sticks has priority over a quick short outlet. Scramble and pressure decisions are modeled. Counters, action and play shell provide context for the rep.
+
+The engine uses a deterministic random stream by seed and decision key with platform-specific checks for recorded film. Completion chance is a heuristic using air distance, separation, pressure and field margin. The aggregate NFL inputs are from 2022–2025 regular-season team tables. They are a reference baseline for the model. Blitz Board’s pressure measure is based on proximity with a 2.5-second quick-pressure cutoff. NFL Next Gen Stats uses a tracking-based model with different calculation rules. [NFL Next Gen Stats pressure methodology](https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability)
+
+## Version contracts and tests
+
+| Mechanic version | Current | Replay consequence |
+| --- | --- | --- |
+| Coverage | 5 | Version 4 retains its existing deep-cap and back-read coordination. Version 5 adds live man release tracking and formation-relative inside leverage. |
+| Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
+| Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
+| Play | 1 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. |
+
+The replay stores the exact configuration, including legacy flags. Capture a fixed seed and a serialized setup before a football change. In tests, assert the expected job, match link, event, position or leverage at a meaningful point. Use a result assertion when the situational result is the case under test. Keep tests for both mirrored hashes, different personnel and historical film. Figures such as high school reaction delays or team-level outcomes need field validation.
+
+## Coaching references
+
+- Press and leverage, with release cues and inside position. [USA Football on training the eyes of a defender](https://blogs.usafootball.com/blog/952/training-the-eyes-of-a-defensive-back-in-press-coverage)
+- Force and cutback, with job-based run defense drills. [USA Football on force and cutback](https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense)
+- Combo footwork, linebacker keys and the climb. [USA Football on zone combinations](https://blogs.usafootball.com/blog/1344/answering-the-5-most-common-questions-in-zone-combinations)
+- Coverage examples for inside release help and poach checks. [MatchQuarters on Poach](https://www.matchquarters.com/p/three-coverages-to-carry-this-fall) · [MatchQuarters on Rip/Liz](https://www.matchquarters.com/p/packers-match-3-skinny-steal)
+- College split field Palms and pressure reference examples. [TCU-style split coverage](https://xsosfootball.com/understanding-tcus-4-2-5-defense/) · [Dave Aranda’s replacement pressures](https://www.matchquarters.com/p/aranda-creeper-manual-simulated-pressures)
+- Documented passing and rushing concepts. [Philadelphia’s Mesh and Drive film](https://www.philadelphiaeagles.com/news/eagle-eye-the-frank-reich-effect) · [Oklahoma’s GT Counter](https://www.latimes.com/00000182-dffb-ddea-a1c7-dfff30100000-123) · [College Y-Cross](https://scoutingacademy.com/itp-glossary-y-cross/)

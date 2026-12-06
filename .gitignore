@@ -1,0 +1,13 @@
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.bundle
+*.tgz
+*.blitzpractice.json
+*.blitzbackup.json
+blitz-board-*.zip
+.DS_Store
+.openai/*.local.json

@@ -1,0 +1,28 @@
+# Changelog
+
+## v27 — Codex handoff and assignment discipline
+
+- Prepared project instructions, local setup and release checks, architecture and engine docs, technical audit, prioritized issues, commercial plan and ten-stage roadmap.
+- Added a dependency-free Node development server, structural checks, matchup matrix, headless benchmark and GitHub Actions verification workflow.
+- Coverage v5 tracks the receiver’s observed movement after contact with formation-relative inside leverage. Film can show declared man assignments. Back-specific and green-dog rules retain their own paths.
+- Run-fit v4 lets a delayed blitzer follow his assigned run fit once he sees a valid run key or the mesh has settled. Pass play rush delay remains part of the pressure call.
+- Added previous/next frame controls when film is paused and exact frame stepping with timeline arrow keys.
+- Drive entries preserve the actual replay tuple. Added fixed v26 replay fixtures and new regressions for man leverage, chip release, delayed blitzer fit and film controls.
+
+## v26 — Formation play libraries
+
+- Reorganized stock calls around formations and defensive fronts. Added 119 offensive installs and 78 defensive installs across 18 formations and 12 fronts.
+- Added Singleback Ace, I Formation Right, the strength-based 3–4 Under front with 20 calls, and a Bear library. Installed calls load the right front, jobs and personnel.
+- Added coaching reference links for documented NFL and college concepts. Grouped Game Plan choices and matched Series options by formation.
+
+## v25 — Staff handoff and situation fixes
+
+- Added Practice demo install, exact replay pinning, standalone staff HTML, scout cards, print support and one-file Playbook backup.
+- Improved fourth-down hot reads and removed the early field-edge cutoff on long live-ball gains.
+
+## Earlier shipped work
+
+- Built the two-sided board, ball movement, film, editable calls, paths, alignment and replay.
+- Expanded personnel and packages, route libraries, defensive jobs, pre-snap motion, season references, situational drives and comparisons.
+- Added pass protection, pressure timing, hot and check releases, coverage reads, press, chip, chuck, run fits, puller timing, combos and guard keys.
+- Added Playbook, practice scripts, scout cards, Game Plan, workers for analysis and touch/desktop board layouts. The Git history contains all 26 pre-handoff source commits.
