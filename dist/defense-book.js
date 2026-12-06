@@ -56,6 +56,16 @@ const read = (zone, slot) => ({ kind: "zone", zone, coverageSlot: slot });
 const front = { LE: rush("cLeft"), NT: rush("aLeft"), DT: rush("bRight"), RE: rush("cRight") };
 const quarterShell = { LCB: [-20.4, 7.2], RCB: [20.4, 7.2], FS: [-8.4, 12.0], SS: [8.4, 12.0] };
 const thirdShell = { FS: [-.15, 13.9], SS: [12.1, 5.2] };
+const buzzShell = { FS: [-7.7, 13.8], SS: [8.1, 12.5] };
+const doubleMugShell = {
+  ...buzzShell, LE: [-6.75, 1.55], NT: [-3.7, 1.55], DT: [3.7, 1.55], RE: [6.75, 1.55],
+  WILL: [-1.22, 1.62], MIKE: [1.22, 1.66], NCB: [8.65, 5.15]
+};
+const threeDeep = { LCB: cover("thirdLeft"), FS: cover("deep"), RCB: cover("thirdRight") };
+const fixed = job => ({ ...job, fixedAlignment: true });
+const mugRush = {
+  NT: fixed(rush("bLeft")), DT: fixed(rush("bRight")), WILL: fixed(rush("aLeft", .075)), MIKE: fixed(rush("aRight", .115))
+};
 const quarters = {
   ...front,
   WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlLeft"),
@@ -109,6 +119,20 @@ export const DEFENSIVE_CALLS = {
     jobs: { ...front, LE: cover("flatLeft"), WILL: rush("aLeft"), MIKE: cover("hook"),
       NCB: cover("curlLeft"), SS: cover("curlRight"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep") }
   },
+  mugBuzz: {
+    name: "Double Mug · Buzz Sim", group: "pressure",
+    note: "Show six at the line. Both linebackers rush inside, both ends drop to the flats and a safety rotates into the hook.",
+    align: doubleMugShell,
+    jobs: { ...mugRush, LE: fixed(cover("flatLeft")), RE: fixed(cover("flatRight")), SS: cover("hook"), NCB: fixed(cover("hookRight")),
+      ...threeDeep }
+  },
+  mugFire: {
+    name: "Double Mug · Five-man Fire Zone", group: "pressure",
+    note: "Use the same six-man look as Buzz Sim. The right end joins the rush, the left end drops and the defense plays three deep.",
+    align: doubleMugShell,
+    jobs: { ...mugRush, LE: fixed(cover("flatLeft")), RE: fixed(rush("cRight")), SS: cover("hook"), NCB: fixed(cover("curlRight")),
+      ...threeDeep }
+  },
   zero: {
     name: "Cover 0 · Six-man Pressure", group: "pressure", note: "Six rushers and five man assignments. Every receiver gets an individual matchup.",
     align: { WILL: [-3.55, 3.2], MIKE: [3.45, 3.2], FS: [-5.35, 5.9], SS: [9.55, 5.25] },
@@ -123,6 +147,12 @@ export const DEFENSIVE_CALLS = {
     name: "Cover 3", group: "zone", note: "Three deep defenders keep the lid on, with curl-flat and hook defenders underneath.",
     align: thirdShell,
     jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("hookRight"), NCB: cover("curlLeft"), LCB: cover("thirdLeft"), RCB: cover("thirdRight"), FS: cover("deep"), SS: cover("curlRight") }
+  },
+  buzzThree: {
+    name: "Cover 3 Buzz · Two-high show", group: "zone",
+    note: "Show two high. The free safety rotates to the post, the strong safety drops into the hook and the corners take the outside thirds.",
+    align: { ...buzzShell, MIKE: [5.5, 4.75] },
+    jobs: { ...front, WILL: cover("hookLeft"), MIKE: cover("curlRight"), NCB: cover("curlLeft"), SS: cover("hook"), ...threeDeep }
   },
   cloudLeft: cloudCall("Left"),
   cloudRight: cloudCall("Right"),
@@ -157,6 +187,13 @@ export const DEFENSIVE_CALLS = {
     name: "Cover 1 Robber", group: "man", note: "Man underneath with a post safety and an extra defender cutting in-breaking throws.",
     align: { FS: [0, 14.2], SS: [3.6, 10] },
     jobs: { ...front, WILL: man("RB"), MIKE: man("Y"), NCB: man("H"), LCB: man("X"), RCB: man("Z"), FS: cover("deep"), SS: cover("hook", "robber") }
+  },
+  greenDogOne: {
+    name: "Cover 1 · Green Dog", group: "man",
+    note: "Four rushers with a post safety and a robber. The linebacker on the back adds to the rush only after the back stays in to protect.",
+    align: { FS: [0, 14.2], SS: [3.6, 10], WILL: [-3.75, 3.28] },
+    jobs: { ...front, WILL: { ...man("RB"), greenDog: true }, MIKE: man("Y"), NCB: man("H"), LCB: man("X"), RCB: man("Z"),
+      FS: cover("deep"), SS: cover("hook", "robber") }
   },
   pressOne: {
     name: "Cover 1 · Press Man", group: "man",

@@ -1,5 +1,5 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 3;
+export const COVERAGE_VERSION = 4;
 export const RUN_FIT_VERSION = 3;
 export const HASHES = {
   left: { name: "Left hash", x: -3.0833 },

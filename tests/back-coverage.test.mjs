@@ -42,6 +42,20 @@ test("a man-assigned front defender holds the back in protection and a 3–4 rus
   assert.notEqual(rep.pressure?.player.id, "DT");
 });
 
+test("a 3–4 field-side outside linebacker sheds his old rush path as soon as he is assigned the back", () => {
+  const play = createPlay("flood", "cover3");
+  setDefensePackage(play, "odd34");
+  const edge = keyTheBack(play, "NCB", [[-10.7, .1], [-5.7, -4], [0, -6]]);
+  const index = play.defense.indexOf(edge);
+  const old = simulate(play, { coverageVersion: 3 });
+  const rep = simulate(play);
+  assert.deepEqual(defensePath(edge, play.offense), []);
+  assert.ok(keyed(rep.frames[0], edge.id) && !keyed(old.frames[0], edge.id));
+  assert.ok(rep.frames[1].defense[index][0] > rep.frames[0].defense[index][0]);
+  assert.ok(frameAt(rep, .5).defense[index][1] > frameAt(old, .5).defense[index][1] + 1.3);
+  assert.notEqual(rep.pressure?.player.id, edge.id);
+});
+
 test("automatic run fits key the back at the snap and still honor an explicit fit", () => {
   const play = createPlay("stretch", "cover3");
   const end = keyTheBack(play);

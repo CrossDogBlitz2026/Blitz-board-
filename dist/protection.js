@@ -14,6 +14,10 @@ const flank = value => value < 0 ? -1 : 1;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+export function rushActive(athlete, time) {
+  return Boolean(athlete.greenDog) || athlete.player.kind === "blitz" && !athlete.chuck && time >= (athlete.player.delay || 0);
+}
+
 export function protectionFront(play) {
   const center = play.offense.find(player => player.id === "C").x;
   const scheme = PROTECTIONS[play.protection] || PROTECTIONS.five;
@@ -57,7 +61,7 @@ export function passSet(player, play, front = protectionFront(play)) {
 function liveThreats(defense, time, passer, front) {
   const threats = [];
   for (const defender of defense) {
-    if (defender.player.kind !== "blitz" || defender.chuck || time < (defender.player.delay || 0)) continue;
+    if (!rushActive(defender, time)) continue;
     const [x, y] = defender.pos;
     if (y > 10.5 || Math.abs(x - passer[0]) > 17) continue;
     const intent = defender.intent || passer;

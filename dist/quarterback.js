@@ -1,5 +1,5 @@
-import { expectedCompletion } from "./rep-stats.js";
-import { FIELD } from "./situation.js?rev=22";
+import { expectedCompletion } from "./rep-stats.js?rev=23";
+import { FIELD } from "./situation.js?rev=23";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -29,9 +29,9 @@ export function buildReadPlan(play, concept, offense, eligible, variation) {
 }
 
 function keyedTo(defender, receiver) {
-  return defender.matched === receiver.player.id ||
+  return !defender.greenDog && (defender.matched === receiver.player.id ||
     defender.player.kind === "man" && defender.player.target === receiver.player.id ||
-    defender.coverage?.focus === receiver.player.id;
+    defender.coverage?.focus === receiver.player.id);
 }
 
 function throwReaction(defender) {
@@ -77,7 +77,7 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
     const atReaction = [defender.pos[0] + dx * drift, defender.pos[1] + dy * drift];
     const range = distance(targetPoint, atReaction);
     const occupied = holdingCoverage(defender, receiver, targetPoint[1]);
-    const canBreak = !occupied && defender.player.kind !== "blitz" && (range < BREAK_RANGE || keyedTo(defender, receiver));
+    const canBreak = !occupied && defender.player.kind !== "blitz" && !defender.greenDog && (range < BREAK_RANGE || keyedTo(defender, receiver));
     const closing = canBreak ? clamp((airTime - reaction) * defender.speed * .56, 0, 3.25) : 0;
     separation = Math.min(separation, Math.max(.12, range - closing));
 

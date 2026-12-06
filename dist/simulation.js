@@ -1,16 +1,16 @@
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront } from "./protection.js?rev=22";
-import { repRoll } from "./rep-stats.js";
-import { COVERAGE_VERSION, RUN_FIT_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=22";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=22";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, rushActive } from "./protection.js?rev=23";
+import { repRoll } from "./rep-stats.js?rev=23";
+import { COVERAGE_VERSION, RUN_FIT_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=23";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=23";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=16";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=22";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=21";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=22";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=23";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=23";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=23";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=22";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=23";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=22";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=23";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -471,10 +471,6 @@ export function blockingPoint(player, play, liveRun = true) {
   return [player.x + run.shift, 1.65];
 }
 
-function rushActive(athlete, time) {
-  return athlete.player.kind === "blitz" && !athlete.chuck && time >= (athlete.player.delay || 0);
-}
-
 function rushRoute(athlete, path, fallback) {
   if (athlete.next >= path.length) return fallback;
   const waypoint = path[athlete.next];
@@ -516,6 +512,7 @@ function defensiveGoal(athlete, playContext, time) {
     if (followsRushPath) return rushRoute(athlete, routes.get(player.id), goal || pos);
     if (goal) return goal;
   }
+  if (athlete.greenDog) return quarterback.pos;
   if (player.kind === "blitz") {
     if (athlete.chuck) return athlete.chuck.aim || pos;
     if (!rushActive(athlete, time)) return pos;
@@ -548,7 +545,7 @@ function defensiveGoal(athlete, playContext, time) {
   if (pass && breaksOnPass(athlete, pass, time)) return pass.targetPoint;
   if (athlete.press) return athlete.press.aim;
   if (athlete.coverage && athlete.matched) return coverageGoal(playContext.coverage, athlete, time);
-  if (athlete.backKey) return backManPoint(athlete, off.get(athlete.backKey), off.get("C").player.x);
+  if (athlete.backKey) return backManPoint(athlete, off.get(athlete.backKey), off.get("C").player.x, playContext.coverageVersion);
 
   if (player.kind === "spy") {
     const shadow = spyPoint(player, quarterback.pos[0]);
@@ -918,6 +915,28 @@ function readOption(context, time) {
   else events.push({ time, text: action + " · " + readText });
 }
 
+function readBackProtection(context, dogs, time) {
+  for (const defender of dogs) {
+    const back = context.off.get(defender.backKey);
+    const protecting = back.isBlocking && !back.chip;
+    if (defender.greenDog && !protecting) {
+      defender.greenDog = false;
+      context.events.push({ time, text: label(defender.player) + " peeled back to " + back.player.label + " on release.",
+        technique: "green-dog", links: [[defender.player.id, back.player.id]] });
+      continue;
+    }
+    if (defender.greenDog || !protecting) continue;
+    const block = back.opponent?.blocked;
+    const engaged = block?.blocker === back && time >= block.start + .10;
+    const stayed = time >= 1.23 && back.pos[1] < -1.2;
+    if ((!engaged && !stayed) || distance(back.pos, defender.pos) > 9.3) continue;
+    defender.greenDog = true;
+    defender.addedToRush = true;
+    context.events.push({ time, text: label(defender.player) + " added to the rush after " + back.player.label + " stayed in.",
+      technique: "green-dog", links: [[defender.player.id, back.player.id]] });
+  }
+}
+
 function beginScramble(quarterback, defense, time) {
   const [x, y] = quarterback.pos;
   const lanes = [-1, 1].map(side => {
@@ -1046,7 +1065,9 @@ export function simulate(setup, {
   const events = [...(motion?.calls || []), { time: 0, text: "Snap" }];
   const liveCoverageReads = !isRun && !legacyCoverage && coverageVersion >= 2;
   const backManRules = !legacyCoverage && coverageVersion >= 3;
-  const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label, { legacyReads: !liveCoverageReads });
+  const currentCoverage = !legacyCoverage && coverageVersion >= 4;
+  const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label,
+    { legacyReads: !liveCoverageReads, coordinatedCaps: currentCoverage });
   const checkRelease = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
   let checkComplete = false;
   let escortsReleased = false;
@@ -1059,7 +1080,7 @@ export function simulate(setup, {
   const front = isRun ? null : protectionFront(play);
   const qbPlan = isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
-    read, run, cut: hasCut ? { decided: false } : null, exchange, runFitVersion, fake: play.personnel === "00" ? 0 : preset.fake,
+    read, run, cut: hasCut ? { decided: false } : null, exchange, runFitVersion, coverageVersion, fake: play.personnel === "00" ? 0 : preset.fake,
     pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads, backManRules };
   const contact = isRun ? null : startSnapContact(context, defense, screen);
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
@@ -1068,7 +1089,7 @@ export function simulate(setup, {
   const backLinks = [];
   if (backManRules) {
     for (const defender of defense) {
-      const target = backCoverageTarget(defender.player, play.offense);
+      const target = backCoverageTarget(defender.player, play.offense, coverageVersion);
       if (!target || (isRun && runFits?.jobs.get(defender.player.id).role !== "back")) continue;
       defender.backKey = target.id;
       trackedBacks.add(target.id);
@@ -1082,6 +1103,14 @@ export function simulate(setup, {
       }
       events.push(event);
     }
+  }
+  const dogs = !isRun && currentCoverage ? defense.filter(defender => defender.backKey && defender.player.greenDog) : [];
+  const declaredRush = defense.filter(defender => defender.player.kind === "blitz").length;
+  const shownRush = play.defense.filter(player => player.y <= 2.8 && Math.abs(player.x - snap.pos[0]) <= 11.8
+    && (player.role !== "corner" || player.kind === "blitz")).length;
+  const sentRush = isRun ? null : new Set();
+  if (currentCoverage && !isRun && shownRush >= 5 && shownRush > declaredRush) {
+    events.push({ time: 0, text: shownRush + " near the line · " + declaredRush + " called rushers." });
   }
   context.liveRun = Boolean(runFits && !legacyRunTiming);
   for (const blocker of blockers) {
@@ -1103,7 +1132,9 @@ export function simulate(setup, {
     const contacts = snapContactLinks(contact);
     const zones = liveCoverageReads && !isRun && !context.catchRun && !context.takeaway && !scramble ? zoneLinks(coverage) : [];
     const matches = coverage ? coverageLinks(coverage) : [];
-    if (!context.catchRun && !context.takeaway && !scramble && (!isRun || lastTick * STEP < exchange.end)) matches.push(...backLinks);
+    if (!context.catchRun && !context.takeaway && !scramble && (!isRun || lastTick * STEP < exchange.end)) {
+      for (const link of backLinks) if (!dogs.some(defender => defender.player.id === link[0] && defender.greenDog)) matches.push(link);
+    }
     frames.push({
       offense: offense.map(athlete => [...athlete.pos]), defense: defense.map(athlete => [...athlete.pos]),
       ball: [...ball], matches, blocks: defense.flatMap((defender, index) => (
@@ -1139,6 +1170,7 @@ export function simulate(setup, {
     stepSnapContact(contact, context, time, STEP, makeSampler);
     if (coverage && !isRun && !pass && !scramble) readCoverage(coverage, time, situation.goal);
     releaseBlocks(defense, blockers, time, context);
+    if (dogs.length && !pass && !scramble) readBackProtection(context, dogs, time);
     if (isRun) {
       if (runFits) {
         readRunFlow(runFits, context, time);
@@ -1274,7 +1306,12 @@ export function simulate(setup, {
       }
     }
     if (!isRun && !pass && time >= .24) {
-      const liveRush = defense.filter(athlete => rushActive(athlete, time) && !(time < athlete.chipHit?.end));
+      const liveRush = [];
+      for (const athlete of defense) {
+        if (!rushActive(athlete, time)) continue;
+        if (!scramble) sentRush.add(athlete.player.id);
+        if (!(time < athlete.chipHit?.end)) liveRush.push(athlete);
+      }
       const nearest = closestDefender(quarterback.pos, liveRush);
       if (!pressure && nearest.range <= 2.45) {
         pressure = { time, player: nearest.found.player, free: !nearest.found.hasBeenBlocked };
@@ -1344,5 +1381,5 @@ export function simulate(setup, {
   return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),
     motion: recordFrames ? motion : null, duration, seed, coverageVersion, runFitVersion,
-    rushers: defense.filter(athlete => athlete.player.kind === "blitz").length, isRun };
+    rushers: declaredRush, rush: sentRush && { shown: shownRush, sent: sentRush.size, added: dogs.filter(defender => defender.addedToRush).length }, isRun };
 }

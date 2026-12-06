@@ -1,10 +1,10 @@
-import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=22";
-import { simulate } from "./simulation.js?rev=22";
+import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=23";
+import { simulate } from "./simulation.js?rev=23";
 
 function repSummary(setup, seed) {
-  const { result, pressure, pass, isRun, runFit } = simulate(setup, { seed, recordFrames: false });
+  const { result, pressure, pass, isRun, runFit, rush, scramble } = simulate(setup, { seed, recordFrames: false });
   return {
-    result, pressure, isRun,
+    result, pressure, isRun, rush, scramble: scramble && { start: scramble.start },
     pass: pass && { start: pass.start, expected: pass.expected, hot: pass.hot },
     runFit: runFit?.contact ? { contact: { depth: runFit.contact.depth } } : null
   };

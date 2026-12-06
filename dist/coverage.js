@@ -1,7 +1,7 @@
-import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=21";
-import { readZoneAssignments } from "./coverage-reads.js?rev=22";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=22";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=22";
+import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=23";
+import { readZoneAssignments } from "./coverage-reads.js?rev=23";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=23";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=23";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -97,7 +97,7 @@ export function coveragePlan(play) {
   return { read, jobs };
 }
 
-export function startCoverage(play, offense, defense, events, label, { legacyReads = false } = {}) {
+export function startCoverage(play, offense, defense, events, label, { legacyReads = false, coordinatedCaps = true } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
@@ -110,7 +110,7 @@ export function startCoverage(play, offense, defense, events, label, { legacyRea
   if (read.text) emit({ notes, events }, 0, read.text + ".", []);
   const { front, goal } = gameSituation(play);
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front, goal, legacyReads, releases: new Set() };
+    front, goal, legacyReads, coordinatedCaps, releases: new Set() };
 }
 
 function emit(unit, time, text, links) {

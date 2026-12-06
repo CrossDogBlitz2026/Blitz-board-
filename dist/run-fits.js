@@ -1,4 +1,4 @@
-import { FIELD, RUN_FIT_VERSION } from "./situation.js?rev=22";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=23";
 import { defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const RUN_FRONTS = {
@@ -232,22 +232,25 @@ export function optionReadDefender(play, readID) {
   return edge?.id || readID;
 }
 
-export function backCoverageTarget(player, offense) {
-  if (player.kind !== "man" || (player.role !== "front" && player.id !== "DT")) return null;
+export function backCoverageTarget(player, offense, version = COVERAGE_VERSION) {
+  if (player.kind !== "man" || version < 4 && player.role !== "front" && player.id !== "DT") return null;
   return offense.find(receiver => receiver.id === player.target && receiver.role === "back");
 }
 
-export function backManPoint(defender, back, center) {
+export function backManPoint(defender, back, center, version = COVERAGE_VERSION) {
   const [x, y] = back.pos;
   const [vx, vy] = back.velocity || [0, 0];
   const releasingWide = Math.abs(x - center) >= 5.65 && ((x - center) * vx > 3 || Math.abs(x - back.player.x) > 1.65);
   const released = !back.isBlocking && (releasingWide || y >= -.6);
   const width = x + clamp(vx * .22, -1.65, 1.65) + Math.sign(center - x) * .42;
-  const depth = released ? y + .72 + clamp(vy * .11, -.5, .72) : clamp(defender.player.y, .62, 1.35);
+  const line = version < 4 || defender.player.role === "front" || defender.player.y <= 3.1;
+  const hold = line ? clamp(defender.player.y, .62, 1.35) : clamp(defender.player.y - .65, 2.2, 8.75);
+  const depth = released ? y + .72 + clamp(vy * .11, -.5, .72) : hold;
   return [safeX(width), depth];
 }
 
-export function runFitPlan(play, { readID, prepared = false, backManRules = true, version = RUN_FIT_VERSION } = {}) {
+export function runFitPlan(play, { readID, prepared = false, backManRules = true, version = RUN_FIT_VERSION,
+  coverageVersion = COVERAGE_VERSION } = {}) {
   const line = lineGeometry(play.offense);
   const { center, gaps, strength, edgeGaps } = line;
   const { front, edge } = runFitSettings(play);
@@ -281,7 +284,7 @@ export function runFitPlan(play, { readID, prepared = false, backManRules = true
   if (backManRules) {
     for (const p of defense) {
       if (jobs.has(p.id)) continue;
-      const target = backCoverageTarget(p, play.offense);
+      const target = backCoverageTarget(p, play.offense, coverageVersion);
       if (target) put(p, "back", signed(p.x - center)).target = target.id;
     }
   }
@@ -386,7 +389,7 @@ function emit(unit, time, text, player, point) {
 
 export function startRunFits(play, context) {
   const plan = runFitPlan(play, { readID: context.read?.defender.player.id, prepared: true, backManRules: context.backManRules,
-    version: context.runFitVersion });
+    version: context.runFitVersion, coverageVersion: context.coverageVersion });
   if (plan.version >= 2) for (const job of plan.jobs.values()) job.landmark = fitLandmark(job);
   const unit = { ...plan, events: context.events, notes: [], logged: new Set(), flow: null, contact: null, spill: null, label: context.label };
   emit(unit, 0, RUN_FRONTS[plan.front].name + " · " + RUN_EDGES[plan.edge].name + ".");
@@ -614,7 +617,7 @@ export function runFitGoal(unit, defender, context, time) {
   if (job.role === "back") {
     return time >= exchange.end && (!read || read.decided)
       ? pursuitPoint(defender, carrier)
-      : backManPoint(defender, off.get(job.target), unit.center);
+      : backManPoint(defender, off.get(job.target), unit.center, context.coverageVersion);
   }
   if (unit.version >= 2 && context.liveRun) return readFitGoal(unit, job, defender, context, time);
   const [rx, ry] = carrier.pos;

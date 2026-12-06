@@ -51,6 +51,31 @@ test("Cover 3 shades two inside verticals and Tampa 2 gains depth from the middl
     (hasLink(frame.zones, "MIKE", "H") || hasLink(frame.zones, "MIKE", "Y"))));
 });
 
+test("the post safety stays on a live seam when a deep corner already caps the outside route", () => {
+  for (const coordinatedCaps of [false, true]) {
+    const play = createPlay("blank", "cover3");
+    for (const [id, x] of [["Y", .9], ["Z", 7.2]]) {
+      Object.assign(player(play, "offense", id), { x, y: -1.2, path: [[x, 28]] });
+    }
+    const offense = play.offense.map(player => ({ player, pos: [player.x, player.y] }));
+    const corner = { player: player(play, "defense", "RCB"), pos: [7.9, 20] };
+    const safety = { player: player(play, "defense", "FS"), pos: [0, 18] };
+    const unit = startCoverage(play, offense, [corner, safety], [], player => player.id, { coordinatedCaps });
+    const seam = offense.find(athlete => athlete.player.id === "Y");
+    const outside = offense.find(athlete => athlete.player.id === "Z");
+    seam.pos = [.9, 3.3];
+    outside.pos = [7.2, 8.2];
+    readCoverage(unit, .7, 70);
+    assert.equal(safety.coverage.focus, "Y");
+    seam.pos = [.9, 4.2];
+    outside.pos = [7.2, 18];
+    readCoverage(unit, 1.25, 70);
+    assert.equal(corner.coverage.focus, "Z");
+    assert.equal(safety.coverage.focus, coordinatedCaps ? "Y" : "Z");
+    if (coordinatedCaps) assert.ok(Math.abs(safety.coverage.goal[0] - seam.pos[0]) < 1.5);
+  }
+});
+
 test("a custom carry or lock holds its receiver even after an inside break", () => {
   for (const rule of ["vertical", "lock"]) {
     const play = createPlay("blank", "cover3");

@@ -719,6 +719,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 #reads-rows tr[data-chosen="true"] { background: #e6f3e8; }
 #drive-rows .watch-snap { display: block; color: var(--accent); }
 .stat-links a { margin-left: 4px; }
+#comparison-rows small { display: block; margin-top: 3px; color: var(--muted); line-height: 1.35; }
 #concept-dialog { width: min(760px, calc(100% - 22px)); scroll-padding-top: 122px; }
 .concept-toolbar {
   position: sticky;

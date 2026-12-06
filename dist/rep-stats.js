@@ -13,6 +13,12 @@ export const NFL_RATES = {
   rushYards: NFL.rushYards / NFL.rushAttempts
 };
 
+export const QUICK_PRESSURE_TIME = 2.5;
+
+export function dropbackPressure(rep) {
+  return !rep.isRun && rep.pressure && (!rep.scramble || rep.pressure.time <= rep.scramble.start) ? rep.pressure : null;
+}
+
 export function repRoll(seed, key) {
   let mixed = (seed | 0) ^ 2166136261;
   for (let index = 0; index < key.length; index++) mixed = Math.imul(mixed ^ key.charCodeAt(index), 16777619);
@@ -36,12 +42,32 @@ export function expectedCompletion(airDistance, separation, pressure, marginToBo
 
 export function summarizeReps(reps) {
   const totals = { reps: reps.length, attempts: 0, complete: 0, sacks: 0, interceptions: 0,
-    pressures: 0, free: 0, hot: 0, releaseTime: 0, expected: 0, targets: 0, targetedCatches: 0,
+    dropbacks: 0, pressures: 0, free: 0, quickPressures: 0, pressureTime: 0,
+    fourDropbacks: 0, fourPressures: 0, blitzDropbacks: 0, blitzPressures: 0, shown: 0, sent: 0, greenDogSnaps: 0,
+    hot: 0, releaseTime: 0, expected: 0, targets: 0, targetedCatches: 0,
     passYards: 0, afterCatch: 0, carries: 0, rushYards: 0, stuffed: 0, explosive: 0 };
   for (const rep of reps) {
-    const { result, pressure, pass } = rep;
-    if (pressure) totals.pressures++;
+    const { result, pass, rush } = rep;
+    const pressure = dropbackPressure(rep);
+    if (!rep.isRun) totals.dropbacks++;
+    if (pressure) {
+      totals.pressures++;
+      totals.pressureTime += pressure.time;
+      if (pressure.time <= QUICK_PRESSURE_TIME) totals.quickPressures++;
+    }
     if (pressure?.free) totals.free++;
+    if (!rep.isRun && rush) {
+      totals.shown += rush.shown;
+      totals.sent += rush.sent;
+      if (rush.added) totals.greenDogSnaps++;
+      if (rush.sent <= 4) {
+        totals.fourDropbacks++;
+        if (pressure) totals.fourPressures++;
+      } else {
+        totals.blitzDropbacks++;
+        if (pressure) totals.blitzPressures++;
+      }
+    }
     if (result.code === "sack") totals.sacks++;
     if (["complete", "incomplete", "interception", "throwaway"].includes(result.code)) totals.attempts++;
     if (result.code === "complete") {

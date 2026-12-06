@@ -1,5 +1,5 @@
-import { ZONES, zoneAnchor } from "./defense-book.js?rev=21";
-import { FIELD } from "./situation.js?rev=22";
+import { ZONES, zoneAnchor } from "./defense-book.js?rev=23";
+import { FIELD } from "./situation.js?rev=23";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -29,14 +29,15 @@ function readThreats(unit, time) {
     const aheadY = clamp(stepAhead(y, vy), FIELD.back, unit.front);
     const rising = vy > Math.max(2.4, Math.abs(vx) * .72);
     const vertical = y >= -.95 && aheadY >= Math.min(4.35, Math.max(1.7, unit.goal * .5 + 1)) && rising;
-    const deep = vertical || y >= Math.min(10.4, unit.goal + 4.75);
+    const carrying = unit.coordinatedCaps && branch === "up" && vy >= -1.25 && y >= Math.min(5.25, unit.goal + 1.25);
+    const deep = vertical || carrying || y >= Math.min(10.4, unit.goal + 4.75);
     threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical,
       aheadX: stepAhead(x, vx), aheadY });
   }
   return threats;
 }
 
-function capRead(unit, defender, threats) {
+function capRead(unit, defender, threats, decisions) {
   const job = defender.coverage;
   const base = zoneAnchor(defender.player, job.zone);
   const pole = job.technique === "pole";
@@ -55,17 +56,29 @@ function capRead(unit, defender, threats) {
     const edge = outside(threat.aheadX, [left, right]);
     const helpOverTop = flankHelp && outside(threat.x, [left, right]) < 10.5
       && (threat.x - center) * (job.side === "left" ? -1 : 1) > 0;
-    if (edge > (pole ? 1.4 : helpOverTop ? 10.5 : 2.8)) continue;
-    const held = unit.defense.some(other => other !== defender && trueMatch(other) === threat.id && inPhase(other, threat));
+    const limit = pole ? 1.4 : helpOverTop ? 10.5 : 2.8;
+    const protectingRelease = unit.coordinatedCaps && job.focus === threat.id
+      && (threat.vertical || threat.branch === "up");
+    if (edge > (protectingRelease ? Math.max(limit, 4.15) : limit)) continue;
+    const held = unit.defense.some(other => {
+      if (other === defender) return false;
+      if (trueMatch(other) === threat.id) return inPhase(other, threat);
+      const cap = decisions?.get(other);
+      return cap?.focus?.id === threat.id && deepJob(other.coverage) && inPhase(other, threat);
+    });
+    if (held && edge > limit) continue;
     const width = Math.abs(threat.aheadX - center);
+    const seamPriority = unit.coordinatedCaps && (post || pole) && !held && edge <= 1.15
+      && width <= third * .82 && (threat.vertical || threat.branch === "up");
     // Protect the part of the field you own first, especially if a teammate is already on top of the wider route.
     const grade = threat.aheadY * .36 + (threat.vertical ? 1.15 : 0)
       - edge * (pole ? 2.8 : 2.25) - width * (post ? .76 : pole ? .54 : .29)
-      - (held ? 4.2 : 0) + (job.focus === threat.id ? .80 : 0);
-    candidates.push({ threat, grade, edge, held });
+      - (held ? 4.2 : 0) + (job.focus === threat.id ? .80 : 0)
+      + (seamPriority ? 3.8 : 0) + (protectingRelease && !held ? 1.15 : 0);
+    candidates.push({ threat, grade, edge, held, seamPriority });
   }
   candidates.sort((a, b) => b.grade - a.grade);
-  const best = candidates[0];
+  const best = candidates[0]?.held ? candidates.find(candidate => candidate.seamPriority) || candidates[0] : candidates[0];
   const next = best && candidates.find(option => option !== best && !option.held && option.edge <= 1.5
     && best.grade - option.grade < 3.4 && Math.abs(option.threat.aheadX - best.threat.aheadX) >= 3.1);
   const focus = best?.threat;
@@ -250,15 +263,18 @@ export function readZoneAssignments(unit, time, emit) {
   const decisions = new Map();
   const walls = [];
   const seams = [];
+  const middle = [];
   for (const defender of unit.units) {
     if (defender.matched) continue;
     const job = defender.coverage;
-    if (deepJob(job)) decisions.set(defender, capRead(unit, defender, threats));
+    if (unit.coordinatedCaps && (job.technique === "pole" || job.technique === "cap" && job.zone === "deep")) middle.push(defender);
+    else if (deepJob(job)) decisions.set(defender, capRead(unit, defender, threats));
     else if (job.technique === "wall") walls.push(defender);
     else if (job.technique === "seamCarry") seams.push(defender);
     else if (job.technique === "robber") decisions.set(defender, robberRead(unit, defender, threats));
     else if (["hardFlat", "curlFlat", "cloud"].includes(job.technique)) decisions.set(defender, flatRead(unit, defender, threats));
   }
+  for (const defender of middle) decisions.set(defender, capRead(unit, defender, threats, decisions));
   assignWalls(unit, walls, threats, decisions);
   for (const defender of seams) decisions.set(defender, underneathCarry(unit, defender, threats, decisions));
   for (const [defender, decision] of decisions) recordRead(unit, defender, decision, decisions, threats, time, emit);

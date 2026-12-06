@@ -1,6 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=22";
-import { bookMatchup, callName } from "./call-library.js?rev=22";
-import { applyHash, playSucceeded } from "./situation.js?rev=22";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=23";
+import { QUICK_PRESSURE_TIME, dropbackPressure } from "./rep-stats.js?rev=23";
+import { bookMatchup, callName } from "./call-library.js?rev=23";
+import { applyHash, playSucceeded } from "./situation.js?rev=23";
 
 export const LOOK_LIMIT = 120;
 export const TEST_LIMIT = 16;
@@ -250,13 +251,13 @@ export function repEvidence(rep, setup) {
   const result = rep.result;
   const yards = result.spotY ?? result.yards;
   const dropback = !rep.isRun;
-  const pressure = dropback && rep.pressure && (!rep.scramble || rep.pressure.time <= rep.scramble.start);
+  const pressure = dropbackPressure(rep);
   const run = result.code === "run" || result.code === "scramble";
   const stop = !playSucceeded(result, setup);
   return {
     reps: 1, yards, stop: Number(stop), explosive: Number(run && yards >= 10 || result.code === "complete" && yards >= 20),
     money: Number(setup.down >= 3), moneyStop: Number(setup.down >= 3 && stop),
-    dropback: Number(dropback), pressure: Number(Boolean(pressure)), quick: Number(Boolean(pressure && rep.pressure.time <= 2.5)),
+    dropback: Number(dropback), pressure: Number(Boolean(pressure)), quick: Number(Boolean(pressure && pressure.time <= QUICK_PRESSURE_TIME)),
     free: Number(Boolean(pressure && rep.pressure.free)), sack: Number(result.code === "sack"),
     run: Number(rep.isRun), stuff: Number(rep.isRun && yards <= 0), interception: Number(result.code === "interception"),
     title: result.title

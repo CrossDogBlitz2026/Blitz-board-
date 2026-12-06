@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=22">
-  <script type="module" src="./board.js?rev=22"></script>
+  <link rel="stylesheet" href="./styles.css?rev=23">
+  <script type="module" src="./board.js?rev=23"></script>
 </head>
 <body>
   <header class="app-header">
@@ -208,6 +208,7 @@
               <label class="input-label"><span>Defensive personnel</span><select id="defense-package" aria-describedby="defense-package-note"></select></label>
               <p id="defense-package-note" class="assignment-help"></p>
               <button id="compare-fronts" class="button outline" type="button">Compare 4–3 vs. 3–4</button>
+              <button id="compare-pressure" class="button outline" type="button">Compare pressure looks</button>
             </div>
             <div class="matchup-tools">
               <button id="open-situation" type="button" class="button outline">Situation</button>
@@ -313,6 +314,7 @@
       <p>The board uses one set of coaching rules per call. Teams vary in how they handle releases, landmarks, and formation checks.</p>
       <p><a href="https://blogs.usafootball.com/blog/5054/how-nfl-teams-are-using-the-scissors-concept" target="_blank" rel="noopener">USA Football on Quarters</a> · <a href="https://bleacherreport.com/articles/2486941-nfl-101-introducing-trap-coverage" target="_blank" rel="noopener">Matt Bowen on trap coverage</a> · <a href="https://www.matchquarters.com/p/three-coverages-to-carry-this-fall" target="_blank" rel="noopener">MatchQuarters on Poach</a></p>
       <p><a href="https://bleacherreport.com/articles/2047445-nfl-101-introducing-the-basics-of-cover-3" target="_blank" rel="noopener">Matt Bowen on Cover 3 Cloud</a> · <a href="https://www.xandolabs.com/wp-content/uploads/2023/12/The-Quarters-Coverage-Study-1.pdf#page=21" target="_blank" rel="noopener">Pat Narduzzi on press technique</a></p>
+      <p><a href="https://blogs.usafootball.com/blog/7544/how-to-play-cover-3-behind-a-simulated-pressure" target="_blank" rel="noopener">USA Football on simulated pressure</a> · <a href="https://www.philadelphiaeagles.com/news/eagle-eye-dalvin-cook-is-the-real-deal" target="_blank" rel="noopener">Eagles film study on green dog</a></p>
     </details>
   </dialog>
 
@@ -743,6 +745,9 @@
       <summary>How the numbers are calculated</summary>
       <p>Completion and interception rates use all pass attempts. Sack rate uses pass attempts plus sacks. NFL rushing yards per carry includes all official team rushing attempts. The league figures aggregate regular-season team totals across four seasons.</p>
       <p>Model xComp is the estimated completion chance on each targeted throw. The board starts from the NFL completion rate and adjusts for modeled throw distance, separation, pressure and the sideline. Completion above model compares actual completions and xComp on targeted throws. An explosive play is 20+ passing yards or 10+ rushing yards. Situational success is gaining at least 40% of the needed yards on first down, 60% on second or all of them on third or fourth.</p>
+      <p>The board tracks first pressure by distance to the quarterback. Quick pressure uses the NFL Next Gen Stats cutoff of 2.5 seconds. Shown counts defenders threatening the line near the box. Sent counts defenders who joined the rush before the throw, sack, or start of a scramble.</p>
+      <p>In 2025, including playoffs, Next Gen Stats recorded pressure on 35.2% of the dropbacks Seattle defended without blitzing. Seattle blitzed on 22.3% of the dropbacks it defended.</p>
+      <p class="stat-links"><a href="https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability" target="_blank" rel="noopener">NFL pressure definitions</a> · <a href="https://www.nfl.com/news/demarcus-lawrence-difference-maker-for-seahawks-d-one-win-from-ultimate-told-you-so" target="_blank" rel="noopener">2025 Seattle pass rush</a></p>
       <p class="stat-links">NFL passing <a href="https://www.nfl.com/stats/team-stats/offense/passing/2022/reg/all" target="_blank" rel="noopener">2022</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2023/reg/all" target="_blank" rel="noopener">2023</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all" target="_blank" rel="noopener">2024</a> <a href="https://www.nfl.com/stats/team-stats/offense/passing/2025/reg/all" target="_blank" rel="noopener">2025</a></p>
       <p class="stat-links">NFL rushing <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2022/reg/all" target="_blank" rel="noopener">2022</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2023/reg/all" target="_blank" rel="noopener">2023</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all" target="_blank" rel="noopener">2024</a> <a href="https://www.nfl.com/stats/team-stats/offense/rushing/2025/reg/all" target="_blank" rel="noopener">2025</a></p>
       <p class="stat-links"><a href="https://www.nfl.com/news/next-gen-stats-introduction-to-completion-probability-0ap3000000964655" target="_blank" rel="noopener">NFL Next Gen Stats on completion probability</a></p>
