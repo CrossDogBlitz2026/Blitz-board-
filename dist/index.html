@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=24">
-  <script type="module" src="./board.js?rev=24"></script>
+  <link rel="stylesheet" href="./styles.css?rev=25">
+  <script type="module" src="./board.js?rev=25"></script>
 </head>
 <body>
   <header class="app-header">
@@ -269,6 +269,7 @@
               <button id="review-reads" type="button" class="button outline" hidden>QB reads</button>
               <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
               <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
+              <button id="pin-practice-rep" type="button" class="button outline" hidden>Pin to practice</button>
             </div>
             <details id="play-breakdown" class="play-breakdown" open hidden>
               <summary>Play breakdown</summary>
@@ -277,6 +278,7 @@
             <details class="model-note">
               <summary>About the simulation</summary>
               <p>The model uses simplified blocking, pursuit and coverage rules. Pressure is logged when an unblocked rusher gets within about 2.5 yards of the QB. Varied reps change reaction, block hold time and throw placement. Replay this rep keeps those settings fixed.</p>
+              <p>The camera follows the ball on long gains. Fourth-down reads prioritize throws with a chance to convert.</p>
               <p>Chip and chuck events show a single brief contact near the line of scrimmage. Route and rush timing depend on alignment and whether the players meet.</p>
               <p><a href="https://www.nfl.com/news/the-secret-weapon-nfl-offenses-are-using-to-buy-qbs-an-extra-half-second" target="_blank" rel="noopener">NFL Next Gen Stats on chip help</a> · <a href="https://operations.nfl.com/rules-officiating/2026-nfl-rulebook" target="_blank" rel="noopener">NFL contact rules, Rule 8</a></p>
             </details>
@@ -586,7 +588,8 @@
     <div class="practice-actions">
       <button id="practice-run" type="button" class="button primary">Run script</button>
       <button id="practice-add" type="button" class="button outline">Add board play</button>
-      <button id="practice-print-open" type="button" class="button outline">Scout cards</button>
+      <button id="practice-print-open" type="button" class="button outline">Staff install</button>
+      <button id="practice-sample" type="button" class="button plain">Load demo install</button>
     </div>
     <details id="practice-saved" class="practice-fold">
       <summary>Add from playbook</summary>
@@ -596,15 +599,14 @@
       </div>
     </details>
     <div id="practice-empty" class="practice-empty" hidden>
-      <p>Start with a board play, a saved play, or a sample team period.</p>
-      <button id="practice-sample" type="button" class="button outline">Load sample script</button>
+      <p>Start with a board play, a saved play, or the demo install.</p>
     </div>
     <ol id="practice-reps" class="practice-reps" aria-label="Scripted reps"></ol>
     <details id="practice-settings" class="practice-fold">
       <summary>Script settings and sharing</summary>
       <div class="practice-settings-grid">
         <label class="input-label"><span>Script name</span><input id="practice-name" maxlength="70" autocomplete="off"></label>
-        <label class="input-label"><span>Hash spacing</span><select id="practice-profile"></select></label>
+        <label class="input-label"><span>Hash spacing for unpinned reps</span><select id="practice-profile"></select></label>
       </div>
       <div class="practice-actions">
         <button id="practice-download" type="button" class="button outline">Download script</button>
@@ -612,7 +614,7 @@
         <button id="practice-remove-script" type="button" class="button plain">Remove script</button>
         <input id="practice-file" type="file" accept=".json,application/json" hidden>
       </div>
-      <p class="dialog-help">Scripts are saved in this browser. Download a copy for another coach or to move it to another device.</p>
+      <p class="dialog-help">Download this script as an editable copy for Blitz Board. Use Staff install for diagrams and replay.</p>
     </details>
     <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
   </dialog>
@@ -649,10 +651,15 @@
   </dialog>
 
   <dialog id="practice-print-dialog" class="practice-dialog" aria-labelledby="practice-print-title">
-    <div class="dialog-head practice-screen-only"><h2 id="practice-print-title">Scout cards</h2><button id="practice-print-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
-    <div class="practice-picker practice-screen-only">
-      <label class="input-label"><span>Print format</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense paths</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option></select></label>
-      <button id="practice-print" type="button" class="button primary">Print or save PDF</button>
+    <div class="dialog-head practice-screen-only"><h2 id="practice-print-title">Staff install</h2><button id="practice-print-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
+    <div class="install-export practice-screen-only">
+      <label class="input-label"><span>Include in the install</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense assignments</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option></select></label>
+      <div class="practice-actions">
+        <button id="practice-export-install" type="button" class="button primary">Download staff file</button>
+        <button id="practice-print" type="button" class="button outline">Print or save PDF</button>
+      </div>
+      <p class="dialog-help">The staff file opens in a browser and includes pinned replays. The PDF keeps the field diagrams and assignments handy at practice.</p>
+      <p id="install-export-status" class="dialog-help" role="status"></p>
     </div>
     <section id="practice-paper" aria-label="Print preview"></section>
   </dialog>
@@ -735,8 +742,20 @@
       <label class="input-label"><span>Find a saved play</span><input id="book-search" type="search" placeholder="Name, scheme or formation" autocomplete="off"></label>
       <button id="book-save" class="button outline" type="button">Save current</button>
     </div>
+    <div class="practice-actions"><button id="open-library-backup" class="button plain" type="button">Backup and restore</button></div>
     <p id="book-status" class="dialog-help" role="status" hidden></p>
     <div id="saved-plays"></div>
+  </dialog>
+
+  <dialog id="library-backup-dialog" class="compare-dialog" aria-labelledby="library-backup-title">
+    <div class="dialog-head"><h2 id="library-backup-title">Backup and restore</h2><button type="button" class="button plain" data-close="library-backup-dialog" aria-label="Close">✕</button></div>
+    <p class="dialog-help">Back up saved plays, practice scripts, and game plans. A restore adds missing entries from the file.</p>
+    <div class="practice-actions">
+      <button id="export-library-backup" class="button primary" type="button">Download backup</button>
+      <button id="import-library-backup" class="button outline" type="button">Restore from file</button>
+      <input id="library-backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="library-backup-status" class="dialog-help" role="status"></p>
   </dialog>
 
   <dialog id="book-manage-dialog" aria-labelledby="book-manage-title">

@@ -865,6 +865,20 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .scout-card h4 { margin: 0; color: var(--ink); font-size: 1rem; }
 .scout-card p { font-size: .86rem; color: #35544a; line-height: 1.32; }
 .scout-card canvas { display: block; width: 100%; height: auto; }
+.install-export { padding: 8px 0 4px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+.install-export .input-label { max-width: 280px; }
+.install-export .practice-actions { margin: 0; }
+#install-export-status:empty, #library-backup-status:empty { display: none; }
+.scout-card .install-cue { padding: 6px 9px; border-left: 3px solid #ba853d; background: #f7f3e9; }
+.install-assignments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; }
+.install-assignments h5 { margin: 6px 0 3px; font-size: .95rem; color: var(--accent-dark); }
+.install-assignments dl { margin: 0; }
+.install-assignments dl > div { display: grid; grid-template-columns: minmax(65px, .8fr) 1.2fr; gap: 5px; border-top: 1px solid var(--line); padding: 4px 0; font-size: .82rem; }
+.install-assignments dt { font-weight: 650; }
+.install-assignments dd { margin: 0; color: var(--muted); }
+@media (max-width: 560px) {
+  .install-assignments { grid-template-columns: minmax(0, 1fr); }
+}
 .scout-sheet td { vertical-align: top; overflow-wrap: anywhere; }
 .scout-sheet small { display: block; margin-top: 4px; }
 
@@ -1089,6 +1103,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .scout-cards { display: block; }
   .scout-card { break-inside: avoid; margin-bottom: 7mm; padding: 4mm; border: 1px solid #b7c2ba; }
   .scout-card canvas { max-height: 81mm; object-fit: contain; }
+  .install-assignments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #practice-paper .table-wrap { overflow: visible; }
   .scout-sheet thead { display: table-header-group; }
   .scout-sheet tr { break-inside: avoid; }

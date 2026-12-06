@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=24";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=25";
 import { defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const RUN_FRONTS = {

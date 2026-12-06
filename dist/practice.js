@@ -1,15 +1,15 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=24";
-import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=24";
-import { MOTION_SPOTS } from "./motion.js?rev=24";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=24";
-import { callName } from "./call-library.js?rev=24";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=25";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=25";
+import { MOTION_SPOTS } from "./motion.js?rev=25";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=25";
+import { callName } from "./call-library.js?rev=25";
 import { RUN_BLOCK_TYPES } from "./run-action.js?rev=13";
 import { RUN_COMBO_RULES } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { DEFENDER_TYPES, DEFENSE_PACKAGES } from "./defense-personnel.js?rev=15";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=24";
-export { matchupName } from "./call-library.js?rev=24";
+import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=15";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=25";
+export { matchupName } from "./call-library.js?rev=25";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -27,17 +27,46 @@ export function makeScript(name) {
   return { id: newID(), name: text(name, 70) || "New practice script", hashProfile: "hs", reps: [] };
 }
 
-export function makePracticeRep(play, name = callName(play, "offense"), cue = "") {
+export function practiceReplay(seed = 0) {
+  return { seed, coverageVersion: COVERAGE_VERSION, runFitVersion: RUN_FIT_VERSION, blockingVersion: BLOCKING_VERSION, playVersion: PLAY_VERSION };
+}
+
+export function makePracticeRep(play, name = callName(play, "offense"), cue = "", replay = null) {
   const { ballOn, down, toGo, hash } = gameSituation(play);
   return { id: newID(), title: text(name, 70) || callName(play, "offense"),
-    cue: text(cue, 240), ballOn, down, toGo, hash, play: structuredClone(play) };
+    cue: text(cue, 240), ballOn, down, toGo, hash, play: structuredClone(play), ...(replay ? { replay: structuredClone(replay) } : {}) };
 }
 
 export function setupPracticeRep(script, rep) {
   const play = structuredClone(rep.play);
+  if (rep.replay) return play;
   applyHash(play, rep.hash, script.hashProfile);
   Object.assign(play, { ballOn: rep.ballOn, down: rep.down, toGo: rep.toGo });
   return play;
+}
+
+export function changePracticeRep(rep, edits) {
+  const next = { ...rep, ...edits };
+  if (["play", "ballOn", "down", "toGo", "hash"].some(key => next[key] !== rep[key])) delete next.replay;
+  return next;
+}
+
+export function demoInstall() {
+  const script = makeScript("Coach demo · One practice install");
+  for (const [personnel, name] of [["even43", "Duo vs. 4–3 Over"], ["odd34", "Duo vs. 3–4 Odd"]]) {
+    const play = createPlay("duo", "cover3");
+    setDefensePackage(play, personnel);
+    applyHash(play, "middle", "hs");
+    script.reps.push(makePracticeRep(play, name, personnel === "even43"
+      ? "Identify the down defender before the snap. Track the double and watch where the linebacker fits."
+      : "Check the nose and both inside backers. Show who takes over the double and which blocker climbs.", practiceReplay()));
+  }
+  const pressure = createPlay("verts", "zero");
+  applyHash(pressure, "middle", "hs");
+  Object.assign(pressure, { ballOn: 49, down: 4, toGo: 10 });
+  script.reps.push(makePracticeRep(pressure, "Fourth-and-10 vs. Cover 0",
+    "When pressure forces the ball out, identify the available throw that can make the sticks.", practiceReplay(922480359)));
+  return script;
 }
 
 export function exampleScript() {
@@ -87,7 +116,7 @@ function validSide(roster, ids, defense) {
   });
 }
 
-function validPlay(play) {
+export function validPracticePlay(play) {
   const motion = play?.motion;
   const labels = [play?.offenseLabel, play?.defenseLabel];
   const progression = play?.qbProgression;
@@ -105,6 +134,17 @@ function validPlay(play) {
     && validSide(play.offense, ATTACK, false) && validSide(play.defense, DEFEND, true));
 }
 
+function readReplay(replay) {
+  if (typeof replay !== "object") return null;
+  const { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } = replay;
+  const version = (value, current) => Number.isInteger(value) && value >= 0 && value <= current;
+  const valid = Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff
+    && version(coverageVersion, COVERAGE_VERSION) && version(runFitVersion, RUN_FIT_VERSION)
+    && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, PLAY_VERSION)
+    && [legacyCoverage, legacyRun, legacyRunTiming].every(flag => flag === undefined || typeof flag === "boolean");
+  return valid ? { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } : null;
+}
+
 function cleanScript(raw, file) {
   if (!raw || !text(raw.name, 70) || !known(HASH_PROFILES, raw.hashProfile)
       || !Array.isArray(raw.reps) || raw.reps.length > PRACTICE_LIMIT) return null;
@@ -113,12 +153,18 @@ function cleanScript(raw, file) {
   for (const rep of raw.reps) {
     if (!rep || !validNumber(rep.ballOn, .05, 99.95) || !Number.isInteger(rep.down) || rep.down < 1 || rep.down > 4
         || !validNumber(rep.toGo, .05, 100 - rep.ballOn + .001) || !known(HASHES, rep.hash)
-        || !text(rep.title, 70) || !validPlay(rep.play)) return null;
+        || !text(rep.title, 70) || !validPracticePlay(rep.play)) return null;
+    let replay = null;
+    if (rep.replay != null) {
+      const state = gameSituation(rep.play);
+      replay = readReplay(rep.replay);
+      if (!replay || state.ballOn !== rep.ballOn || state.down !== rep.down || state.toGo !== rep.toGo || state.hash !== rep.hash) return null;
+    }
     const id = file ? newID() : text(rep.id, 72);
     if (!id || ids.has(id)) return null;
     ids.add(id);
     reps.push({ id, title: text(rep.title, 70), cue: text(rep.cue, 240), ballOn: rep.ballOn,
-      down: rep.down, toGo: rep.toGo, hash: rep.hash, play: rep.play });
+      down: rep.down, toGo: rep.toGo, hash: rep.hash, play: rep.play, ...(replay ? { replay } : {}) });
   }
   const id = file ? newID() : text(raw.id, 72);
   return id ? { id, name: text(raw.name, 70), hashProfile: raw.hashProfile, reps } : null;

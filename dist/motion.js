@@ -1,4 +1,4 @@
-import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=24";
+import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=25";
 
 export const MOTION_SPOTS = {
   leftNumbers: { name: "Left numbers", x: -18.5 },

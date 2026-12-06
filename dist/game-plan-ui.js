@@ -2,9 +2,9 @@ import {
   CHART_LIMIT, DOWN_DISTANCE, LOOK_LIMIT, LOOK_REPS, SCOUT_SCOPES, TEST_LIMIT,
   filmCounts, gamePlan, parseScoutChart, planChoices, practicePriority, prepareGamePlan, readGamePlans,
   sampleGamePlan, scopeLooks, scoutLook, sortedLooks, weightedEvidence
-} from "./game-plan.js?rev=24";
-import { analyzePlan } from "./analysis.js?rev=24";
-import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=24";
+} from "./game-plan.js?rev=25";
+import { analyzePlan } from "./analysis.js?rev=25";
+import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=25";
 
 const $ = id => document.getElementById(id);
 const countText = (count, noun) => count.toLocaleString() + " " + noun + (count === 1 ? "" : "s");
@@ -426,7 +426,7 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     const plan = active();
     const title = plan.name + " · " + report.names[side];
     const planned = [...report.rows].sort((a, b) => practicePriority(b, side) - practicePriority(a, side)).map(row => ({
-      setup: row.setup[side], title: row.setup[side].offenseLabel?.name || row.look.name,
+      setup: row.setup[side], title: row.setup[side].offenseLabel?.name || row.look.name, seed: row.replay.seed,
       cue: countText(row.look.snaps, plan.source === "example" ? "example snap" : "charted snap") + " · " + lookingAt(row.look)
     }));
     makePractice(title, plan.hashProfile, planned);

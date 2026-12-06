@@ -1,11 +1,13 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=24";
-import { FORMATIONS } from "./simulation.js?rev=24";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=25";
+import { FORMATIONS, simulate } from "./simulation.js?rev=25";
 import {
-  PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, exampleScript, importPractice, makePracticeRep, makeScript,
-  matchupName, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=24";
-import { drawScoutCard } from "./scout-card.js?rev=24";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=24";
+  PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
+  matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
+} from "./practice.js?rev=25";
+import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=25";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=25";
+import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=25";
+import { downloadText, exportStem } from "./download.js?rev=25";
 
 const $ = id => document.getElementById(id);
 
@@ -72,10 +74,23 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   function createFromLooks(name, hashProfile, looks) {
     if (!looks.length || looks.length > PRACTICE_LIMIT) return;
     const script = { ...makeScript(name), hashProfile,
-      reps: looks.map(({ setup, title, cue }) => makePracticeRep(setup, title, cue)) };
+      reps: looks.map(({ setup, title, cue, seed }) => makePracticeRep(setup, title, cue, practiceReplay(seed))) };
     appendScript(script);
-    banner("Game plan added as a practice script.");
+    banner("Practice script saved with the Game Plan replays pinned.");
     open();
+  }
+
+  function pinFilm(play, film) {
+    const script = current();
+    if (script.reps.length >= PRACTICE_LIMIT) {
+      open();
+      banner("This script has 64 reps. Create a new script and pin the film there.", true);
+      return;
+    }
+    const rep = makePracticeRep(play, undefined, "", film.replay);
+    updateScript({ ...script, reps: [...script.reps, rep] });
+    open(script.id);
+    banner("Pinned this replay to " + script.name + ".");
   }
 
   function render() {
@@ -85,7 +100,9 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     options($("practice-scripts"), scripts.map(item => [item.id, item.name]), script.id);
     $("practice-name").value = script.name;
     $("practice-profile").value = script.hashProfile;
-    $("practice-summary").textContent = count + (count === 1 ? " rep" : " reps") + " · " + HASH_PROFILES[script.hashProfile].name + " hashes";
+    const pinned = script.reps.filter(rep => rep.replay).length;
+    $("practice-summary").textContent = count + (count === 1 ? " rep" : " reps") + " · " + HASH_PROFILES[script.hashProfile].name + " hashes"
+      + (pinned ? " · " + pinned + " pinned " + (pinned === 1 ? "replay" : "replays") : "");
     $("practice-run").disabled = $("practice-print-open").disabled = !count;
     $("practice-add").disabled = full;
     $("practice-empty").hidden = count > 0;
@@ -105,7 +122,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       summary.append(
         element("p", rep.title, "practice-row-title"),
         element("p", situationLine(rep)),
-        element("p", matchupName(rep.play))
+        element("p", matchupName(rep.play) + (rep.replay ? " · Pinned replay" : ""))
       );
       if (rep.cue) summary.append(element("p", rep.cue, "practice-note"));
       const actions = element("div", "", "practice-row-actions");
@@ -130,7 +147,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const rep = script.reps[index];
     if (!rep) return;
     watch(setupPracticeRep(script, rep), { scriptID: script.id, name: script.name, repID: rep.id,
-      title: rep.title, index, count: script.reps.length, cue: rep.cue });
+      title: rep.title, index, count: script.reps.length, cue: rep.cue, replay: rep.replay });
   }
 
   function step(context, amount) {
@@ -151,7 +168,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   function toGoLimit() {
     const yards = $("practice-rep-yards");
-    const goal = Number((100 - Number($("practice-rep-spot").value)).toFixed(2));
+    const goal = 100 - Number($("practice-rep-spot").value);
     yards.max = String(goal);
     if (Number(yards.value) > goal) yards.value = String(goal);
   }
@@ -167,10 +184,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     options($("practice-rep-spot"), fieldSpotChoices(rep.ballOn), rep.ballOn);
     options($("practice-rep-hash"), labelPairs(HASHES), rep.hash);
     $("practice-rep-down").value = String(rep.down);
-    $("practice-rep-yards").value = String(Number(rep.toGo.toFixed(2)));
+    $("practice-rep-yards").value = String(rep.toGo);
     toGoLimit();
     const issue = formationIssue(setupPracticeRep(script, rep).offense);
-    $("practice-rep-matchup").textContent = matchupName(rep.play) + (issue ? " · " + issue : "");
+    $("practice-rep-matchup").textContent = [matchupName(rep.play), rep.replay ? "Pinned film. Editing the situation or drawing releases the pin." : "", issue].filter(Boolean).join(" · ");
     $("practice-rep-earlier").disabled = index <= 0;
     $("practice-rep-later").disabled = index < 0 || index >= script.reps.length - 1;
     $("practice-rep-copy").disabled = script.reps.length >= PRACTICE_LIMIT;
@@ -184,9 +201,9 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const title = $("practice-rep-name");
     title.setCustomValidity(title.value.trim() ? "" : "Enter a call name.");
     if (!rep || !form.reportValidity()) return null;
-    return { ...rep, title: title.value.trim(), cue: $("practice-rep-cue").value.trim(),
+    return changePracticeRep(rep, { title: title.value.trim(), cue: $("practice-rep-cue").value.trim(),
       ballOn: Number($("practice-rep-spot").value), hash: $("practice-rep-hash").value,
-      down: Number($("practice-rep-down").value), toGo: Number($("practice-rep-yards").value) };
+      down: Number($("practice-rep-down").value), toGo: Number($("practice-rep-yards").value) });
   }
 
   function saveRep(rep) {
@@ -199,7 +216,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     if (!script) return false;
     const rep = script.reps.find(item => item.id === context.repID);
     if (!rep) return false;
-    updateScript({ ...script, reps: script.reps.map(item => item === rep ? { ...item, play: structuredClone(play) } : item) });
+    updateScript({ ...script, reps: script.reps.map(item => item === rep ? changePracticeRep(item, { play: structuredClone(play) }) : item) });
     banner("Drawing saved to " + rep.title + ".");
     open(script.id);
     return true;
@@ -238,13 +255,32 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     open();
   }
 
+  function installCard(script, rep, focus) {
+    const setup = setupPracticeRep(script, rep);
+    const meta = situationLine(rep) + " · " + HASH_PROFILES[gameSituation(setup).hashProfile].name;
+    const matchup = [FORMATIONS[setup.formation]?.name, matchupName(setup)].filter(Boolean).join(" · ");
+    const assignments = [];
+    if (focus === "list") return { setup, title: rep.title, meta, matchup, cue: rep.cue, assignments };
+    const plan = scoutAssignments(setup, rep.replay);
+    if (focus !== "defense" && plan.blocks.length) assignments.push(["Offensive line and reads", plan.blocks]);
+    if (focus !== "offense") assignments.push(["Defensive assignments", plan.jobs]);
+    const canvas = document.createElement("canvas");
+    canvas.width = 980;
+    canvas.height = 410;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Scout diagram for " + rep.title + " at " + situationLine(rep));
+    drawScoutCard(canvas, setup, focus, plan);
+    return { setup, title: rep.title, meta, matchup, cue: rep.cue, canvas, assignments };
+  }
+
   function printPreview() {
     const script = current();
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
+    const pinned = script.reps.filter(rep => rep.replay).length;
     const header = element("header", "", "practice-paper-head");
     header.append(element("h3", script.name), element("p", script.reps.length + (script.reps.length === 1 ? " rep" : " reps")
-      + " · " + HASH_PROFILES[script.hashProfile].name + " hashes"));
+      + " · " + HASH_PROFILES[script.hashProfile].name + " hashes" + (pinned ? " · " + pinned + " pinned in the staff file" : "")));
     paper.replaceChildren(header);
     if (focus === "list") {
       const wrap = element("div", "", "table-wrap");
@@ -271,18 +307,24 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     }
     const cards = element("div", "", "scout-cards");
     script.reps.forEach((rep, index) => {
-      const setup = setupPracticeRep(script, rep);
+      const model = installCard(script, rep, focus);
       const card = element("article", "", "scout-card");
-      const canvas = document.createElement("canvas");
-      canvas.width = 980;
-      canvas.height = 370;
-      canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", "Scout diagram for " + rep.title + " at " + situationLine(rep));
-      drawScoutCard(canvas, setup, focus);
-      const formation = FORMATIONS[setup.formation]?.name;
-      card.append(element("h4", (index + 1) + " · " + rep.title), element("p", situationLine(rep)),
-        element("p", (formation ? formation + " · " : "") + matchupName(setup)), canvas);
-      if (rep.cue) card.append(element("p", rep.cue));
+      card.append(element("h4", (index + 1) + " · " + rep.title), element("p", model.meta),
+        element("p", model.matchup), model.canvas);
+      if (rep.cue) card.append(element("p", rep.cue, "install-cue"));
+      const groups = element("div", "", "install-assignments");
+      for (const [title, jobs] of model.assignments) {
+        const group = element("section");
+        const list = element("dl");
+        for (const [player, assignment] of jobs) {
+          const job = element("div");
+          job.append(element("dt", player), element("dd", assignment));
+          list.append(job);
+        }
+        group.append(element("h5", title), list);
+        groups.append(group);
+      }
+      if (model.assignments.length) card.append(groups);
       cards.append(card);
     });
     paper.append(cards);
@@ -302,12 +344,12 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     $("practice-name").select();
   });
   $("practice-sample").addEventListener("click", () => {
-    const script = exampleScript();
+    const script = demoInstall();
     if (!current().reps.length && current().name === "New practice script") {
       script.id = activeID;
       updateScript(script);
     } else appendScript(script);
-    banner("Sample team period loaded.");
+    banner("Demo install loaded. Open Staff install to preview the practice cards.");
     open();
   });
   $("practice-name").addEventListener("change", event => {
@@ -384,12 +426,13 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   $("practice-rep-replace").addEventListener("click", () => {
     const rep = edited();
     if (!rep) return;
-    saveRep({ ...rep, play: structuredClone(board()) });
+    saveRep(changePracticeRep(rep, { play: structuredClone(board()) }));
     banner("Board drawing saved to " + rep.title + ".");
     open();
   });
 
   $("practice-print-open").addEventListener("click", () => {
+    $("install-export-status").textContent = "";
     printPreview();
     show("practice-print-dialog");
   });
@@ -397,16 +440,26 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   $("practice-print").addEventListener("click", () => window.print());
   $("practice-print-back").addEventListener("click", () => open());
 
+  $("practice-export-install").addEventListener("click", () => {
+    const script = current();
+    const focus = $("practice-print-focus").value;
+    const notice = $("install-export-status");
+    try {
+      const cards = script.reps.map(rep => {
+        const { setup, canvas, ...card } = installCard(script, rep, focus);
+        return { ...card, diagram: canvas?.toDataURL("image/png"),
+          clip: rep.replay && focus !== "list" ? captureInstallFilm(setup, simulate(setup, rep.replay)) : null };
+      });
+      downloadText(exportStem(script.name, "staff-install") + ".html", renderStaffInstall(script, cards), "text/html;charset=utf-8");
+      notice.textContent = "Staff file ready. Open the downloaded HTML in a browser to play pinned film.";
+    } catch {
+      notice.textContent = "The staff file couldn’t be created. Try a smaller script or use Print or save PDF.";
+    }
+  });
+
   $("practice-download").addEventListener("click", () => {
     const script = current();
-    const url = URL.createObjectURL(new Blob([serializePractice(script)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = (script.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "practice") + ".blitzpractice.json";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(exportStem(script.name, "practice") + ".blitzpractice.json", serializePractice(script), "application/json");
   });
   $("practice-import").addEventListener("click", () => $("practice-file").click());
   $("practice-file").addEventListener("change", async event => {
@@ -427,5 +480,5 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     }
   });
 
-  return { open, step, replaceDrawing, createFromLooks };
+  return { open, step, replaceDrawing, createFromLooks, pinFilm };
 }

@@ -1,14 +1,64 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=24";
-import { gameSituation, hashOffset } from "./situation.js?rev=24";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=24";
-import { alignRunFront, checkMotionFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=24";
-import { buildMotion } from "./motion.js?rev=24";
-import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=24";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, blockingPath, blockingPoint, defensePath, protectionFront, protectionJob } from "./simulation.js?rev=25";
+import { gameSituation, hashOffset } from "./situation.js?rev=25";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=25";
+import { RUN_GAPS, alignRunFront, checkMotionFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=25";
+import { buildMotion } from "./motion.js?rev=25";
+import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=25";
+import { planRunLine } from "./run-blocking.js?rev=24";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
+import { defenderName } from "./defense-personnel.js?rev=15";
 
-const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
+const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
 
-export function drawScoutCard(canvas, play, focus) {
+export function scoutAssignments(play, replay = null) {
+  const aligned = { ...play, defense: replay?.legacyCoverage ? play.defense : alignCoverage(play) };
+  const linedUp = { ...aligned, defense: replay?.legacyRun ? aligned.defense : alignRunFront(aligned) };
+  const prepared = { ...linedUp, defense: alignPress(linedUp) };
+  const planned = buildMotion(prepared);
+  const motion = replay && (replay.legacyRun || replay.runFitVersion < 3) ? planned : checkMotionFront(prepared, planned);
+  const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;
+  const call = OFFENSIVE_CALLS[play.offenseCall];
+  const run = call.run;
+  const readID = optionReadDefender(snap, run?.read);
+  const fits = run && !replay?.legacyRun ? runFitPlan(snap, {
+    readID, prepared: true, ...(replay ? { version: replay.runFitVersion, backManRules: !replay.legacyCoverage && replay.coverageVersion >= 3, coverageVersion: replay.coverageVersion } : {})
+  }) : null;
+  const coverage = !run ? coveragePlan(snap).jobs : null;
+  const line = run && (!replay || replay.blockingVersion >= 1 && !replay.legacyRun && !replay.legacyRunTiming)
+    ? planRunLine(snap, run, readID) : null;
+  const byID = id => snap.defense.find(player => player.id === id);
+  const pairs = (line?.combos || []).map(({ post, helper, down, backer }) => ({
+    post: snap.offense.find(player => player.id === post), helper: snap.offense.find(player => player.id === helper),
+    down: byID(down), backer: line.rule !== "stay" ? byID(backer) : null
+  }));
+  const blocks = pairs.map(pair => [
+    pair.post.label + " + " + pair.helper.label,
+    "Double " + defenderName(pair.down) + (pair.backer ? " · key " + defenderName(pair.backer) : " · stay on first level")
+  ]);
+  for (const player of snap.offense) {
+    const routeJob = run && runBlockJob(play.offenseCall, player);
+    if (routeJob) blocks.push([player.label, RUN_BLOCK_TYPES[routeJob].name]);
+  }
+  if (run && readID) blocks.push(["QB", "Read " + defenderName(byID(readID))]);
+  if (!run) {
+    const front = protectionFront(snap);
+    const direction = front.scheme.slide === "man" ? "" : " · slide " + (front.direction < 0 ? "left" : "right");
+    blocks.push(["Protection", front.scheme.name + direction + (front.point ? " · point " + defenderName(front.point) : "")]);
+  }
+  const jobs = snap.defense.map(player => {
+    const fit = fits?.jobs.get(player.id);
+    const zone = coverage?.get(player.id);
+    const target = snap.offense.find(receiver => receiver.id === player.target);
+    const action = fit ? jobText(fit) : zone ? [zone.name, ZONES[zone.zone]?.name].filter(Boolean).join(" · ")
+      : player.kind === "man" ? "Man on " + (target?.label || player.target) + (player.greenDog ? " · Green Dog" : "")
+        : player.kind === "spy" ? "QB spy" : player.path.length ? "Rush on drawn path" : "Rush " + (RUN_GAPS[player.frontFitGap]?.name || GAPS[player.gap]?.name || "assigned lane");
+    return [defenderName(player), action];
+  });
+  return { prepared, snap, motion, run, call, fits, coverage, pairs, blocks, jobs };
+}
+
+export function drawScoutCard(canvas, play, focus, assignments = scoutAssignments(play)) {
   const ctx = canvas.getContext("2d");
   const width = canvas.width;
   const height = canvas.height;
@@ -79,17 +129,12 @@ export function drawScoutCard(canvas, play, focus) {
   if (state.toGo < state.goal - .05 && state.toGo < top) {
     path([[FIELD.left, state.toGo], [FIELD.right, state.toGo]], "#78827f", { dash: [3, 6], width: 1.3 });
   }
-  const linedUp = { ...play, defense: alignRunFront({ ...play, defense: alignCoverage(play) }) };
-  const prepared = { ...linedUp, defense: alignPress(linedUp) };
-  const motion = checkMotionFront(prepared, buildMotion(prepared));
-  const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;
-  const call = OFFENSIVE_CALLS[play.offenseCall];
-  const run = call.run;
-  const fits = run && runFitPlan(snap, { readID: run.read, prepared: true });
-  const coverage = !run && coveragePlan(snap).jobs;
+  const { prepared, snap, motion, run, call, fits, coverage, pairs } = assignments;
+  const doubled = new Set(pairs.flatMap(pair => [pair.post.id, pair.helper.id]));
 
   for (const p of snap.offense) {
     if (focus === "defense") break;
+    if (doubled.has(p.id)) continue;
     const block = p.kind === "block" || protectionJob(snap, p.id) === "block";
     const planned = block ? blockingPath(p, snap) : p.path;
     const route = block && !planned.length ? [blockingPoint(p, snap)] : planned;
@@ -97,6 +142,15 @@ export function drawScoutCard(canvas, play, focus) {
     if (!run && route.length && usesChipRelease(snap, p, call.screen)) {
       const target = chipTargetFor(snap, p);
       if (target) path([origin(p), origin(target)], "#826029", { head: "block", dash: [3, 4], width: 2 });
+    }
+  }
+  if (focus !== "defense") {
+    for (const { post, helper, down, backer } of pairs) {
+      for (const blocker of [post, helper]) {
+        const shoulder = down.x + (Math.sign(blocker.x - down.x) || 1) * .32;
+        path([origin(blocker), [shoulder, down.y - .1]], ink.combo, { head: "block", width: 3.3 });
+      }
+      if (backer) path([[down.x, down.y + .65], origin(backer)], ink.combo, { head: true, dash: [5, 5], width: 2.45 });
     }
   }
   if (motion && focus !== "defense") {

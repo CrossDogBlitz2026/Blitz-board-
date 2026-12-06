@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD } from "./situation.js?rev=24";
+import { FIELD } from "./situation.js?rev=25";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -169,6 +169,7 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const quick = play.qbResponse === "quick";
   const aggressive = play.qbResponse === "aggressive";
   const early = time < plan.ready;
+  const fourthDown = context.playVersion >= 1 && play.down === 4;
   const screenTime = plan.screen && time >= plan.ready - .08;
   if (early && !hot && !screenTime && time < plan.ready - .20) return null;
   if (time < (hot ? .52 : .47)) return null;
@@ -180,7 +181,7 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const release = (window, why) => releasePass(window, options, context, time, hot, why);
   const top = candidates => candidates.reduce((best, option) => !best || option.value > best.value ? option : best, null);
   const screen = screenTime ? live.find(option => option.id === plan.screen && option.targetPoint[1] <= .05) : null;
-  if (screen && screen.expected >= (hot ? .28 : .37)) return release(screen, "Designed screen");
+  if (screen && screen.expected >= (hot ? .28 : .37) && (!fourthDown || screen.canConvert)) return release(screen, "Designed screen");
   if (plan.screen && time < plan.ready + .28 && !hot) return null;
 
   if (hot) {
@@ -188,7 +189,12 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
       plan.hotLogged = true;
       events.push({ time, text: "QB checked the hot outlets." });
     }
-    const bestHot = top(live.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
+    if (fourthDown) {
+      const conversion = top(live.filter(option => option.canConvert && option.expected >= (closing || late ? .24 : .39)));
+      if (conversion) return release(conversion, "Fourth-down conversion window under pressure");
+      if (!closing && !late && time < 2.53) return null;
+    }
+    const bestHot = fourthDown ? null : top(live.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
     if (bestHot) return release(bestHot, "Hot answer under pressure");
     if (early && !late) return null;
   }
@@ -206,15 +212,22 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const movingOn = closing || late || plan.index >= plan.order.length || time >= (quick ? 2.05 : 2.53);
   if (movingOn) {
     const threshold = late || closing ? (aggressive || play.down === 4 ? .27 : .34) : .49;
-    const best = top(live.filter(window => window.expected >= threshold));
-    if (best) return release(best, best.clear ? "Clearest late window" : closing ? "Outlet before pressure" : "Best available outlet");
+    const viable = live.filter(window => window.expected >= threshold && (!fourthDown || window.canConvert));
+    const best = top(viable);
+    if (best) return release(best, fourthDown ? "Fourth-down conversion window" : best.clear ? "Clearest late window" : closing ? "Outlet before pressure" : "Best available outlet");
+    if (fourthDown && (closing || late)) {
+      const downfield = top(live.filter(window => window.canConvert && window.expected >= .16))
+        || top(live.filter(window => window.targetPoint[1] >= play.toGo - 3.5 && window.expected >= .28));
+      if (downfield) return release(downfield, "Fourth-down throw at the marker");
+    }
   }
   if (time < plan.nextLook || plan.index >= plan.order.length) return null;
 
   const read = plan.order[plan.index++];
   plan.nextLook = time + (quick ? .17 : .25) + variation("read:" + read) * .085;
   const floor = (aggressive ? .48 : quick ? .53 : .59) + variation("decision:" + read) * .09;
-  const fitsSituation = !atMarker || current?.canConvert || !live.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
+  const fitsSituation = !atMarker || current?.canConvert
+    || !fourthDown && !live.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
   if (current && fitsSituation && (current.clear || current.expected >= floor)) {
     return release(current, plan.index === 1 ? "Took the first read" : "Took the next read");
   }

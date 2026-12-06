@@ -4,34 +4,38 @@ import {
   createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=24";
+} from "./simulation.js?rev=25";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=24";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=24";
+  newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=25";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=25";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=24";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=25";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=23";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=24";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=25";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=24";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=24";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=25";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=25";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=24";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=24";
-import { mountCallLibrary } from "./call-library-ui.js?rev=24";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=24";
-import { mountGamePlan } from "./game-plan-ui.js?rev=24";
-import { analyzeMatchups } from "./analysis.js?rev=24";
-import { readOrder } from "./quarterback.js?rev=24";
+import { mountPractice } from "./practice-ui.js?rev=25";
+import { readPracticeLibrary } from "./practice.js?rev=25";
+import { readGamePlans } from "./game-plan.js?rev=25";
+import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=25";
+import { downloadText } from "./download.js?rev=25";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=25";
+import { mountCallLibrary } from "./call-library-ui.js?rev=25";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=25";
+import { mountGamePlan } from "./game-plan-ui.js?rev=25";
+import { analyzeMatchups } from "./analysis.js?rev=25";
+import { readOrder } from "./quarterback.js?rev=25";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=24";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=25";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -987,6 +991,7 @@ function updateTransport() {
   $("play-label").textContent = playing ? "Pause" : ended ? repeatable ? "Replay" : "New rep" : atEdit ? "Run play" : "Resume";
   $("run-play").disabled = Boolean(seriesRun);
   $("open-line").disabled = Boolean(seriesRun);
+  $("pin-practice-rep").hidden = atEdit || !hasPlayback;
   $("rewind").disabled = !hasPlayback || atEdit;
   const slider = $("time-slider");
   const duration = hasPlayback ? preview.duration : 1;
@@ -1594,7 +1599,7 @@ function drawRunFits(setup, frame) {
 }
 
 function drawPlayer(player, team, position, radius) {
-  const [x, y] = pointOnScreen(displayPoint(position));
+  const [x, y] = pointOnScreen(atEdit || time < 0 ? displayPoint(position) : position);
   const active = side === team && selected[team] === player.id;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, 2 * Math.PI);
@@ -1638,17 +1643,19 @@ function drawField() {
   const historical = film();
   const setup = historical || fieldSetup;
   const shown = historical ? previewSituation : situation;
-  if (view.situation !== shown || view.zoomIndex !== zoomIndex || view.camera !== cameraCenter) {
+  const playback = !atEdit && preview;
+  const frame = !playback ? null : time < 0 ? preview.motion?.frame(time)
+    : preview.frames[Math.min(preview.frames.length - 1, Math.round(time / STEP))];
+  const liveDepth = preview?.playVersion >= 1 && frame?.ball && frame.ball[1] > Math.min(FIELD.front, shown.goal + 11.4) - 4
+    ? Math.floor(frame.ball[1] * 4) / 4 : null;
+  if (view.situation !== shown || view.zoomIndex !== zoomIndex || view.camera !== cameraCenter || view.liveDepth !== liveDepth) {
     const previous = view;
-    view = { ...fieldViewport(view.width, view.height, shown, FIELD_ZOOMS[zoomIndex], cameraCenter), zoomIndex, camera: cameraCenter };
+    view = { ...fieldViewport(view.width, view.height, shown, FIELD_ZOOMS[zoomIndex], cameraCenter, liveDepth), zoomIndex, camera: cameraCenter, liveDepth };
     if (previous.situation !== shown || previous.zoomIndex !== zoomIndex || previous.left !== view.left || previous.top !== view.top) background(shown);
   }
   ctx.clearRect(0, 0, view.width, view.height);
   const radius = playerMarkerRadius(view.width);
   fieldPaths(setup);
-  const playback = !atEdit && preview;
-  const frame = !playback ? null : time < 0 ? preview.motion?.frame(time)
-    : preview.frames[Math.min(preview.frames.length - 1, Math.round(time / STEP))];
   if (frame && preview.pass && time >= preview.pass.start) {
     arrow([preview.pass.origin, preview.pass.targetPoint], "#dfebfc", { dash: [4, 7], width: 1.6, alpha: .75, head: false });
     const [x, y] = pointOnScreen(displayPoint(preview.pass.targetPoint));
@@ -2157,7 +2164,7 @@ function showDrive() {
         startFilm(entry.setup, simulate(entry.setup, {
           seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
           legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules, runFitVersion: entry.runFitVersion ?? 1,
-          blockingVersion: entry.blockingVersion ?? 0
+          blockingVersion: entry.blockingVersion ?? 0, playVersion: entry.playVersion ?? 0
         }));
       });
       watch.setAttribute("aria-label", "Watch " + (offense || "the snap") + " · " + down);
@@ -3312,6 +3319,53 @@ $("open-save").addEventListener("click", () => {
   callBook.save(current, named && callBook.entries().some(entry => entry.kind === side && entry.id === named.id) ? side : "matchup");
 });
 
+function savedLibrary() {
+  return { calls: callBook.entries(), scripts: readPracticeLibrary(readStorage(practiceKey, {})?.scripts),
+    plans: readGamePlans(readStorage(gamePlanKey, {})?.plans) };
+}
+
+$("open-library-backup").addEventListener("click", () => {
+  $("library-backup-status").textContent = "";
+  openDialog("library-backup-dialog");
+});
+$("export-library-backup").addEventListener("click", () => {
+  downloadText("blitz-board-backup.json", serializePlaybookBackup(savedLibrary()), "application/json");
+  $("library-backup-status").textContent = "Playbook backup ready.";
+});
+$("import-library-backup").addEventListener("click", () => $("library-backup-file").click());
+$("library-backup-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const status = $("library-backup-status");
+  try {
+    const merged = mergePlaybookBackup(JSON.parse(await file.text()), savedLibrary());
+    if (!merged) {
+      status.textContent = "Choose a valid Blitz Board backup file.";
+      return;
+    }
+    if (!merged.added) {
+      status.textContent = "All entries from this backup are already in the playbook.";
+      return;
+    }
+    const { calls, scripts, plans } = merged.library;
+    const written = restoreLibraryStorage(localStorage, [
+      [bookKey, calls],
+      [practiceKey, { ...readStorage(practiceKey, {}), scripts }],
+      [gamePlanKey, { ...readStorage(gamePlanKey, {}), plans }]
+    ]);
+    if (!written) {
+      status.textContent = "Browser storage couldn’t fit the backup.";
+      return;
+    }
+    saveDraft();
+    sessionStorage.setItem("blitz-board-restore-count", String(merged.added));
+    location.reload();
+  } catch {
+    status.textContent = "This file couldn’t be restored as a Blitz Board backup.";
+  }
+});
+
 const practice = mountPractice({
   read: () => readStorage(practiceKey, {}),
   save: library => writeStorage(practiceKey, library),
@@ -3320,13 +3374,19 @@ const practice = mountPractice({
   show: openDialog,
   watch(setup, context) {
     $("practice-dialog").close();
-    startFilm(setup, simulate(setup, { seed: 0 }), 0, "", context);
+    startFilm(setup, simulate(setup, context.replay || { seed: 0 }), 0, "", context);
   },
   loadDrawing(setup, context) {
     practiceDrawing = context;
     $("practice-drawing-title").textContent = "Editing " + context.title;
     changed(() => loadBoardSetup(setup));
   }
+});
+$("pin-practice-rep").addEventListener("click", () => {
+  if (atEdit || !preview) return;
+  stopPlayback();
+  updateTransport();
+  practice.pinFilm(film() || play, preview);
 });
 function openPractice() {
   if (seriesRun || gesture) return;
@@ -3442,3 +3502,10 @@ const observer = new ResizeObserver(resize);
 observer.observe(canvas);
 refresh();
 resize();
+try {
+  const restored = Number(sessionStorage.getItem("blitz-board-restore-count"));
+  if (restored > 0) {
+    sessionStorage.removeItem("blitz-board-restore-count");
+    notify(restored + (restored === 1 ? " entry restored." : " entries restored."));
+  }
+} catch {}
