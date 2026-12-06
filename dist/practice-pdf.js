@@ -1,24 +1,11 @@
 import { GlobalWorkerOptions, PasswordException, Util, VerbosityLevel, getDocument } from "./pdfjs-6.5.438.js";
-import { csvKey } from "./csv.js?rev=29";
-import { practiceImportColumns, practiceImportTable } from "./practice-import.js?rev=33";
+import { pageNumberLine, positionedLines, practiceDocumentTable } from "./practice-document-table.js?rev=34";
 
 const PAGE_LIMIT = 24;
 const PAGE_ITEM_LIMIT = 10_000;
 GlobalWorkerOptions.workerSrc = new URL("./pdfjs-worker-6.5.438.js", import.meta.url).href;
 
 class PracticePDFError extends Error {}
-
-function gap(before, after) {
-  return after.x - before.end;
-}
-
-function lineText(parts) {
-  return parts.map((part, index) => {
-    const before = parts[index - 1];
-    const space = before && (before.trailingSpace || part.leadingSpace || gap(before, part) > part.size * .12);
-    return (space ? " " : "") + part.text;
-  }).join("");
-}
 
 function textPart(item, viewport) {
   const text = item.str?.trim();
@@ -51,58 +38,14 @@ async function readPage(page, signal) {
     reader.releaseLock();
   }
 
-  const lines = [];
-  for (const part of parts.sort((a, b) => a.y - b.y || a.x - b.x)) {
-    // PDF text can arrive in column order. Rebuild lines from visual baselines.
-    const line = lines.at(-1);
-    const first = line?.[0];
-    if (!first || part.y - first.y > Math.min(2.5, part.size * .3, first.size * .3)) lines.push([part]);
-    else line.push(part);
-  }
-  return { number: page.pageNumber, height: viewport.height, lines: lines.map(line => line.sort((a, b) => a.x - b.x)) };
+  // PDF text can arrive in column order. Rebuild lines from visual baselines.
+  return { number: page.pageNumber, height: viewport.height, lines: positionedLines(parts) };
 }
 
-function headerColumns(line) {
-  const columns = [];
-  for (const part of line) {
-    const last = columns.at(-1);
-    const before = last?.at(-1);
-    if (!before || gap(before, part) > Math.min(before.size, part.size) * .65) columns.push([part]);
-    else last.push(part);
-  }
-  return columns.map(parts => ({ x: parts[0].x, name: lineText(parts) }));
-}
-
-function findHeader(lines, expected) {
-  for (const [index, line] of lines.entries()) {
-    const columns = headerColumns(line);
-    const fields = columns.map(column => column.name);
-    const keys = fields.map(csvKey);
-    const match = expected
-      ? keys.length === expected.length && keys.every((key, at) => key === expected[at])
-      : practiceImportColumns(fields).title !== "";
-    if (match) return { index, columns, fields, keys };
-  }
-  return null;
-}
-
-function rowFields(line, columns) {
-  const cells = columns.map(() => []);
-  for (const part of line) {
-    const index = columns.findLastIndex(column => part.x >= column.x - 2);
-    cells[Math.max(0, index)].push(part);
-  }
-  return cells.map(lineText);
-}
-
-function footer(line, height) {
-  return line[0].y > height * .9 && /^page\s+\d+(?:\s*(?:of|\/)\s*\d+)?$/i.test(lineText(line));
-}
-
-async function readPages(bytes, signal) {
+async function readPages(bytes, signal, scanPage) {
   signal?.throwIfAborted();
   const load = getDocument({ data: bytes, disableFontFace: true, disableWorkerRendering: true,
-    stopAtErrors: true, useWasm: false, verbosity: VerbosityLevel.ERRORS });
+    maxImageSize: 32_000_000, stopAtErrors: true, useWasm: false, verbosity: VerbosityLevel.ERRORS });
   let cleanup;
   const destroy = () => { cleanup ??= load.destroy().catch(() => {}); };
   signal?.addEventListener("abort", destroy, { once: true });
@@ -113,8 +56,20 @@ async function readPages(bytes, signal) {
     for (let number = 1; number <= pdf.numPages; number++) {
       signal?.throwIfAborted();
       const page = await pdf.getPage(number);
-      pages.push(await readPage(page, signal));
-      page.cleanup();
+      try {
+        const native = await readPage(page, signal);
+        if (scanPage && native.lines.every(pageNumberLine)) {
+          try {
+            pages.push(await scanPage(page, pdf.numPages));
+          } catch (error) {
+            throw new PracticePDFError(error.message);
+          }
+        } else {
+          pages.push(native);
+        }
+      } finally {
+        page.cleanup();
+      }
     }
     return pages;
   } catch (error) {
@@ -129,28 +84,8 @@ async function readPages(bytes, signal) {
   }
 }
 
-export async function readPracticePDF(data, signal) {
+export async function readPracticePDF(data, signal, scanPage) {
   const bytes = new Uint8Array(data);
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes("%PDF-")) throw new Error("Choose a PDF practice script.");
-  const pages = await readPages(bytes, signal);
-  if (!pages.some(page => page.lines.length)) {
-    throw new Error("This PDF has no selectable text. Use the original spreadsheet or a PDF exported with text.");
-  }
-  let header = null;
-  const rows = [];
-  const skippedPages = [];
-  for (const page of pages) {
-    const localHeader = findHeader(page.lines, header?.keys);
-    if (!localHeader) {
-      skippedPages.push(page.number);
-      continue;
-    }
-    header ??= localHeader;
-    const calls = page.lines.slice(localHeader.index + 1).filter(line => !footer(line, page.height));
-    for (const [index, line] of calls.entries()) {
-      rows.push({ page: page.number, line: index + 1, fields: rowFields(line, localHeader.columns) });
-    }
-  }
-  if (!header) throw new Error("Use a practice PDF with a Call or Play column in the table header.");
-  return { ...practiceImportTable(header, rows), skippedPages };
+  return practiceDocumentTable(await readPages(bytes, signal, scanPage));
 }

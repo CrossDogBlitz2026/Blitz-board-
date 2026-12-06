@@ -58,13 +58,17 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 ## Import a practice script
 
-Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, or PDF with selectable text. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.
+Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, PDF, or photo. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.
 
 Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. Run script plays the linked matchups in order.
 
 Excel uses the displayed cell values, so a wristband code formatted as `07` keeps its leading zero. Worksheet row numbers appear in review with gaps for blank rows.
 
-For PDFs, export a table with left-aligned headers and one line per rep. Include a **Call** or **Play** header and repeat the same headers on each practice page. Use up to 24 pages and 6 MB. The reader keeps the printed text and shows page and row references in review. It lists skipped pages so you can check the source before importing. For scanned PDFs or photos, use the original spreadsheet or a PDF exported with selectable text. [Sample practice PDF](tests/fixtures/practice-script.pdf)
+For PDFs, use a table with left-aligned headers and one line per rep. Include a **Call** or **Play** header and repeat the same headers on each practice page. Use up to 24 pages and 6 MB. Review shows page and row references and lists skipped pages. [Sample practice PDF](tests/fixtures/practice-script.pdf)
+
+For scans, use an upright photo of a printed English practice table or an image-only page in a PDF. Photos can be JPEG, PNG, WebP, or HEIC/HEIF when the browser can open it. Use up to 6 MB per file. The reader runs on the device and flags uncertain text. Choose **Edit row → View source image** to compare the original with the extracted values before importing. [Sample practice photo](tests/fixtures/practice-photo.jpg) · [Sample scanned PDF](tests/fixtures/practice-scanned.pdf)
+
+The scan reader loads the bundled Tesseract worker, WebAssembly core and English model only when needed. [Tesseract.js 7.0.0](https://www.npmjs.com/package/tesseract.js/v/7.0.0) · [Worker license](dist/tesseract-js-7.0.0.LICENSE.txt) · [Tesseract core 7.0.0](https://www.npmjs.com/package/tesseract.js-core/v/7.0.0) · [Core license](dist/tesseract-core-7.0.0.LICENSE.txt) · [English model 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) · [Model license](dist/tesseract-eng-4.1.0/LICENSE.txt)
 
 ## Print QB wristbands
 
@@ -88,7 +92,7 @@ To carry a current board draft, use Save play → Matchup before making the play
 
 ## Deploy
 
-Run npm run verify from a clean commit. The deployable site is the contents of dist/ and its entry point is index.html. Serve the directory over HTTPS from a static host with correct JavaScript and CSS MIME types. No server build, database provisioning or account integration is required for the current private app.
+Run npm run verify from a clean commit. The deployable site is the contents of dist/ and its entry point is index.html. Serve the directory over HTTPS from a static host with correct JavaScript and CSS MIME types. The OCR reader fetches the English model as a gzip asset. No server build, database provisioning or account integration is required for the current private app.
 
 The existing ChatGPT Site is configured by [.openai/hosting.json](.openai/hosting.json). For that Site, open the configured source checkout with the Sites source workflow, verify and package the matching commit, then save and deploy privately to its existing audience. Use Sites version history to roll back a release and retain the published commit and test totals. For an independent host, publish dist/ as the static directory and keep the existing Site’s identity separate from that deployment.
 

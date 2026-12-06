@@ -6,6 +6,8 @@ import { FORMATIONS } from "./simulation.js?rev=27";
 import { fieldPosition } from "./situation.js?rev=27";
 
 const $ = id => document.getElementById(id);
+const REVIEW_TITLES = { CSV: "Review practice CSV", Excel: "Review Excel practice script",
+  PDF: "Review PDF practice script", Photo: "Review practice photo" };
 
 function labelField(parent, label, control) {
   const wrapper = document.createElement("label");
@@ -27,8 +29,8 @@ function selectField(parent, label, pairs, value) {
 const controlValues = controls => Object.fromEntries(Object.entries(controls).map(([field, control]) => [field, control.value]));
 const choicePairs = choices => choices.map(({ key, name, group }) => [key, group ? `${name} · ${group}` : name]);
 
-function reviewTable({ headers, rows, columns }) {
-  return { headers, columns, items: rows.map(row => ({
+function reviewTable({ headers, rows, columns, scanPreviews }) {
+  return { headers, columns, scanPreviews, items: rows.map(row => ({
     row, included: true, selection: { matchup: "", offense: "", defense: "" }, edits: {}
   })) };
 }
@@ -67,6 +69,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   }
 
   function sourceRow(row) {
+    if (draft.format === "Photo") return `row ${row.line}`;
     if (row.page) return `page ${row.page}, row ${row.line}`;
     return `${draft.workbook ? "row" : "line"} ${row.line}`;
   }
@@ -94,6 +97,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
       title.textContent = fields.title.trim() || "Call name needed";
       const note = document.createElement("p");
       note.textContent = `${source[0].toUpperCase() + source.slice(1)} · ${result.errors.length ? result.errors.join(" ") : reviewedCall(result.rep)}`;
+      if (item.row.needsCheck) note.textContent += " · Check scanned text";
       summary.append(title, note);
       const actions = document.createElement("div");
       actions.className = "practice-row-actions";
@@ -120,10 +124,27 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     return result;
   }
 
+  function clearScanPreview() {
+    const section = $("practice-import-scan");
+    const image = $("practice-import-scan-image");
+    if (image.hasAttribute("src")) URL.revokeObjectURL(image.src);
+    image.removeAttribute("src");
+    section.open = false;
+    section.hidden = true;
+  }
+
   function openRow(item) {
     editing = item;
     const source = draft.workbook ? $("practice-import-sheet").value : draft.format;
     $("practice-import-row-title").textContent = `Edit ${source} ${sourceRow(item.row)}`;
+    clearScanPreview();
+    const preview = draft.table.scanPreviews?.get(item.row.page);
+    if (preview) {
+      const image = $("practice-import-scan-image");
+      image.alt = draft.format === "Photo" ? "Original practice photo" : `Original scanned page ${item.row.page}`;
+      image.src = URL.createObjectURL(preview);
+      $("practice-import-scan").hidden = false;
+    }
     const fields = fieldsFor(item);
     const fieldGroup = $("practice-import-fields");
     fieldGroup.replaceChildren();
@@ -182,13 +203,14 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   function beginReview(name, format, table, workbook = null) {
     draft = { choices: practiceImportChoices(board(), book()), table: null, format, workbook, worksheets: new Map() };
     $("practice-import-name").value = name.trim().slice(0, 70) || "Imported practice script";
-    $("practice-import-title").textContent = format === "CSV" ? "Review practice CSV" : `Review ${format} practice script`;
+    $("practice-import-title").textContent = REVIEW_TITLES[format];
     const skipped = table?.skippedPages ?? [];
     const note = $("practice-import-source-note");
-    note.hidden = !skipped.length;
-    note.textContent = skipped.length
-      ? `Skipped ${skipped.length === 1 ? "page" : "pages"} ${skipped.join(", ")}. Use selectable text and matching headers on each practice page.`
-      : "";
+    const notices = [];
+    if (table?.rows.some(row => row.scanned)) notices.push("Check scanned calls against the original, especially QB codes and distances.");
+    if (skipped.length) notices.push(`Skipped ${skipped.length === 1 ? "page" : "pages"} ${skipped.join(", ")}. Use matching headers on each practice page.`);
+    note.hidden = !notices.length;
+    note.textContent = notices.join(" ");
     $("practice-import-sheet-field").hidden = !workbook;
     const sheet = $("practice-import-sheet");
     sheet.replaceChildren(...(workbook?.names ?? []).map(name => new Option(name, name)));
@@ -200,11 +222,13 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   function cancel() {
     draft = null;
     editing = null;
+    clearScanPreview();
     back();
   }
 
   function backToReview() {
     editing = null;
+    clearScanPreview();
     show("practice-import-dialog");
   }
 
@@ -239,6 +263,6 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   return {
     openCSV: (source, name) => beginReview(name, "CSV", readPracticeCSV(source)),
     openWorkbook: (workbook, name) => beginReview(name, "Excel", null, workbook),
-    openPDF: (table, name) => beginReview(name, "PDF", table)
+    openDocument: (table, name, format) => beginReview(name, format, table)
   };
 }

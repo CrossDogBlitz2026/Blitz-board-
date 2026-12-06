@@ -881,6 +881,8 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .practice-import-include { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .practice-import-include input { width: 20px; height: 20px; accent-color: var(--green); }
 .practice-import-row .button { min-height: 44px; }
+.practice-import-scan-scroll { max-height: 18rem; overflow: auto; margin-top: 8px; }
+.practice-import-scan-scroll img { display: block; width: 100%; min-width: 900px; height: auto; }
 #practice-import-fields label:has(textarea) { grid-column: 1 / -1; }
 #practice-import-links { margin-block: 12px 8px; }
 .practice-paper-head { padding: 12px 0 8px; }

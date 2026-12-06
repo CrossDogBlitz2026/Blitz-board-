@@ -4,7 +4,7 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=29";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=33";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=34";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=32";
@@ -559,9 +559,16 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   }
   const practiceImport = mountPracticeImport({ board, book, show, back: open, complete: finishImport });
   const practiceDialog = $("practice-dialog");
+  const cancelImport = $("practice-import-cancel");
+  cancelImport.addEventListener("click", () => {
+    pendingImport?.abort();
+    cancelImport.hidden = true;
+    banner("Import canceled.");
+  });
   practiceDialog.addEventListener("close", () => {
     if (pendingImport) {
       pendingImport.abort();
+      cancelImport.hidden = true;
       banner();
     }
   });
@@ -577,23 +584,29 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const isCSV = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const isWorkbook = /\.xlsx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     const isPDF = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+    const isPhoto = /\.(?:jpe?g|png|webp|hei[cf])$/i.test(file.name) || /^image\/(?:jpeg|png|webp|hei[cf])$/i.test(file.type);
+    const documentType = isPDF ? "PDF" : isPhoto ? "Photo" : "";
     try {
       if (file.size > PRACTICE_FILE_LIMIT) {
         banner("Choose a practice file up to 6 MB.", true);
         return;
       }
-      if (isPDF) banner("Reading practice PDF…");
-      const data = isWorkbook || isPDF ? await file.arrayBuffer() : await file.text();
-      if (!canReview()) return;
-      if (isPDF) {
-        const { readPracticePDF } = await import("./practice-pdf.js?rev=33");
+      cancelImport.hidden = !documentType;
+      if (documentType) {
+        banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=34");
         if (!canReview()) return;
-        const table = await readPracticePDF(data, request.signal);
+        const table = await readPracticeDocument(file, documentType, {
+          signal: request.signal,
+          progress: message => { if (canReview()) banner(message); }
+        });
         if (!canReview()) return;
         banner();
-        practiceImport.openPDF(table, file.name.replace(/\.pdf$/i, ""));
+        practiceImport.openDocument(table, file.name.replace(/\.[^.]+$/, ""), documentType);
         return;
       }
+      const data = isWorkbook ? await file.arrayBuffer() : await file.text();
+      if (!canReview()) return;
       if (isWorkbook) {
         const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=33");
         if (!canReview()) return;
@@ -612,9 +625,12 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       finishImport(script);
     } catch (error) {
       if (!canReview()) return;
-      banner(isCSV || isWorkbook || isPDF ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
+      banner(isCSV || isWorkbook || documentType ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
     } finally {
-      if (pendingImport === request) pendingImport = null;
+      if (pendingImport === request) {
+        pendingImport = null;
+        cancelImport.hidden = true;
+      }
     }
   });
 

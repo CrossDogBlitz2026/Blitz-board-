@@ -5,6 +5,7 @@
 - Practice imports CSV scripts with column mapping, line-by-line review, and links to stock and saved matchups. Call-only rows print in Staff install and can be linked to the board later.
 - Excel `.xlsx` workbooks use the same review. Coaches can choose a worksheet, see original row numbers, and retain edits while switching sheets before import.
 - Practice imports tables from PDFs with selectable text. Review shows each extracted call's page and row and flags skipped pages.
+- Practice reads photos and image-only PDF pages with on-device OCR. Coaches can compare extracted calls with the original image and fix uncertain values before importing.
 - Staff Install prints QB wristband inserts at an adjustable size. The rep editor can assign call codes, and review flags a code used for different calls.
 - Call sheets group reps by down and distance, field position, or practice period, with the same grouping and QB codes in print and offline HTML.
 - Practice files preserve source cues, planned rep counts, and wristband codes such as `07`. Existing pinned practice files still import.

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=32">
-  <script type="module" src="./board.js?rev=33"></script>
+  <link rel="stylesheet" href="./styles.css?rev=34">
+  <script type="module" src="./board.js?rev=34"></script>
 </head>
 <body>
   <header class="app-header">
@@ -617,11 +617,12 @@
         <button id="practice-import" type="button" class="button outline">Import script</button>
         <button id="practice-csv-template" type="button" class="button plain">Download CSV template</button>
         <button id="practice-remove-script" type="button" class="button plain">Remove script</button>
-        <input id="practice-file" type="file" accept=".json,.csv,.xlsx,.pdf,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf" hidden>
+        <input id="practice-file" type="file" accept=".json,.csv,.xlsx,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
       </div>
-      <p class="dialog-help">Import CSV, Excel, a PDF with selectable text, or a Blitz Board script.</p>
+      <p class="dialog-help">Import a CSV, Excel workbook, PDF, photo, or Blitz Board script.</p>
     </details>
     <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
+    <button id="practice-import-cancel" type="button" class="button outline" hidden>Cancel import</button>
   </dialog>
 
   <dialog id="practice-import-dialog" class="practice-dialog" aria-labelledby="practice-import-title">
@@ -643,6 +644,10 @@
   <dialog id="practice-import-row-dialog" class="practice-dialog" aria-labelledby="practice-import-row-title">
     <div class="dialog-head"><h2 id="practice-import-row-title">Edit source row</h2><button id="practice-import-row-back" type="button" class="button plain" aria-label="Back to import review">✕</button></div>
     <form id="practice-import-row-form">
+      <details id="practice-import-scan" class="practice-fold" hidden>
+        <summary>View source image</summary>
+        <div class="practice-import-scan-scroll" tabindex="0" role="region" aria-label="Scanned source"><img id="practice-import-scan-image" alt=""></div>
+      </details>
       <div id="practice-import-fields" class="practice-settings-grid practice-editor"></div>
       <p class="dialog-help">Use Own 35, Opp 35, or yards from your own goal for the ball spot.</p>
       <div id="practice-import-links" class="practice-settings-grid"></div>

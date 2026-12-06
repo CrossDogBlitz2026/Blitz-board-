@@ -31,5 +31,8 @@ test("a clean checkout serves the board and its modules over HTTP", { timeout: 8
   assert.equal(module.status, 200);
   assert.match(module.headers.get("content-type"), /^text\/javascript/);
   assert.match(await module.text(), /createPlay/);
+  const english = await fetch(new URL("tesseract-eng-4.1.0/eng.traineddata.gz", url), { method: "HEAD" });
+  assert.equal(english.status, 200);
+  assert.equal(english.headers.get("content-type"), "application/gzip");
   assert.equal((await fetch(new URL("scripts/serve.mjs", url))).status, 404);
 });
