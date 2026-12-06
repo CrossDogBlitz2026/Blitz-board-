@@ -4,7 +4,7 @@ Blitz Board is an American football play design and simulation app for coaches. 
 
 ## Run locally
 
-Requirements are Git and Node.js 24 LTS with npm. The verified runtime is recorded in [.node-version](.node-version). The app serves its checked-in files directly with `npm start`. Excel import loads the bundled SheetJS reader in the browser. [SheetJS CE 0.20.3 source package](https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz) · [Apache 2.0 license](dist/sheetjs-0.20.3.LICENSE.txt)
+Requirements are Git and Node.js 24 LTS with npm. The verified runtime is recorded in [.node-version](.node-version). The app serves its checked-in files directly with `npm start`. Excel and PDF imports load bundled readers in the browser. [SheetJS CE 0.20.3 source package](https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz) · [SheetJS license](dist/sheetjs-0.20.3.LICENSE.txt) · [PDF.js 6.5.438 source package](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438) · [PDF.js license](dist/pdfjs-6.5.438.LICENSE.txt)
 
 From the repository root:
 
@@ -58,11 +58,13 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 ## Import a practice script
 
-Open **Practice → Script settings and sharing** to download the CSV template or import a CSV or Excel `.xlsx` workbook. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for headers and up to 64 reps per script.
+Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, or PDF with selectable text. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.
 
 Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. Run script plays the linked matchups in order.
 
 Excel uses the displayed cell values, so a wristband code formatted as `07` keeps its leading zero. Worksheet row numbers appear in review with gaps for blank rows.
+
+For PDFs, export a table with left-aligned headers and one line per rep. Include a **Call** or **Play** header and repeat the same headers on each practice page. Use up to 24 pages and 6 MB. The reader keeps the printed text and shows page and row references in review. It lists skipped pages so you can check the source before importing. For scanned PDFs or photos, use the original spreadsheet or a PDF exported with selectable text. [Sample practice PDF](tests/fixtures/practice-script.pdf)
 
 ## Print QB wristbands
 

@@ -1,6 +1,6 @@
 import { matchupName } from "./call-library.js?rev=27";
 import { makeScript } from "./practice.js?rev=29";
-import { PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "./practice-import.js?rev=30";
+import { PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "./practice-import.js?rev=33";
 import { downloadText } from "./download.js?rev=25";
 import { FORMATIONS } from "./simulation.js?rev=27";
 import { fieldPosition } from "./situation.js?rev=27";
@@ -66,10 +66,15 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     status("practice-import-status", invalid ? `${summary}. Correct or deselect ${invalid} ${invalid === 1 ? "row" : "rows"}.` : summary, !!invalid);
   }
 
+  function sourceRow(row) {
+    if (row.page) return `page ${row.page}, row ${row.line}`;
+    return `${draft.workbook ? "row" : "line"} ${row.line}`;
+  }
+
   function renderRows() {
     const list = $("practice-import-rows");
-    const source = draft.workbook ? "row" : "line";
     list.replaceChildren(...draft.table.items.map(item => {
+      const source = sourceRow(item.row);
       const fields = fieldsFor(item);
       const result = reviewPracticeRep(fields, item.selection, draft.choices);
       item.result = result;
@@ -80,7 +85,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = item.included;
-      check.setAttribute("aria-label", `Include ${source} ${item.row.line}`);
+      check.setAttribute("aria-label", `Include ${source}`);
       check.addEventListener("change", () => { item.included = check.checked; updateStatus(); });
       include.append(check);
       const summary = document.createElement("div");
@@ -88,7 +93,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
       title.className = "practice-row-title";
       title.textContent = fields.title.trim() || "Call name needed";
       const note = document.createElement("p");
-      note.textContent = `${draft.workbook ? "Row" : "Line"} ${item.row.line} · ${result.errors.length ? result.errors.join(" ") : reviewedCall(result.rep)}`;
+      note.textContent = `${source[0].toUpperCase() + source.slice(1)} · ${result.errors.length ? result.errors.join(" ") : reviewedCall(result.rep)}`;
       summary.append(title, note);
       const actions = document.createElement("div");
       actions.className = "practice-row-actions";
@@ -96,7 +101,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
       edit.type = "button";
       edit.className = "button outline";
       edit.textContent = "Edit row";
-      edit.setAttribute("aria-label", `Edit ${source} ${item.row.line}`);
+      edit.setAttribute("aria-label", `Edit ${source}`);
       edit.addEventListener("click", () => openRow(item));
       actions.append(edit);
       row.append(include, summary, actions);
@@ -117,8 +122,8 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
 
   function openRow(item) {
     editing = item;
-    $("practice-import-row-title").textContent = draft.workbook
-      ? `Edit ${$("practice-import-sheet").value} row ${item.row.line}` : `Edit CSV line ${item.row.line}`;
+    const source = draft.workbook ? $("practice-import-sheet").value : draft.format;
+    $("practice-import-row-title").textContent = `Edit ${source} ${sourceRow(item.row)}`;
     const fields = fieldsFor(item);
     const fieldGroup = $("practice-import-fields");
     fieldGroup.replaceChildren();
@@ -174,10 +179,16 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     }
   }
 
-  function beginReview(name, table, workbook = null) {
-    draft = { choices: practiceImportChoices(board(), book()), table: null, workbook, worksheets: new Map() };
+  function beginReview(name, format, table, workbook = null) {
+    draft = { choices: practiceImportChoices(board(), book()), table: null, format, workbook, worksheets: new Map() };
     $("practice-import-name").value = name.trim().slice(0, 70) || "Imported practice script";
-    $("practice-import-title").textContent = workbook ? "Review Excel practice script" : "Review practice CSV";
+    $("practice-import-title").textContent = format === "CSV" ? "Review practice CSV" : `Review ${format} practice script`;
+    const skipped = table?.skippedPages ?? [];
+    const note = $("practice-import-source-note");
+    note.hidden = !skipped.length;
+    note.textContent = skipped.length
+      ? `Skipped ${skipped.length === 1 ? "page" : "pages"} ${skipped.join(", ")}. Use selectable text and matching headers on each practice page.`
+      : "";
     $("practice-import-sheet-field").hidden = !workbook;
     const sheet = $("practice-import-sheet");
     sheet.replaceChildren(...(workbook?.names ?? []).map(name => new Option(name, name)));
@@ -226,7 +237,8 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   });
 
   return {
-    openCSV: (source, name) => beginReview(name, readPracticeCSV(source)),
-    openWorkbook: (workbook, name) => beginReview(name, null, workbook)
+    openCSV: (source, name) => beginReview(name, "CSV", readPracticeCSV(source)),
+    openWorkbook: (workbook, name) => beginReview(name, "Excel", null, workbook),
+    openPDF: (table, name) => beginReview(name, "PDF", table)
   };
 }

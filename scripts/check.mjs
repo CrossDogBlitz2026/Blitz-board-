@@ -22,10 +22,11 @@ function checkLinks(contents, pattern, source) {
 }
 
 checkLinks(index, /\b(?:href|src)="\.\/([\w.-]+)(?:\?rev=(\d+))?"/g, "index.html");
+const moduleLinks = /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\bnew\s+(?:URL|Worker|SharedWorker)\s*\(\s*)["']\.\/([\w.-]+\.js)(?:\?rev=(\d+))?["']/g;
 for (const filename of filenames.filter(name => name.endsWith(".js"))) {
   const path = new URL(filename, root);
   const source = await readFile(path, "utf8");
-  checkLinks(source, /["']\.\/([\w.-]+\.js)(?:\?rev=(\d+))?["']/g, filename);
+  checkLinks(source, moduleLinks, filename);
   if (filename === "board.js") {
     for (const [, id] of source.matchAll(/\$\("([\w-]+)"\)/g)) {
       assert.ok(ids.includes(id), "Board references missing element #" + id);

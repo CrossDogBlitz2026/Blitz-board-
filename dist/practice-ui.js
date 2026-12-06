@@ -4,7 +4,7 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=29";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=30";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=33";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=32";
@@ -67,7 +67,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   let activeID = scripts.some(script => script.id === saved?.activeID) ? saved.activeID : scripts[0].id;
   let editing = null;
   let savedLocally = true;
-  let importRequest = 0;
+  let pendingImport = null;
 
   const current = () => scripts.find(script => script.id === activeID);
   const editRep = () => current().reps.find(rep => rep.id === editing);
@@ -558,24 +558,45 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     open();
   }
   const practiceImport = mountPracticeImport({ board, book, show, back: open, complete: finishImport });
+  const practiceDialog = $("practice-dialog");
+  practiceDialog.addEventListener("close", () => {
+    if (pendingImport) {
+      pendingImport.abort();
+      banner();
+    }
+  });
   $("practice-import").addEventListener("click", () => $("practice-file").click());
   $("practice-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
-    const request = ++importRequest;
+    pendingImport?.abort();
+    const request = new AbortController();
+    pendingImport = request;
+    const canReview = () => !request.signal.aborted && practiceDialog.open;
     const isCSV = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const isWorkbook = /\.xlsx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    if (file.size > PRACTICE_FILE_LIMIT) {
-      banner("Choose a CSV, Excel workbook, or Blitz Board practice file up to 6 MB.", true);
-      return;
-    }
+    const isPDF = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
     try {
-      const data = isWorkbook ? await file.arrayBuffer() : await file.text();
-      if (request !== importRequest || !$("practice-dialog").open) return;
+      if (file.size > PRACTICE_FILE_LIMIT) {
+        banner("Choose a practice file up to 6 MB.", true);
+        return;
+      }
+      if (isPDF) banner("Reading practice PDF…");
+      const data = isWorkbook || isPDF ? await file.arrayBuffer() : await file.text();
+      if (!canReview()) return;
+      if (isPDF) {
+        const { readPracticePDF } = await import("./practice-pdf.js?rev=33");
+        if (!canReview()) return;
+        const table = await readPracticePDF(data, request.signal);
+        if (!canReview()) return;
+        banner();
+        practiceImport.openPDF(table, file.name.replace(/\.pdf$/i, ""));
+        return;
+      }
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=30");
-        if (request !== importRequest || !$("practice-dialog").open) return;
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=33");
+        if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;
       }
@@ -590,8 +611,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       }
       finishImport(script);
     } catch (error) {
-      if (request !== importRequest || !$("practice-dialog").open) return;
-      banner(isCSV || isWorkbook ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
+      if (!canReview()) return;
+      banner(isCSV || isWorkbook || isPDF ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
+    } finally {
+      if (pendingImport === request) pendingImport = null;
     }
   });
 

@@ -7,7 +7,7 @@
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
   <link rel="stylesheet" href="./styles.css?rev=32">
-  <script type="module" src="./board.js?rev=32"></script>
+  <script type="module" src="./board.js?rev=33"></script>
 </head>
 <body>
   <header class="app-header">
@@ -617,9 +617,9 @@
         <button id="practice-import" type="button" class="button outline">Import script</button>
         <button id="practice-csv-template" type="button" class="button plain">Download CSV template</button>
         <button id="practice-remove-script" type="button" class="button plain">Remove script</button>
-        <input id="practice-file" type="file" accept=".json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <input id="practice-file" type="file" accept=".json,.csv,.xlsx,.pdf,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf" hidden>
       </div>
-      <p class="dialog-help">Import a CSV, Excel workbook, or Blitz Board script. Open Staff install for diagrams and replay.</p>
+      <p class="dialog-help">Import CSV, Excel, a PDF with selectable text, or a Blitz Board script.</p>
     </details>
     <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
   </dialog>
@@ -629,6 +629,7 @@
     <form id="practice-import-form">
       <label class="input-label"><span>Script name</span><input id="practice-import-name" maxlength="70" required autocomplete="off"></label>
       <label id="practice-import-sheet-field" class="input-label" hidden><span>Worksheet</span><select id="practice-import-sheet"></select></label>
+      <p id="practice-import-source-note" class="dialog-help" hidden></p>
       <details id="practice-import-mapping" class="practice-fold">
         <summary>Map columns</summary>
         <div id="practice-import-columns" class="practice-settings-grid"></div>

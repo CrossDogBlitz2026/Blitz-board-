@@ -5,7 +5,7 @@ import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.j
 import { FORMATIONS, OFFENSIVE_CALLS, createPlay } from "./simulation.js?rev=27";
 
 export const PRACTICE_IMPORT_FIELDS = [
-  ["title", "Call", "callname play playname offense offensivecall"],
+  ["title", "Call", "callname play playcall playname offense offensivecall"],
   ["period", "Period", "segment drill"],
   ["formation", "Formation", "shape"],
   ["opponent", "Opponent look", "opponent defense defensivecall look"],
@@ -34,12 +34,16 @@ export function practiceImportTable(header, rows) {
   if (!header || !rows.length) throw new Error("Use a header row and at least one practice rep.");
   if (rows.length > PRACTICE_LIMIT) throw new Error(`A practice script holds ${PRACTICE_LIMIT} reps. Split the rows into scripts of up to ${PRACTICE_LIMIT}.`);
   const headers = header.fields.map((name, index) => name || `Column ${index + 1}`);
-  const columns = Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field, label, aliases]) => {
+  return { headers, rows, columns: practiceImportColumns(headers) };
+}
+
+export function practiceImportColumns(headers) {
+  const headerKeys = headers.map(csvKey);
+  return Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field, label, aliases]) => {
     const keys = [csvKey(label), ...aliases.split(" ").filter(Boolean)];
-    const matches = headers.map((name, index) => keys.includes(csvKey(name)) ? index : -1).filter(index => index >= 0);
+    const matches = headerKeys.flatMap((key, index) => keys.includes(key) ? [index] : []);
     return [field, matches.length === 1 ? String(matches[0]) : ""];
   }));
-  return { headers, rows, columns };
 }
 
 export function practiceImportFields(row, columns) {
