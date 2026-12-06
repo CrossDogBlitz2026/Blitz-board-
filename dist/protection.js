@@ -10,6 +10,11 @@ export const PROTECTIONS = {
   man: { name: "5-0 man protection", slide: "man" }
 };
 
+export const PASS_HELP_RULES = {
+  scan: { name: "Scan, then help" },
+  off: { name: "Single blocks" }
+};
+
 const flank = value => value < 0 ? -1 : 1;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -117,17 +122,19 @@ function passOff(blockers, threats, context, time) {
     const current = hold.blocker;
     const driftingAway = Math.abs(lane - current.setPoint[0]) > 1.23;
     if (!driftingAway) continue;
-    const next = blockers.find(blocker => blocker !== current && !blocker.opponent && blocker.player.role === "line"
+    const next = blockers.find(blocker => blocker !== current && !blocker.opponent && !blocker.nextThreat && blocker.player.role === "line"
       && Math.abs(blocker.player.x - current.player.x) <= 3.1
       && distance(blocker.pos, defender.pos) <= 2.0
       && Math.abs(lane - blocker.setPoint[0]) + .45 < Math.abs(lane - current.setPoint[0]));
     if (!next) continue;
 
+    if (hold.helper) releasePassHelp(hold.helper, context, time);
     current.opponent = null;
     next.opponent = defender;
     next.tookBlock = true;
     defender.blocked = { ...hold, blocker: next, passed: true };
-    context.events.push({ time, text: current.player.label + " passed " + context.label(defender.player) + " to " + next.player.label + "." });
+    context.events.push({ time, text: current.player.label + " passed " + context.label(defender.player) + " to " + next.player.label + ".",
+      ...(context.blockingVersion >= 1 ? { lineAction: "exchange", links: [[next.player.id, defender.player.id]] } : {}) });
   }
 }
 
@@ -167,6 +174,129 @@ function lendHelp(blockers, threats, context, time) {
     context.events.push({ time, text: blocker.player.label + " helped " + partner.player.label + " on " + context.label(rusher.player) + "." });
   }
 }
+
+export function releasePassHelp(blocker, context, time, next) {
+  const rusher = blocker.helping;
+  if (!rusher) return;
+  blocker.helping = null;
+  const hold = rusher.blocked;
+  if (hold?.helper === blocker) hold.helper = null;
+  if (next && next !== rusher) context.events.push({
+    time, text: blocker.player.label + " left the double to pick up " + context.label(next.player) + ".",
+    lineAction: "peel", links: [[blocker.player.id, next.player.id]]
+  });
+}
+
+function adjacentLine(first, second) {
+  return first !== second && first.player.role === "line" && second.player.role === "line"
+    && Math.abs(first.player.x - second.player.x) <= 3.1;
+}
+
+function scanForHelp(blockers, threats, defense, context, time) {
+  const helpEnabled = context.play.passHelp !== "off" && context.front.scheme.slide !== "man" && time >= .34;
+  for (const blocker of blockers) {
+    const next = blocker.opponent || blocker.nextThreat;
+    if (next || !helpEnabled || blocker.drawnSet || blocker.player.role !== "line") {
+      releasePassHelp(blocker, context, time, next);
+      continue;
+    }
+    const [setX, setY] = blocker.setPoint;
+    const openThreat = threats.some(threat => !threat.defender.blocked && Math.abs(threat.lane - setX) <= 2.65);
+    // A walked-up defender still in the gap can come late. Make him show his direction before the guard leaves.
+    const waiting = time < .72 && defense.some(defender => !defender.blocked && defender.pos[1] <= 2.8
+      && defender.player.y >= 0 && Math.abs(defender.pos[0] - setX) <= 1.6 && (defender.velocity?.[1] || 0) < .9);
+    if (openThreat || waiting) {
+      releasePassHelp(blocker, context, time);
+      continue;
+    }
+
+    let rusher = blocker.helping;
+    if (!rusher) {
+      const adjacent = blockers.filter(other => other.opponent && adjacentLine(blocker, other)
+        && !other.opponent.blocked.helper && !other.opponent.blocked.helped
+        && Math.abs(other.pos[1] - setY) <= 1.65 && distance(blocker.pos, other.pos) <= 2.9);
+      const grade = partner => distance(blocker.pos, partner.pos) + Math.abs(partner.pos[0] - context.front.center) * .13
+        - (partner.opponent.player.rushMove === "bull" ? .55 : 0);
+      rusher = adjacent.sort((a, b) => grade(a) - grade(b))[0]?.opponent;
+    }
+    if (!rusher) continue;
+
+    const hold = rusher.blocked;
+    const partner = hold?.blocker;
+    if (!partner || !adjacentLine(blocker, partner) || !blockers.includes(partner)) {
+      releasePassHelp(blocker, context, time);
+      continue;
+    }
+    const side = flank(blocker.player.x - partner.player.x);
+    const shoulder = [partner.pos[0] + side * .78, partner.pos[1] + .14];
+    if (Math.abs(shoulder[0] - setX) > 2.0 || Math.abs(shoulder[1] - setY) > 1.55
+        || distance(blocker.pos, shoulder) > 2.55 || hold.until - time < .18) {
+      releasePassHelp(blocker, context, time);
+      continue;
+    }
+    blocker.fit = shoulder;
+    if (hold.helper !== blocker && distance(blocker.pos, shoulder) <= .58 && distance(blocker.pos, rusher.pos) <= 1.56) {
+      hold.helper = blocker;
+      hold.helped = true;
+      hold.helpStart = time;
+      hold.helpCredit = 0;
+      blocker.helping = rusher;
+      context.events.push({ time, text: blocker.player.label + " helped " + partner.player.label + " double " + context.label(rusher.player) + ".",
+        lineAction: "help", links: [[blocker.player.id, rusher.player.id], [partner.player.id, rusher.player.id]] });
+    } else if (hold.helper === blocker) {
+      const support = Math.min((time - hold.helpStart) * .78, rusher.player.rushMove === "bull" ? .43 : .33);
+      hold.until += support - hold.helpCredit;
+      hold.helpCredit = support;
+    }
+  }
+}
+
+function sortTwists(blockers, threats, context, time) {
+  if (time < .28 || time > 2.18) return;
+  for (const { defender: penetrator, lane } of threats) {
+    const hold = penetrator.blocked;
+    const post = hold?.blocker;
+    if (!hold || hold.passed || time - hold.start < .13 || hold.until - time < .23
+        || !penetrator.player.path.length || post.drawnSet) continue;
+    for (const take of blockers) {
+      if (!adjacentLine(post, take) || take.drawnSet || Math.abs(take.pos[1] - post.pos[1]) > 1.10) continue;
+      const side = flank(take.player.x - post.player.x);
+      const inside = (post.setPoint[0] + take.setPoint[0]) * .5;
+      if ((lane - inside) * side < .20 || distance(take.pos, penetrator.pos) > 2.02) continue;
+      const loop = threats.find(threat => {
+        const defender = threat.defender;
+        return defender !== penetrator && (take.opponent ? defender === take.opponent : !defender.blocked)
+          && !defender.blocked?.passed && defender.player.path.length >= 3
+          && (defender.player.x - post.player.x) * side > 1.4 && (threat.lane - inside) * side <= -.2
+          && distance(post.pos, defender.pos) <= 2.55 && defender.pos[1] >= post.pos[1] - .55;
+      });
+      if (!loop) continue;
+      const looper = loop.defender;
+      const loopHold = looper.blocked;
+      if (hold.helper) releasePassHelp(hold.helper, context, time);
+      if (loopHold?.helper) releasePassHelp(loopHold.helper, context, time);
+      if (post.helping) releasePassHelp(post, context, time);
+      if (take.helping) releasePassHelp(take, context, time);
+
+      hold.blocker = take;
+      hold.passed = true;
+      take.opponent = penetrator;
+      take.tookBlock = true;
+      post.opponent = loopHold ? looper : null;
+      if (loopHold) {
+        loopHold.blocker = post;
+        loopHold.passed = true;
+      }
+      context.events.push({ time,
+        text: post.player.label + " and " + take.player.label + " sorted the twist. " + take.player.label + " took " + context.label(penetrator.player)
+          + " and " + post.player.label + " picked up the loop by " + context.label(looper.player) + ".",
+        lineAction: "twist", links: [[take.player.id, penetrator.player.id], [post.player.id, looper.player.id]] });
+      return { post, loop };
+    }
+  }
+  return null;
+}
+
 
 function takeBlock(blocker, threat, time, context, engage) {
   const rusher = threat.defender;
@@ -222,7 +352,7 @@ function slideAssignments(blockers, threats, context, time, engage) {
   if (!context.slideJobs) return reserved;
 
   for (const [blocker, defender] of context.slideJobs) {
-    if (!blockers.includes(blocker) || blocker.opponent || blocker.followingPath || defender.blocked || defender.beaten.has(blocker.player.id)) continue;
+    if (!blockers.includes(blocker) || blocker.opponent || blocker.nextThreat || blocker.followingPath || defender.blocked || defender.beaten.has(blocker.player.id)) continue;
     const threat = threats.find(item => item.defender === defender);
     if (!threat || defender.pos[1] < blocker.pos[1] - .69) continue;
     if (distance(blocker.pos, threat.fit) > (blocker.player.role === "back" ? 10.8 : 7.1)) continue;
@@ -240,9 +370,16 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
     blocker.fit = null;
     blocker.setPoint = setPoint(blocker, context.play, front, threats, overloadSide, time);
   }
-  if (context.pass || context.catchRun) return;
+  const current = context.blockingVersion >= 1;
+  if (context.pass || context.catchRun) {
+    if (current) for (const blocker of blockers) releasePassHelp(blocker, context, time);
+    return;
+  }
+  const twist = current && sortTwists(blockers, threats, context, time);
+  if (twist && !twist.post.opponent) takeBlock(twist.post, twist.loop, time, context, engage);
   passOff(blockers, threats, context, time);
   const slide = slideAssignments(blockers, threats, context, time, engage);
+  if (twist) slide.add(twist.loop.defender);
 
   for (const threat of threats) {
     const rusher = threat.defender;
@@ -259,7 +396,9 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
     if (!choice) continue;
     takeBlock(choice, threat, time, context, engage);
   }
-  lendHelp(blockers, threats, context, time);
+  if (current && !context.scramble) scanForHelp(blockers, threats, defense, context, time);
+  else if (!current) lendHelp(blockers, threats, context, time);
+  else for (const blocker of blockers) releasePassHelp(blocker, context, time);
 }
 
 export function engagedRushPoint(defender) {

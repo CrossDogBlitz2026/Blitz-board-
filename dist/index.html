@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=23">
-  <script type="module" src="./board.js?rev=23"></script>
+  <link rel="stylesheet" href="./styles.css?rev=24">
+  <script type="module" src="./board.js?rev=24"></script>
 </head>
 <body>
   <header class="app-header">
@@ -116,6 +116,7 @@
             <div class="pitch-actions">
               <button id="field-fit-toggle" class="button" type="button" aria-pressed="false" aria-controls="field-fit-view">Run fits</button>
               <button id="field-fit-assignments" class="button" type="button" aria-haspopup="dialog" aria-controls="run-fits-dialog" hidden>Fit jobs</button>
+              <button id="open-line" class="button" type="button" aria-haspopup="dialog" aria-controls="line-dialog" title="Offensive line assignments and film">O-line</button>
             </div>
             <p id="field-tool-tip" class="field-tool-tip">Drag a player to draw.</p>
             <div class="field-camera" role="group" aria-label="Field zoom">
@@ -286,6 +287,37 @@
     </div>
     <p id="notification" class="notification" role="status" hidden></p>
   </main>
+
+  <dialog id="line-dialog" class="compare-dialog" aria-labelledby="line-title">
+    <div class="dialog-head"><h2 id="line-title">Offensive line</h2><button type="button" class="button plain" data-close="line-dialog" aria-label="Close">✕</button></div>
+    <p id="line-matchup" class="line-matchup"></p>
+    <p id="line-cue" class="dialog-help"></p>
+    <div class="lineup-settings line-controls">
+      <label class="input-label" id="run-combo-control"><span>Combo rule</span><select id="run-combo-rule"></select></label>
+      <label class="input-label" id="run-tag-control"><span>Tag a priority combo</span><select id="run-combo-tag"></select></label>
+      <label class="input-label" id="pass-help-control"><span>Pass protection help</span><select id="pass-help-rule"></select></label>
+    </div>
+    <div id="line-plan" hidden>
+      <div class="table-wrap" id="line-combos">
+        <table class="coverage-table"><thead><tr><th scope="col">Combo on field</th><th scope="col">Down lineman</th><th scope="col">Linebacker key</th></tr></thead><tbody id="line-combo-rows"></tbody></table>
+      </div>
+      <p id="line-empty" class="dialog-help" hidden></p>
+    </div>
+    <div class="review-tools line-actions">
+      <button id="compare-line-rules" type="button" class="button outline">Compare rules</button>
+    </div>
+    <div id="line-review" hidden>
+      <h3>Blocking film</h3>
+      <p id="line-review-note" class="dialog-help"></p>
+      <ol id="line-events" class="play-events" aria-label="Offensive line film events"></ol>
+    </div>
+    <details class="model-note coverage-reference">
+      <summary>Blocking rules and sources</summary>
+      <p>In a combo, the post blocker fits the down lineman first. The helper joins on the near hip. If a linebacker threatens the gap, one lineman stays in control while the other climbs. On a called double, both stay at the first level.</p>
+      <p>In slide protection, cover your gap before helping your neighbor. Come off a double for late pressure. Sort a twist when the exchange is within reach and the two blockers are at a similar depth.</p>
+      <p><a href="https://blogs.usafootball.com/blog/1428/building-an-offensive-line-coaching-the-inside-zone" target="_blank" rel="noopener">USA Football on inside zone</a> · <a href="https://xandolabs.com/the-lab/offense/run-game/tight-zone-run-concepts/twin-and-duo-run-concepts/" target="_blank" rel="noopener">Bob Wylie on Duo</a> · <a href="https://www.xandolabs.com/the-lab/offense/pass-game/protections/defending-pressure-with-slide-pass-pro/" target="_blank" rel="noopener">Slide protection coaching notes</a></p>
+    </details>
+  </dialog>
 
   <dialog id="coverage-dialog" class="compare-dialog" aria-labelledby="coverage-title">
     <div class="dialog-head"><h2 id="coverage-title">Coverage</h2><button type="button" class="button plain" data-close="coverage-dialog" aria-label="Close">✕</button></div>

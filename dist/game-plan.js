@@ -1,7 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=23";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=24";
 import { QUICK_PRESSURE_TIME, dropbackPressure } from "./rep-stats.js?rev=23";
-import { bookMatchup, callName } from "./call-library.js?rev=23";
-import { applyHash, playSucceeded } from "./situation.js?rev=23";
+import { bookMatchup, callName } from "./call-library.js?rev=24";
+import { applyHash, playSucceeded } from "./situation.js?rev=24";
 
 export const LOOK_LIMIT = 120;
 export const TEST_LIMIT = 16;

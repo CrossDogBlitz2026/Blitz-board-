@@ -1,7 +1,7 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, formationForCall, makeOffense, simulate } from "./simulation.js?rev=23";
+import { OFFENSIVE_CALLS, callFitsPersonnel, formationForCall, makeOffense, simulate } from "./simulation.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=23";
-import { bookMatchup, validMatchup } from "./call-library.js?rev=23";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=24";
+import { bookMatchup, validMatchup } from "./call-library.js?rev=24";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
@@ -82,6 +82,7 @@ function stockSeriesSetup(editor, drive, seed) {
   const formation = formationForCall(offenseCall, editor.personnel, editor.formation);
   const setup = {
     ...editor, offenseCall, formation, customOffense: false, qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined,
+    runComboRule: undefined, runComboTag: undefined,
     offense: makeOffense(offenseCall, editor.personnel, formation, editor.hash, editor.hashProfile)
   };
   delete setup.offenseLabel;

@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=23";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=24";
 import { defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const RUN_FRONTS = {
@@ -710,7 +710,8 @@ export function runContact(runner, defense, roll) {
       const lineOpen = Math.abs(lateral) >= .26 && (runner.pos[0] - blocker.pos[0]) * signed(lateral) >= .45;
       if (!lineOpen || runner.pos[1] < blocker.pos[1] - .40 || range > 1.10) continue;
       finish = .92;
-      const grade = clamp(.45 + Math.abs(lateral) * .19 + (defender.blockGrade - blocker.blockGrade) * .46, .27, .79);
+      const seal = defender.blocked.helper && Math.abs(runner.pos[0] - defender.blocked.helper.pos[0]) < 1.15 ? .22 : 0;
+      const grade = clamp(.45 + Math.abs(lateral) * .19 + (defender.blockGrade - blocker.blockGrade) * .46 - seal, seal ? .20 : .27, .79);
       canWrap = roll("arm tackle:" + defender.player.id + ":" + blocker.player.id) <= grade;
     }
     const fit = range - finish + (canWrap ? 0 : .4);

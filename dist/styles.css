@@ -662,6 +662,12 @@ summary { color: #31594b; font-size: .95rem; font-weight: 670; }
 .coverage-reference { margin-top: 10px; }
 .coverage-table th:first-child { width: 33%; }
 .coverage-table td { vertical-align: top; }
+.line-matchup { color: var(--accent-dark); font-size: 1.1rem; font-weight: 720; }
+.line-controls, .line-actions { margin-block: 10px; }
+.line-pair { min-height: 40px; white-space: nowrap; }
+.line-pair small { display: block; color: var(--muted); font-size: .78rem; }
+#line-review { margin-top: 12px; }
+#line-review h3 { font-size: 1rem; }
 #coverage-keys { color: #426d5c; font-variant-numeric: tabular-nums; }
 .fit-controls { margin-bottom: 6px; }
 .fit-map {
@@ -963,7 +969,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   #concept-dialog:modal { scroll-padding-top: 121px; }
 }
 @media (max-width: 450px) {
-  .pitch[data-run-fits] .field-tool-tip, .pitch-controls:has(#pan-field:not([hidden])) .field-tool-tip { display: none; }
+  .pitch-controls .field-tool-tip { display: none; }
   .pitch[data-run-fits] .pitch-controls { flex-wrap: wrap; column-gap: 3px; }
   .pitch-actions .button { padding-inline: 6px; font-size: .8rem; }
   .field-camera button { min-width: 30px; padding-inline: 4px; }

@@ -1,7 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=23";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=23";
-import { applyHash, gameSituation } from "./situation.js?rev=23";
-import { motionPlayers } from "./motion.js?rev=23";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=24";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=24";
+import { applyHash, gameSituation } from "./situation.js?rev=24";
+import { motionPlayers } from "./motion.js?rev=24";
 import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=15";
 
 export const CALL_KINDS = {
@@ -70,8 +70,10 @@ export function bookMatchup(editor, entry) {
     return { ...editor, defense, defenseCall, defensePackage, customDefense, runFront, runEdge, defenseLabel: identity };
   }
 
-  const { offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse, runTempo, motion } = source;
-  const next = { ...editor, offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse, runTempo, motion,
+  const { offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse,
+    runTempo, runComboRule, runComboTag, passHelp, motion } = source;
+  const next = { ...editor, offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse,
+    runTempo, runComboRule, runComboTag, passHelp, motion,
     offenseLabel: identity };
   if (!canUseProtection(next, next.protection)) next.protection = "five";
   if (next.motion?.player && !motionPlayers(next).some(p => p.id === next.motion.player)) next.motion = null;

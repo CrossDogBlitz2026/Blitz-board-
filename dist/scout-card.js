@@ -1,9 +1,9 @@
-import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=23";
-import { gameSituation, hashOffset } from "./situation.js?rev=23";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=23";
-import { alignRunFront, checkMotionFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=23";
-import { buildMotion } from "./motion.js?rev=23";
-import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=23";
+import { FIELD, OFFENSIVE_CALLS, blockingPath, blockingPoint, defensePath, protectionJob } from "./simulation.js?rev=24";
+import { gameSituation, hashOffset } from "./situation.js?rev=24";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=24";
+import { alignRunFront, checkMotionFront, fitLandmark, runFitPlan } from "./run-fits.js?rev=24";
+import { buildMotion } from "./motion.js?rev=24";
+import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=24";
 
 const ink = { offense: "#27473f", defense: "#365286", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];

@@ -152,13 +152,13 @@ export const BUILT_IN_CONCEPTS = {
     routes: { RB: [[-1, -4.75], [1.35, -2.25], [1.5, 2], [2.25, 9.7], [2.25, 29.5]], X: [[-21.9, 14]], H: [[-10.4, 8.4]], Y: [[10.35, 7.2]], Z: [[22.1, 14]] }
   },
   splitZone: {
-    name: "Split Zone", group: "run", type: "run", needsTE: true, run: { shift: .9, cut: [2.6, .45, -2.45], block: ["Y"] },
+    name: "Split Zone", group: "run", type: "run", needsTE: true, run: { shift: .9, combinations: "zone", cut: [2.6, .45, -2.45], block: ["Y"] },
     note: "The line steps right and the tight end sifts across to cut off the backside edge.",
     routes: { RB: [[-1.35, -4.95], [1.7, -2.85], [2.85, 1], [3.55, 10], [4.75, 29.5]], Y: [[6.15, -2.7], [-2.65, -2.35], [-7.7, .45]],
       X: [[-21.8, 12.7]], H: [[-10.7, 8.25]], Z: [[21.8, 13.75]] }
   },
   wideZoneLeft: {
-    name: "Wide Zone Left", group: "run", type: "run", run: { shift: -2.5, cut: [-7.4, -4.2, -10.9], cutAt: .94, block: ["X", "H"] },
+    name: "Wide Zone Left", group: "run", type: "run", run: { shift: -2.5, combinations: "stretch", cut: [-7.4, -4.2, -10.9], cutAt: .94, block: ["X", "H"] },
     note: "The back stretches the front left and can bend inside, hit the designed lane or bounce outside.",
     routes: { RB: [[-5.4, -4.7], [-8.4, -2.5], [-9.2, 1.4], [-11.5, 10.5], [-12.2, 29.5]], X: [[-21.6, 2.7], [-21.1, 5.6]], H: [[-12, .95], [-13.1, 4]], Y: [[8.6, 6.3]], Z: [[22.1, 12]] }
   },
@@ -188,7 +188,7 @@ export const BUILT_IN_CONCEPTS = {
       X: [[-22.3, 12]], H: [[-10.25, 6.75]], Y: [[9.75, 8]], Z: [[22.1, 12.5]] }
   },
   qbPower: {
-    name: "QB Power Right", group: "run", type: "run", run: { shift: .38, carrier: "QB", direct: true, block: ["RB"], landmarks: { RT: [5.2, 1.85], RG: [2.8, 1.75] } },
+    name: "QB Power Right", group: "run", type: "run", run: { shift: .38, combinations: "gap", carrier: "QB", direct: true, block: ["RB"], landmarks: { RT: [5.2, 1.85], RG: [2.8, 1.75] } },
     note: "The guard wraps through the gap for the quarterback. When a back is present, he leads toward the outside shoulder.",
     routes: { LG: [[-2.2, -1.56], [3.9, -1.58], [6.08, .94], [6.25, 3.3]], RB: [[-.8, -4.9], [4.1, -3.08], [7.95, -.26], [8.05, 1.6]],
       QB: [[1.4, -4.45], [4.5, -2.85], [6.05, .2], [6.9, 8.5], [8, 29.5]], X: [[-21.8, 12.6]], H: [[-10.3, 7.85]], Y: [[10.15, 8.25]], Z: [[22.15, 13.8]] }
@@ -261,7 +261,7 @@ export const BUILT_IN_CONCEPTS = {
       Y: [[8.8, 1.15], [7.8, 3.4]], Z: [[20.4, 3.15]], H: [[-11.5, 7]], X: [[-22, 12]] }
   },
   counterRight: {
-    name: "GT Counter Right", group: "run", type: "run", run: { shift: .55, block: ["Y"], landmarks: { RT: [5.15, 1.35], RG: [.75, 1.65] },
+    name: "GT Counter Right", group: "run", type: "run", run: { shift: .55, combinations: "gap", block: ["Y"], landmarks: { RT: [5.15, 1.35], RG: [.75, 1.65] },
       downBlocks: { RT: [3.9, 1.5], C: [-1.35, 1.35] } },
     note: "The backside guard kicks and the backside tackle wraps. The back takes a counter step and reads their blocks.",
     routes: { LG: [[-2.1, -1.52], [4.65, -1.52], [7.5, .68]], LT: [[-4.55, -2.05], [4.1, -2.04], [6.55, .12], [6.75, 2.95]],
@@ -269,7 +269,7 @@ export const BUILT_IN_CONCEPTS = {
       Y: [[10.9, 1.3], [12.7, 3.6]], X: [[-22, 12]], H: [[-11, 8]], Z: [[22, 15]] }
   },
   powerLeft: {
-    name: "Power Left", group: "run", type: "run", run: { shift: -.52, block: ["H"], landmarks: { LT: [-3.65, 1.55], LG: [-1.35, 1.4] } },
+    name: "Power Left", group: "run", type: "run", run: { shift: -.52, combinations: "gap", block: ["H"], landmarks: { LT: [-3.65, 1.55], LG: [-1.35, 1.4] } },
     note: "The right guard pulls through the left gap. The slot sets the outside block so the runner can get downhill.",
     routes: { RG: [[2.1, -1.61], [-4.35, -1.61], [-6.7, .86], [-6.9, 3]],
       H: [[-10.2, 1.15], [-9.5, 3.25]], RB: [[-3.45, -4.85], [-5.2, -3.4], [-6.45, -.65], [-6.9, 5], [-8.15, 29.5]],
@@ -284,7 +284,7 @@ export const BUILT_IN_CONCEPTS = {
   },
   qbCounter: {
     name: "QB Counter Left", group: "run", type: "run",
-    run: { shift: -.55, carrier: "QB", direct: true, block: ["H"], landmarks: { LT: [-3.7, 1.4], LG: [-1.3, 1.4] } },
+    run: { shift: -.55, combinations: "gap", carrier: "QB", direct: true, block: ["H"], landmarks: { LT: [-3.7, 1.4], LG: [-1.3, 1.4] } },
     note: "The quarterback follows the right guard and tackle into the left-side lane after a counter step.",
     routes: { QB: [[1.25, -5.25], [-.75, -5.4], [-4.65, -3.7], [-6.62, -.34], [-7.1, 7.3], [-8, 29.45]],
       RG: [[2.1, -1.5], [-4.45, -1.5], [-7.62, .65]], RT: [[4.55, -2.15], [-4.1, -2.11], [-6.6, .12], [-6.9, 3]],

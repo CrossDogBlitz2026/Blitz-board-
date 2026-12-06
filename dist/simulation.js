@@ -1,16 +1,17 @@
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, rushActive } from "./protection.js?rev=23";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { COVERAGE_VERSION, RUN_FIT_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=23";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=23";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=16";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=23";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=24";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=24";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=24";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=23";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=23";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=24";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=23";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=24";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=24";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=23";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=24";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -126,17 +127,17 @@ export const OFFENSIVE_CALLS = {
       RB: [[-5.4, -4.25], [-9, -2.45], [-9.25, 2.7]] }
   },
   inside: {
-    name: "Inside Zone", group: "run", type: "run", run: { shift: .72, cut: [2.1, -.65, 4.7] },
+    name: "Inside Zone", group: "run", type: "run", run: { shift: .72, combinations: "zone", cut: [2.1, -.65, 4.7] },
     note: "The back presses right, then takes the first clean interior lane.",
     routes: { X: [[-21.8, 13]], H: [[-10.8, 8]], Y: [[10.2, 7]], Z: [[21.8, 14]], RB: [[-1.2, -3.9], [1.25, .6], [2.1, 4.9], [4, 15], [5, 29.5]] },
   },
   stretch: {
-    name: "Stretch Right", group: "run", type: "run", run: { shift: 2.65, cut: [10.1, 6.5, 13.55], cutAt: .96, block: ["Y", "Z"] },
+    name: "Stretch Right", group: "run", type: "run", run: { shift: 2.65, combinations: "stretch", cut: [10.1, 6.5, 13.55], cutAt: .96, block: ["Y", "Z"] },
     note: "The front stretches toward the edge and the back can cut inside leverage.",
     routes: { X: [[-21.8, 13]], H: [[-9, 7.5]], Y: [[11.8, 1.5], [13.8, 4.2]], Z: [[21.5, 2.6], [20.9, 5.4]], RB: [[.4, -4.4], [8.8, -2.9], [13.3, 2.1], [16, 9.5], [17.5, 29.5]] },
   },
   power: {
-    name: "Power Right", group: "run", type: "run", run: { shift: .45, landmarks: { RT: [3.6, 1.55], RG: [1.4, 1.4], Y: [8.1, 1.6] } },
+    name: "Power Right", group: "run", type: "run", run: { shift: .45, combinations: "gap", landmarks: { RT: [3.6, 1.55], RG: [1.4, 1.4], Y: [8.1, 1.6] } },
     note: "A backside guard pulls to lead through the right-side gap.",
     routes: {
       X: [[-21, 14]], H: [[-10, 8]], Z: [[22, 12]],
@@ -145,7 +146,7 @@ export const OFFENSIVE_CALLS = {
     }
   },
   counter: {
-    name: "Counter Left", group: "run", type: "run", run: { shift: -.58, block: ["H"], landmarks: { LT: [-5.2, 1.25], LG: [-.8, 1.45] },
+    name: "Counter Left", group: "run", type: "run", run: { shift: -.58, combinations: "gap", block: ["H"], landmarks: { LT: [-5.2, 1.25], LG: [-.8, 1.45] },
       downBlocks: { LT: [-3.95, 1.5], C: [1.45, 1.43] } },
     note: "The back takes a counter step while the backside guard and tackle pull left.",
     routes: {
@@ -156,7 +157,7 @@ export const OFFENSIVE_CALLS = {
     }
   },
   read: {
-    name: "Read Option", group: "run", type: "run", run: { shift: -.75, read: "RE" },
+    name: "Read Option", group: "run", type: "run", run: { shift: -.75, combinations: "zone", read: "RE" },
     note: "Leave the right edge unblocked. The QB gives or keeps based on the edge defender.",
     routes: {
       X: [[-22, 16]], H: [[-10, 8]], Y: [[9.4, 8]], Z: [[24, 14]],
@@ -235,6 +236,8 @@ export function changePersonnel(play, personnel, shape) {
     play.qbRead = "auto";
     delete play.qbProgression;
     delete play.offenseLabel;
+    delete play.runComboRule;
+    delete play.runComboTag;
   }
   const rebuilt = makeOffense(play.offenseCall, personnel, shape, play.hash, play.hashProfile);
   if (play.customOffense) {
@@ -317,7 +320,7 @@ export function applyStunt(defense, choice, centerX = 0, odd = false) {
     ];
   for (const [id, gap, delay, path] of jobs) {
     const player = defense.find(defender => defender.id === id);
-    Object.assign(player, rush(gap, delay), { path: path.map(([x, y]) => clampPoint([x + centerX, y])), finish: "attack" });
+    Object.assign(player, { kind: "blitz", gap, delay, path: path.map(([x, y]) => clampPoint([x + centerX, y])), finish: "attack" });
   }
   return looperIsEnd ? stunt.end : tackle;
 }
@@ -609,6 +612,11 @@ function releaseBlocks(defense, blockers, time, context) {
   for (const rusher of defense) {
     if (!rusher.blocked || time < rusher.blocked.until && !pursuitShed(rusher, context, time)) continue;
     const blocker = rusher.blocked.blocker;
+    const helper = rusher.blocked.helper;
+    if (helper) {
+      if (context.isRun) rusher.beaten.add(helper.player.id);
+      else releasePassHelp(helper, context, time);
+    }
     blocker.opponent = null;
     rusher.beaten.add(blocker.player.id);
     rusher.blocked = null;
@@ -637,7 +645,7 @@ function pursuitShed(defender, context, time) {
   return clear || wide;
 }
 
-function engage(blocker, defender, time, context) {
+function engage(blocker, defender, time, context, lineAction) {
   let hold = blocker.player.role === "line" ? 2.25 : blocker.player.position === "TE" ? 1.43 : 1.24;
   const leverage = Math.abs(blocker.pos[0] - defender.pos[0]);
   if (context.isRun || blocker.screenEscort) hold -= .42;
@@ -651,7 +659,8 @@ function engage(blocker, defender, time, context) {
   defender.hasBeenBlocked = true;
   blocker.opponent = defender;
   blocker.tookBlock = true;
-  context.events.push({ time, text: blocker.player.label + " picked up " + label(defender.player) + "." });
+  context.events.push({ time, text: blocker.player.label + " picked up " + label(defender.player) + ".",
+    ...(lineAction ? { lineAction, links: [[blocker.player.id, defender.player.id]] } : {}) });
 }
 
 function runBlockAnchor(blocker, defender, context, leverage) {
@@ -675,13 +684,18 @@ function runBlockAnchor(blocker, defender, context, leverage) {
 function runBlockPoint(block, time, defender = false) {
   const { point, width, push, lateral } = block.runAnchor;
   const elapsed = time - block.start;
-  return [point[0] + width * elapsed + (defender ? lateral : 0), point[1] + push * elapsed + (defender ? .8 : 0)];
+  const team = block.runDouble;
+  const together = team ? (team.end ?? time) - team.start : 0;
+  return [point[0] + width * elapsed + (team ? team.width * together : 0) + (defender ? lateral : 0),
+    point[1] + push * elapsed + (team ? team.push * together : 0) + (defender ? .8 : 0)];
 }
 
 function assignRunBlocks(blockers, defense, time, context) {
+  const combo = context.runLine?.combos.length ? coordinateRunLine(context.runLine, time, context, engage) : null;
   const candidates = [];
   for (const blocker of blockers) {
-    if (blocker.opponent) continue;
+    if (blocker.opponent || combo?.jobs.has(blocker)) continue;
+    if (context.runLine) blocker.fit = null;
     const { blockRoute: path, runLandmark: landmark } = blocker;
     const lead = blocker.runLead;
     const lane = lead?.type === "wrap" && blocker.next >= path.length ? [landmark[0], landmark[1] + 2.1] : landmark;
@@ -695,7 +709,7 @@ function assignRunBlocks(blockers, defense, time, context) {
     const maxReach = blocker.player.id === "RB" ? 4.15 : blocker.player.id === "Y" ? 3.15 : 2.55;
     const [bx, by] = blocker.pos;
     for (const defender of defense) {
-      if (context.read?.defender === defender || defender.blocked || defender.beaten.has(blocker.player.id)) continue;
+      if (context.read?.defender === defender || defender.blocked || defender.beaten.has(blocker.player.id) || combo?.reserved.has(defender)) continue;
       if (!rushActive(defender, time) && time < .60) continue;
       const [dx, dy] = defender.pos;
       if (Math.abs(dx - bx) > maxReach || Math.abs(dy - by) > maxReach) continue;
@@ -719,7 +733,7 @@ function assignRunBlocks(blockers, defense, time, context) {
     if (distanceNow <= 1.26) engage(blocker, defender, time, context);
   }
 
-  if (!context.run?.duo || time > 1.04) return;
+  if (context.runLine || !context.run?.duo || time > 1.04) return;
   for (const pair of [["LG", "C"], ["RG", "RT"]]) {
     const jobs = pair.map(id => context.off.get(id));
     const engaged = jobs.find(blocker => blocker.opponent);
@@ -779,7 +793,7 @@ function updateBlocker(blocker, isRun, time) {
       return;
     }
     const contact = blocker.opponent.pos;
-    const drivenBack = !isRun && blocker.opponent.player.rushMove === "bull" ? .22 : 0;
+    const drivenBack = !isRun && blocker.opponent.player.rushMove === "bull" ? block.helper ? .06 : .22 : 0;
     const mirror = isRun ? .44 : .72;
     const goal = [contact[0] * mirror + base[0] * (1 - mirror), contact[1] - .82 - drivenBack];
     blocker.pos = travel(blocker.pos, goal, STEP * blocker.speed * .68);
@@ -991,7 +1005,7 @@ function finishPick(takeaway, situation) {
 
 export function simulate(setup, {
   seed = 0, recordFrames = true, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
-  runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION
+  runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION
 } = {}) {
   const situation = gameSituation(setup);
   const players = legacyCoverage ? setup.defense : alignCoverage(setup);
@@ -1081,7 +1095,8 @@ export function simulate(setup, {
   const qbPlan = isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, runFitVersion, coverageVersion, fake: play.personnel === "00" ? 0 : preset.fake,
-    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads, backManRules };
+    pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads, backManRules,
+    blockingVersion };
   const contact = isRun ? null : startSnapContact(context, defense, screen);
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
   context.runFits = runFits;
@@ -1120,6 +1135,8 @@ export function simulate(setup, {
   }
   const runAction = context.liveRun ? startRunAction(context, blockers, runnerRoute) : null;
   context.runAction = runAction;
+  if (context.liveRun && blockingVersion >= 1) context.runLine = startRunLine(context, defense);
+  const screenRelease = screen?.breakAt ?? (blockingVersion >= 1 ? screen?.release : undefined);
   if (front) {
     const direction = front.direction > 0 ? "right" : "left";
     const name = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + direction;
@@ -1137,9 +1154,11 @@ export function simulate(setup, {
     }
     frames.push({
       offense: offense.map(athlete => [...athlete.pos]), defense: defense.map(athlete => [...athlete.pos]),
-      ball: [...ball], matches, blocks: defense.flatMap((defender, index) => (
-        defender.blocked ? [[offense.indexOf(defender.blocked.blocker), index]] : []
-      )), ...(contacts.length ? { contacts } : {}), ...(zones.length ? { zones } : {})
+      ball: [...ball], matches, blocks: defense.flatMap(({ blocked }, index) => {
+        if (!blocked) return [];
+        const primary = [offense.indexOf(blocked.blocker), index];
+        return blocked.helper ? [primary, [offense.indexOf(blocked.helper), index]] : [primary];
+      }), ...(contacts.length ? { contacts } : {}), ...(zones.length ? { zones } : {})
     });
   }
 
@@ -1180,15 +1199,21 @@ export function simulate(setup, {
     }
     else {
       for (const defender of defense) defender.intent = defensiveGoal(defender, context, time);
-      if (screen && !escortsReleased && time >= screen.breakAt) {
+      if (screen && !escortsReleased && time >= screenRelease) {
         escortsReleased = true;
         for (const blocker of blockers.filter(player => player.screenEscort)) {
-          if (blocker.opponent) blocker.opponent.blocked = null;
+          releasePassHelp(blocker, context, time);
+          if (blocker.opponent) {
+            const helper = blocker.opponent.blocked?.helper;
+            if (helper) releasePassHelp(helper, context, time);
+            blocker.opponent.blocked = null;
+          }
           blocker.opponent = null;
           blocker.fit = null;
           blocker.next = 0;
         }
-        events.push({ time, text: "Screen blockers released in front of " + off.get(screen.target).player.label + "." });
+        events.push({ time, text: "Screen blockers released in front of " + off.get(screen.target).player.label + ".",
+          ...(blockingVersion >= 1 ? { lineAction: "screen" } : {}) });
       }
       const pocket = escortsReleased ? blockers.filter(blocker => !blocker.screenEscort) : blockers;
       for (const blocker of pocket) {
@@ -1380,6 +1405,7 @@ export function simulate(setup, {
   events.push({ time: duration, text: result.title });
   return { frames, events, result, pressure, pass, scramble, reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),
-    motion: recordFrames ? motion : null, duration, seed, coverageVersion, runFitVersion,
+    motion: recordFrames ? motion : null, duration, seed, coverageVersion, runFitVersion, blockingVersion,
+    runLine: recordFrames ? context.runLine?.plan : undefined,
     rushers: declaredRush, rush: sentRush && { shown: shownRush, sent: sentRush.size, added: dogs.filter(defender => defender.addedToRush).length }, isRun };
 }

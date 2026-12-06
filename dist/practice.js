@@ -1,13 +1,15 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=23";
-import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=23";
-import { MOTION_SPOTS } from "./motion.js?rev=23";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=23";
-import { callName } from "./call-library.js?rev=23";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=24";
+import { HASHES, HASH_PROFILES, applyHash, gameSituation } from "./situation.js?rev=24";
+import { MOTION_SPOTS } from "./motion.js?rev=24";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=24";
+import { callName } from "./call-library.js?rev=24";
 import { RUN_BLOCK_TYPES } from "./run-action.js?rev=13";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=24";
+import { PASS_HELP_RULES } from "./protection.js?rev=24";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES } from "./defense-personnel.js?rev=15";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=23";
-export { matchupName } from "./call-library.js?rev=23";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=24";
+export { matchupName } from "./call-library.js?rev=24";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -94,6 +96,8 @@ function validPlay(play) {
     && optional(PROTECTIONS, play.protection) && optional(PERSONNEL, play.personnel) && optional(FORMATIONS, play.formation)
     && optional(QB_RESPONSES, play.qbResponse) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
     && optional(DEFENSE_PACKAGES, play.defensePackage)
+    && optional(RUN_COMBO_RULES, play.runComboRule) && optional(PASS_HELP_RULES, play.passHelp)
+    && (play.runComboTag == null || typeof play.runComboTag === "string" && /^[A-Z]{1,2}:[A-Z]{1,2}:[A-Z]{2,4}$/.test(play.runComboTag))
     && labels.every(label => label == null || typeof label.name === "string" && typeof label.id === "string")
     && (progression == null || Array.isArray(progression) && progression.length <= 5
       && new Set(progression).size === progression.length && progression.every(id => ["X", "H", "Y", "Z", "RB"].includes(id)))
