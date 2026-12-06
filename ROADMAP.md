@@ -30,6 +30,7 @@ Use the current app as the starting point. Run local pilot installs while improv
 - Deliverables. Turn the board into a weekly workflow from opponent look to matchup, annotated clip, practice install and print pack. Add a compact player attribute editor, per-staff terms and note types, and extend the current frame-stepping controls to teaching exports where useful.
 - Dependencies. Trusted practice and film records, stable athlete attribute model and coach interviews.
 - Acceptance. A coach creates an opponent look, compares alternatives with matched reps, identifies a responsibility and produces an assistant-ready install during the first session. Stock and custom plays can be edited, duplicated and restored.
+- Progress. Coaches can duplicate a weekly practice script with its pinned film and printable calls.
 - Automated verification. Save, duplicate, edit, annotate, pin, compare, export/import and print-layout tests. Test keyboard and touch entry points and confirm data loss protections on errors.
 
 ## 5. Playbook creation and management

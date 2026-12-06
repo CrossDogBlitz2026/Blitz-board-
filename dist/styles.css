@@ -791,6 +791,12 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .practice-dialog { width: min(790px, calc(100% - 22px)); }
 .practice-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .practice-picker .button { min-height: 44px; }
+.practice-script-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#practice-copy-source { margin: 0; overflow-wrap: anywhere; }
+#practice-copy-close { min-width: 44px; min-height: 44px; }
+@media (max-width: 560px) {
+  .practice-script-picker { grid-template-columns: minmax(0, 1fr); }
+}
 
 .game-plan-dialog { width: min(810px, calc(100% - 22px)); scroll-padding-top: 58px; }
 .game-plan-dialog > .dialog-head {
@@ -886,7 +892,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .practice-editor textarea { font: inherit; font-size: 1rem; min-height: 64px; width: 100%; resize: vertical; padding: 8px 10px; background: #fafcf9; border: 1px solid #ccd9d2; border-radius: 8px; color: var(--ink); }
 #practice-pin-matchup { overflow-wrap: anywhere; }
 #practice-pin-back { min-width: 44px; min-height: 44px; }
-.practice-status { padding: 7px 8px; border-radius: 6px; background: #edf6ef; color: #245346; }
+.practice-status { padding: 7px 8px; border-radius: 6px; background: #edf6ef; color: #245346; overflow-wrap: anywhere; }
 .practice-status[data-error="true"] { background: #faf2de; color: #714e20; }
 .practice-status .button { margin-left: 7px; min-height: 35px; }
 .practice-row.practice-import-row { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }

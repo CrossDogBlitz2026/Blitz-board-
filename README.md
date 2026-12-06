@@ -66,6 +66,12 @@ Choose **Gun Trips Right → Inside Zone Bubble RPO**. In **Setup → Situation*
 
 After the rep, open **Film** and tap the RPO decision to locate the read defender. The event names the cue that led to the decision. The release and catch or incompletion appear as separate events.
 
+## Reuse a weekly practice script
+
+In **Practice**, select a previous install and choose **Duplicate script**. Name the new install and choose **Create copy**. The copy carries the rep order, coaching cues, diagrams, wristband codes and pinned film. Use the script picker to switch between installs.
+
+The board’s **Practice** button opens the selected script. The **Script** button beside a practice replay returns to the script that owns that rep.
+
 ## Import a practice script
 
 Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, PDF, or photo. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.

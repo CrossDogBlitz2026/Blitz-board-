@@ -21,12 +21,12 @@ import { runLabCases, summarizeRuns } from "./run-lab.js?rev=38";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=36";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=39";
+import { mountPractice } from "./practice-ui.js?rev=40";
 import { rpoApex } from "./rpo.js?rev=36";
-import { readPracticeLibrary } from "./practice.js?rev=38";
+import { readPracticeLibrary } from "./practice.js?rev=40";
 import { readGamePlans } from "./game-plan.js?rev=39";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=39";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=39";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=40";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=40";
 import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=38";
 import { mountCallLibrary } from "./call-library-ui.js?rev=38";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=36";
@@ -3439,14 +3439,14 @@ $("pin-practice-rep").addEventListener("click", () => {
   updateTransport();
   practice.pinFilm(film() || play, preview);
 });
-function openPractice() {
+function openPractice(scriptID) {
   if (seriesRun || gesture) return;
   stopPlayback();
   updateTransport();
-  practice.open(previewPractice?.scriptID);
+  practice.open(scriptID);
 }
-$("open-practice").addEventListener("click", openPractice);
-$("return-practice").addEventListener("click", openPractice);
+$("open-practice").addEventListener("click", () => openPractice());
+$("return-practice").addEventListener("click", () => openPractice(previewPractice?.scriptID));
 $("practice-prev").addEventListener("click", () => practice.step(previewPractice, -1));
 $("practice-next").addEventListener("click", () => practice.step(previewPractice, 1));
 

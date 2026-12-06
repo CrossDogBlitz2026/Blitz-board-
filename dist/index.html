@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=37">
-  <script type="module" src="./board.js?rev=39"></script>
+  <link rel="stylesheet" href="./styles.css?rev=38">
+  <script type="module" src="./board.js?rev=40"></script>
 </head>
 <body>
   <header class="app-header">
@@ -599,9 +599,12 @@
 
   <dialog id="practice-dialog" class="practice-dialog" aria-labelledby="practice-title">
     <div class="dialog-head"><h2 id="practice-title">Practice</h2><button type="button" class="button plain" data-close="practice-dialog" aria-label="Close">✕</button></div>
-    <div class="practice-picker">
+    <div class="practice-picker practice-script-picker">
       <label class="input-label"><span>Practice script</span><select id="practice-scripts"></select></label>
-      <button id="practice-new" type="button" class="button outline">New script</button>
+      <div class="practice-script-actions">
+        <button id="practice-new" type="button" class="button outline">New script</button>
+        <button id="practice-copy" type="button" class="button outline" aria-haspopup="dialog" aria-controls="practice-copy-dialog">Duplicate script</button>
+      </div>
     </div>
     <p id="practice-summary" class="dialog-help"></p>
     <div class="practice-actions">
@@ -638,6 +641,15 @@
     </details>
     <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
     <button id="practice-import-cancel" type="button" class="button outline" hidden>Cancel import</button>
+  </dialog>
+
+  <dialog id="practice-copy-dialog" aria-labelledby="practice-copy-title" aria-describedby="practice-copy-source">
+    <div class="dialog-head"><h2 id="practice-copy-title">Duplicate practice script</h2><button id="practice-copy-close" type="button" class="button plain" aria-label="Back to Practice">✕</button></div>
+    <form id="practice-copy-form" class="drawer-content">
+      <p id="practice-copy-source" class="dialog-help"></p>
+      <label class="input-label"><span>New script name</span><input id="practice-copy-name" maxlength="70" required autocomplete="off" autofocus></label>
+      <div class="practice-actions"><button type="submit" class="button primary">Create copy</button></div>
+    </form>
   </dialog>
 
   <dialog id="practice-import-dialog" class="practice-dialog" aria-labelledby="practice-import-title">

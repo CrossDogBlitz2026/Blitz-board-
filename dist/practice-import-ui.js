@@ -1,6 +1,6 @@
 import { matchupName } from "./call-library.js?rev=38";
-import { makeScript } from "./practice.js?rev=38";
-import { PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "./practice-import.js?rev=39";
+import { makeScript } from "./practice.js?rev=40";
+import { PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "./practice-import.js?rev=40";
 import { downloadText } from "./download.js?rev=25";
 import { FORMATIONS } from "./simulation.js?rev=36";
 import { fieldPosition } from "./situation.js?rev=36";

@@ -1,10 +1,11 @@
 import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=36";
 import { FORMATIONS, simulate } from "./simulation.js?rev=36";
 import {
-  PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
+  PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, duplicatePracticeRep, duplicatePracticeScript,
+  importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=38";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=39";
+} from "./practice.js?rev=40";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=40";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=36";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=38";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=36";
@@ -483,6 +484,40 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     $("practice-name").focus();
     $("practice-name").select();
   });
+  const copyName = $("practice-copy-name");
+  $("practice-copy").addEventListener("click", () => {
+    const source = current();
+    const count = source.reps.length;
+    const suffix = " copy";
+    const prefix = source.name.slice(0, copyName.maxLength - suffix.length).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+    copyName.value = prefix + suffix;
+    copyName.setCustomValidity("");
+    $("practice-copy-source").textContent = source.name + " · " + count + (count === 1 ? " rep" : " reps");
+    show("practice-copy-dialog");
+    copyName.select();
+  });
+  function closeCopy() {
+    open();
+    $("practice-copy").focus({ preventScroll: true });
+  }
+  $("practice-copy-close").addEventListener("click", closeCopy);
+  $("practice-copy-dialog").addEventListener("cancel", event => {
+    event.preventDefault();
+    closeCopy();
+  });
+  copyName.addEventListener("input", () => copyName.setCustomValidity(""));
+  $("practice-copy-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const name = copyName.value.trim();
+    copyName.setCustomValidity(name ? "" : "Enter a name for the copy.");
+    if (!copyName.reportValidity()) return;
+    const duplicate = duplicatePracticeScript(current(), name);
+    appendScript(duplicate);
+    open();
+    banner("Created " + duplicate.name + ".");
+    if (savedLocally) $("practice-scripts").focus({ preventScroll: true });
+    else status.scrollIntoView({ block: "nearest" });
+  });
   $("practice-sample").addEventListener("click", () => {
     const script = demoInstall();
     if (!current().reps.length && current().name === "New practice script") {
@@ -548,7 +583,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const rep = edited();
     const script = current();
     if (!rep || script.reps.length >= PRACTICE_LIMIT) return;
-    const duplicate = { ...rep, id: crypto.randomUUID() };
+    const duplicate = duplicatePracticeRep(rep);
     const reps = [...script.reps];
     const index = reps.findIndex(item => item.id === rep.id);
     reps.splice(index, 1, rep, duplicate);
@@ -652,7 +687,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       cancelImport.hidden = !documentType;
       if (documentType) {
         banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
-        const { readPracticeDocument } = await import("./practice-ocr.js?rev=39");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=40");
         if (!canReview()) return;
         const table = await readPracticeDocument(file, documentType, {
           signal: request.signal,
@@ -666,7 +701,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (!canReview()) return;
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=39");
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=40");
         if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;

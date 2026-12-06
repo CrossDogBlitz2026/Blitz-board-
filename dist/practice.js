@@ -27,6 +27,14 @@ export function makeScript(name) {
   return { id: newID(), name: text(name, 70) || "New practice script", hashProfile: "hs", reps: [] };
 }
 
+export function duplicatePracticeRep(rep) {
+  return { ...structuredClone(rep), id: newID() };
+}
+
+export function duplicatePracticeScript(script, name) {
+  return { ...makeScript(name), hashProfile: script.hashProfile, reps: script.reps.map(duplicatePracticeRep) };
+}
+
 export function practiceReplay(seed = 0) {
   return { seed, coverageVersion: COVERAGE_VERSION, runFitVersion: RUN_FIT_VERSION, blockingVersion: BLOCKING_VERSION, playVersion: PLAY_VERSION };
 }
