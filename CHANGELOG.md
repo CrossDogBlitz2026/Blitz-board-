@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Practice imports CSV scripts with column mapping, line-by-line review, and links to stock and saved matchups. Call-only rows print in Staff install and can be linked to the board later.
+- Practice files preserve source cues, planned rep counts, and wristband codes such as `07`. Existing pinned practice files still import.
+
 ## v27 — Codex handoff and assignment discipline
 
 - Prepared project instructions, local setup and release checks, architecture and engine docs, technical audit, prioritized issues, commercial plan and ten-stage roadmap.

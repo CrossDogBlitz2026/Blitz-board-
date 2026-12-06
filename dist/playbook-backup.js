@@ -1,6 +1,6 @@
 import { readCallLibrary } from "./call-library.js?rev=27";
-import { readGamePlans } from "./game-plan.js?rev=27";
-import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=27";
+import { readGamePlans } from "./game-plan.js?rev=29";
+import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=29";
 
 const format = "blitz-board-backup";
 

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=27">
-  <script type="module" src="./board.js?rev=27"></script>
+  <link rel="stylesheet" href="./styles.css?rev=29">
+  <script type="module" src="./board.js?rev=29"></script>
 </head>
 <body>
   <header class="app-header">
@@ -615,12 +615,38 @@
       <div class="practice-actions">
         <button id="practice-download" type="button" class="button outline">Download script</button>
         <button id="practice-import" type="button" class="button outline">Import script</button>
+        <button id="practice-csv-template" type="button" class="button plain">Download CSV template</button>
         <button id="practice-remove-script" type="button" class="button plain">Remove script</button>
-        <input id="practice-file" type="file" accept=".json,application/json" hidden>
+        <input id="practice-file" type="file" accept=".json,.csv,application/json,text/csv" hidden>
       </div>
-      <p class="dialog-help">Download this script as an editable copy for Blitz Board. Use Staff install for diagrams and replay.</p>
+      <p class="dialog-help">Import a CSV or a Blitz Board script. Open Staff install for diagrams and replay.</p>
     </details>
     <p id="practice-status" class="dialog-help practice-status" role="status" hidden></p>
+  </dialog>
+
+  <dialog id="practice-csv-dialog" class="practice-dialog" aria-labelledby="practice-csv-title">
+    <div class="dialog-head"><h2 id="practice-csv-title">Review practice CSV</h2><button id="practice-csv-back" type="button" class="button plain" aria-label="Back to Practice">✕</button></div>
+    <form id="practice-csv-form">
+      <label class="input-label"><span>Script name</span><input id="practice-csv-name" maxlength="70" required autocomplete="off"></label>
+      <details id="practice-csv-mapping" class="practice-fold">
+        <summary>Map columns</summary>
+        <div id="practice-csv-columns" class="practice-settings-grid"></div>
+      </details>
+      <p id="practice-csv-status" class="dialog-help practice-status" role="status"></p>
+      <ol id="practice-csv-rows" class="practice-reps" aria-label="CSV rows"></ol>
+      <div class="practice-actions"><button id="practice-csv-save" class="button primary" type="submit">Import selected reps</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="practice-csv-row-dialog" class="practice-dialog" aria-labelledby="practice-csv-row-title">
+    <div class="dialog-head"><h2 id="practice-csv-row-title">Edit CSV row</h2><button id="practice-csv-row-back" type="button" class="button plain" aria-label="Back to CSV review">✕</button></div>
+    <form id="practice-csv-row-form">
+      <div id="practice-csv-fields" class="practice-settings-grid practice-editor"></div>
+      <p class="dialog-help">Use Own 35, Opp 35, or yards from your own goal for the ball spot.</p>
+      <div id="practice-csv-links" class="practice-settings-grid"></div>
+      <p id="practice-csv-row-status" class="dialog-help practice-status" role="status"></p>
+      <div class="practice-actions"><button class="button primary" type="submit">Apply row changes</button></div>
+    </form>
   </dialog>
 
   <dialog id="practice-rep-dialog" class="practice-dialog" aria-labelledby="practice-rep-title">

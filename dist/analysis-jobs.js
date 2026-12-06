@@ -1,4 +1,4 @@
-import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=27";
+import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=29";
 import { simulate } from "./simulation.js?rev=27";
 
 function repSummary(setup, seed) {

@@ -2,8 +2,9 @@ import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance
 import { FORMATIONS, simulate } from "./simulation.js?rev=27";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
-  matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=27";
+  linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
+} from "./practice.js?rev=29";
+import { mountPracticeCSV } from "./practice-csv-ui.js?rev=29";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";
@@ -34,7 +35,27 @@ function button(title, classes, action) {
 }
 
 function situationLine(rep) {
-  return fieldPosition(rep.ballOn) + " · " + downAndDistance(gameSituation(rep)) + " · " + HASHES[rep.hash].name;
+  const spot = rep.ballOn === null ? "" : fieldPosition(rep.ballOn);
+  const down = ["", "1st", "2nd", "3rd", "4th"][rep.down] || "";
+  let distance = rep.toGo === null ? "" : `${rep.toGo} yd to go`;
+  if (down && rep.toGo !== null) distance = spot ? downAndDistance(gameSituation(rep)) : `${down} & ${rep.toGo}`;
+  else if (down) distance = `${down} down`;
+  return [spot, distance, HASHES[rep.hash]?.name].filter(Boolean).join(" · ");
+}
+
+function practiceDetails(rep) {
+  const { period, formation, opponent, repetitions, wristband } = rep.details || {};
+  return [period, formation, opponent && `Look ${opponent}`, repetitions && `${repetitions} planned ${repetitions === 1 ? "rep" : "reps"}`,
+    wristband && `QB ${wristband}`].filter(Boolean).join(" · ");
+}
+
+function repMatchup(rep) {
+  return rep.play ? matchupName(rep.play) : "Printable call";
+}
+
+function nextPlayableRep(script, index, direction) {
+  return direction < 0 ? script.reps.findLastIndex((rep, at) => at < index && rep.play)
+    : script.reps.findIndex((rep, at) => at > index && rep.play);
 }
 
 export function mountPractice({ read, save, board, book, show, watch, loadDrawing }) {
@@ -44,6 +65,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   let activeID = scripts.some(script => script.id === saved?.activeID) ? saved.activeID : scripts[0].id;
   let editing = null;
   let savedLocally = true;
+  let importRequest = 0;
 
   const current = () => scripts.find(script => script.id === activeID);
   const editRep = () => current().reps.find(rep => rep.id === editing);
@@ -103,7 +125,8 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const pinned = script.reps.filter(rep => rep.replay).length;
     $("practice-summary").textContent = count + (count === 1 ? " rep" : " reps") + " · " + HASH_PROFILES[script.hashProfile].name + " hashes"
       + (pinned ? " · " + pinned + " pinned " + (pinned === 1 ? "replay" : "replays") : "");
-    $("practice-run").disabled = $("practice-print-open").disabled = !count;
+    $("practice-run").disabled = !script.reps.some(rep => rep.play);
+    $("practice-print-open").disabled = !count;
     $("practice-add").disabled = full;
     $("practice-empty").hidden = count > 0;
     if (full) banner("This script has 64 reps. Start another script for the next period.");
@@ -119,18 +142,18 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     script.reps.forEach((rep, index) => {
       const row = element("li", "", "practice-row");
       const summary = element("div");
-      summary.append(
-        element("p", rep.title, "practice-row-title"),
-        element("p", situationLine(rep)),
-        element("p", matchupName(rep.play) + (rep.replay ? " · Pinned replay" : ""))
-      );
+      summary.append(element("p", rep.title, "practice-row-title"));
+      const meta = [situationLine(rep), practiceDetails(rep)].filter(Boolean).join(" · ");
+      if (meta) summary.append(element("p", meta));
+      summary.append(element("p", repMatchup(rep) + (rep.replay ? " · Pinned replay" : "")));
       if (rep.cue) summary.append(element("p", rep.cue, "practice-note"));
       const actions = element("div", "", "practice-row-actions");
       const view = button("Watch", "outline", () => watchRep(script, index));
       const edit = button("Edit", "plain", () => openRep(rep));
       view.setAttribute("aria-label", "Watch rep " + (index + 1) + " " + rep.title);
       edit.setAttribute("aria-label", "Edit rep " + (index + 1) + " " + rep.title);
-      actions.append(view, edit);
+      if (rep.play) actions.append(view);
+      actions.append(edit);
       row.append(element("span", String(index + 1), "practice-index"), summary, actions);
       list.append(row);
     });
@@ -145,15 +168,16 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   function watchRep(script, index) {
     const rep = script.reps[index];
-    if (!rep) return;
+    if (!rep?.play) return;
     watch(setupPracticeRep(script, rep), { scriptID: script.id, name: script.name, repID: rep.id,
-      title: rep.title, index, count: script.reps.length, cue: rep.cue, replay: rep.replay });
+      title: rep.title, index, count: script.reps.length, cue: rep.cue, replay: rep.replay,
+      hasPrevious: nextPlayableRep(script, index, -1) >= 0, hasNext: nextPlayableRep(script, index, 1) >= 0 });
   }
 
   function step(context, amount) {
     const script = scripts.find(item => item.id === context?.scriptID);
     const index = script?.reps.findIndex(rep => rep.id === context.repID) ?? -1;
-    if (index >= 0) watchRep(script, index + amount);
+    if (index >= 0) watchRep(script, nextPlayableRep(script, index, amount));
   }
 
   function add(play, title) {
@@ -168,7 +192,8 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   function toGoLimit() {
     const yards = $("practice-rep-yards");
-    const goal = 100 - Number($("practice-rep-spot").value);
+    const spot = $("practice-rep-spot").value;
+    const goal = spot ? 100 - Number(spot) : 99.95;
     yards.max = String(goal);
     if (Number(yards.value) > goal) yards.value = String(goal);
   }
@@ -181,13 +206,19 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     editForm.reset();
     $("practice-rep-name").value = rep.title;
     $("practice-rep-cue").value = rep.cue;
-    options($("practice-rep-spot"), fieldSpotChoices(rep.ballOn), rep.ballOn);
-    options($("practice-rep-hash"), labelPairs(HASHES), rep.hash);
-    $("practice-rep-down").value = String(rep.down);
-    $("practice-rep-yards").value = String(rep.toGo);
+    const unspecified = rep.play ? [] : [["", "Unspecified"]];
+    options($("practice-rep-spot"), [...unspecified, ...fieldSpotChoices(rep.ballOn ?? 30)], rep.ballOn ?? "");
+    options($("practice-rep-hash"), [...unspecified, ...labelPairs(HASHES)], rep.hash ?? "");
+    const downs = [[1, "1st down"], [2, "2nd down"], [3, "3rd down"], [4, "4th down"]];
+    options($("practice-rep-down"), [...unspecified, ...downs], rep.down ?? "");
+    $("practice-rep-yards").value = rep.toGo ?? "";
+    $("practice-rep-yards").required = Boolean(rep.play);
     toGoLimit();
-    const issue = formationIssue(setupPracticeRep(script, rep).offense);
-    $("practice-rep-matchup").textContent = [matchupName(rep.play), rep.replay ? "Pinned film. Editing the situation or drawing releases the pin." : "", issue].filter(Boolean).join(" · ");
+    const setup = setupPracticeRep(script, rep);
+    const issue = setup ? formationIssue(setup.offense) : "Link a board matchup to run this rep.";
+    $("practice-rep-matchup").textContent = [repMatchup(rep), practiceDetails(rep), rep.replay ? "Pinned film. Editing the situation or drawing releases the pin." : "", issue].filter(Boolean).join(" · ");
+    $("practice-rep-load").hidden = !setup;
+    $("practice-rep-replace").textContent = setup ? "Use current board drawing" : "Link current board matchup";
     $("practice-rep-earlier").disabled = index <= 0;
     $("practice-rep-later").disabled = index < 0 || index >= script.reps.length - 1;
     $("practice-rep-copy").disabled = script.reps.length >= PRACTICE_LIMIT;
@@ -201,9 +232,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const title = $("practice-rep-name");
     title.setCustomValidity(title.value.trim() ? "" : "Enter a call name.");
     if (!rep || !form.reportValidity()) return null;
+    const numeric = id => $(id).value ? Number($(id).value) : null;
     return changePracticeRep(rep, { title: title.value.trim(), cue: $("practice-rep-cue").value.trim(),
-      ballOn: Number($("practice-rep-spot").value), hash: $("practice-rep-hash").value,
-      down: Number($("practice-rep-down").value), toGo: Number($("practice-rep-yards").value) });
+      ballOn: numeric("practice-rep-spot"), hash: $("practice-rep-hash").value || null,
+      down: numeric("practice-rep-down"), toGo: numeric("practice-rep-yards") });
   }
 
   function saveRep(rep) {
@@ -257,10 +289,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   function installCard(script, rep, focus) {
     const setup = setupPracticeRep(script, rep);
-    const meta = situationLine(rep) + " · " + HASH_PROFILES[gameSituation(setup).hashProfile].name;
-    const matchup = [FORMATIONS[setup.formation]?.name, matchupName(setup)].filter(Boolean).join(" · ");
+    const meta = [situationLine(rep), practiceDetails(rep), setup && HASH_PROFILES[gameSituation(setup).hashProfile].name].filter(Boolean).join(" · ");
+    const matchup = [FORMATIONS[setup?.formation]?.name, repMatchup(rep)].filter(Boolean).join(" · ");
     const assignments = [];
-    if (focus === "list") return { setup, title: rep.title, meta, matchup, cue: rep.cue, assignments };
+    if (focus === "list" || !setup) return { setup, title: rep.title, meta, matchup, cue: rep.cue, assignments };
     const plan = scoutAssignments(setup, rep.replay);
     if (focus !== "defense" && plan.blocks.length) assignments.push(["Offensive line and reads", plan.blocks]);
     if (focus !== "offense") assignments.push(["Defensive assignments", plan.jobs]);
@@ -295,10 +327,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       script.reps.forEach((rep, index) => {
         const row = rows.insertRow();
         row.insertCell().textContent = index + 1;
-        row.insertCell().textContent = situationLine(rep);
+        row.insertCell().textContent = situationLine(rep) || "—";
         const call = row.insertCell();
         call.textContent = rep.title;
-        call.append(element("small", matchupName(rep.play)));
+        call.append(element("small", [repMatchup(rep), practiceDetails(rep)].filter(Boolean).join(" · ")));
         row.insertCell().textContent = rep.cue || "—";
       });
       wrap.append(table);
@@ -309,8 +341,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     script.reps.forEach((rep, index) => {
       const model = installCard(script, rep, focus);
       const card = element("article", "", "scout-card");
-      card.append(element("h4", (index + 1) + " · " + rep.title), element("p", model.meta),
-        element("p", model.matchup), model.canvas);
+      card.append(element("h4", (index + 1) + " · " + rep.title));
+      if (model.meta) card.append(element("p", model.meta));
+      card.append(element("p", model.matchup));
+      if (model.canvas) card.append(model.canvas);
       if (rep.cue) card.append(element("p", rep.cue, "install-cue"));
       const groups = element("div", "", "install-assignments");
       for (const [title, jobs] of model.assignments) {
@@ -389,7 +423,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const savedPlay = book().find(entry => entry.id === $("practice-saved-play").value);
     if (savedPlay) add(bookMatchup(board(), savedPlay), savedPlay.name);
   });
-  $("practice-run").addEventListener("click", () => watchRep(current(), 0));
+  $("practice-run").addEventListener("click", () => watchRep(current(), nextPlayableRep(current(), -1, 1)));
   $("practice-rep-back").addEventListener("click", () => open());
   $("practice-rep-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -418,7 +452,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   });
   $("practice-rep-load").addEventListener("click", () => {
     const rep = edited();
-    if (!rep) return;
+    if (!rep?.play) return;
     saveRep(rep);
     $("practice-rep-dialog").close();
     loadDrawing(setupPracticeRep(current(), rep), { scriptID: current().id, repID: rep.id, title: rep.title });
@@ -426,7 +460,12 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   $("practice-rep-replace").addEventListener("click", () => {
     const rep = edited();
     if (!rep) return;
-    saveRep(changePracticeRep(rep, { play: structuredClone(board()) }));
+    const linked = linkPracticeRep(rep, board());
+    if (!linked) {
+      $("practice-rep-matchup").textContent = "Choose a ball spot and distance that fit the board matchup.";
+      return;
+    }
+    saveRep(linked);
     banner("Board drawing saved to " + rep.title + ".");
     open();
   });
@@ -461,22 +500,39 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const script = current();
     downloadText(exportStem(script.name, "practice") + ".blitzpractice.json", serializePractice(script), "application/json");
   });
+  function finishImport(script) {
+    appendScript(script);
+    banner(script.name + " imported as a new script.");
+    open();
+  }
+  const csv = mountPracticeCSV({ board, book, show, back: open, complete: finishImport });
   $("practice-import").addEventListener("click", () => $("practice-file").click());
   $("practice-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    const request = ++importRequest;
+    const isCSV = /\.csv$/i.test(file.name) || file.type === "text/csv";
+    if (file.size > PRACTICE_FILE_LIMIT) {
+      banner("Choose a CSV or Blitz Board practice file up to 6 MB.", true);
+      return;
+    }
     try {
-      const script = file.size <= PRACTICE_FILE_LIMIT ? importPractice(JSON.parse(await file.text())) : null;
-      if (!script) {
-        banner("Choose a Blitz Board practice file up to 6 MB.", true);
+      const text = await file.text();
+      if (request !== importRequest || !$("practice-dialog").open) return;
+      if (isCSV) {
+        csv.open(text, file.name.replace(/\.csv$/i, ""));
         return;
       }
-      appendScript(script);
-      banner(script.name + " imported as a new script.");
-      open();
-    } catch {
-      banner("This file couldn’t be read as a Blitz Board practice script.", true);
+      const script = importPractice(JSON.parse(text));
+      if (!script) {
+        banner("Choose a Blitz Board practice file.", true);
+        return;
+      }
+      finishImport(script);
+    } catch (error) {
+      if (request !== importRequest || !$("practice-dialog").open) return;
+      banner(isCSV ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
     }
   });
 

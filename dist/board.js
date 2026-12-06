@@ -21,16 +21,16 @@ import { runLabCases, summarizeRuns } from "./run-lab.js?rev=27";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=27";
-import { readPracticeLibrary } from "./practice.js?rev=27";
-import { readGamePlans } from "./game-plan.js?rev=27";
-import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=27";
+import { mountPractice } from "./practice-ui.js?rev=29";
+import { readPracticeLibrary } from "./practice.js?rev=29";
+import { readGamePlans } from "./game-plan.js?rev=29";
+import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=29";
 import { downloadText } from "./download.js?rev=25";
 import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
 import { mountCallLibrary } from "./call-library-ui.js?rev=27";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=27";
-import { mountGamePlan } from "./game-plan-ui.js?rev=27";
-import { analyzeMatchups } from "./analysis.js?rev=27";
+import { mountGamePlan } from "./game-plan-ui.js?rev=29";
+import { analyzeMatchups } from "./analysis.js?rev=29";
 import { readOrder } from "./quarterback.js?rev=27";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
@@ -959,8 +959,8 @@ function updateTransport() {
   if (scripted) {
     const cue = $("practice-film-cue");
     if (cue.textContent !== scripted.cue) cue.textContent = scripted.cue;
-    $("practice-prev").disabled = scripted.index === 0;
-    $("practice-next").disabled = scripted.index + 1 >= scripted.count;
+    $("practice-prev").disabled = !scripted.hasPrevious;
+    $("practice-next").disabled = !scripted.hasNext;
   }
   if (historical) {
     const caption = $("film-matchup");

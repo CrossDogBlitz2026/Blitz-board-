@@ -38,6 +38,7 @@ export function makePracticeRep(play, name = callName(play, "offense"), cue = ""
 }
 
 export function setupPracticeRep(script, rep) {
+  if (!rep.play) return null;
   const play = structuredClone(rep.play);
   if (rep.replay) return play;
   applyHash(play, rep.hash, script.hashProfile);
@@ -49,6 +50,17 @@ export function changePracticeRep(rep, edits) {
   const next = { ...rep, ...edits };
   if (["play", "ballOn", "down", "toGo", "hash"].some(key => next[key] !== rep[key])) delete next.replay;
   return next;
+}
+
+export function linkPracticeRep(rep, play) {
+  if (!validPracticePlay(play)) return null;
+  const defaults = gameSituation(play);
+  const ballOn = rep.ballOn ?? defaults.ballOn;
+  const linked = changePracticeRep(rep, {
+    play: structuredClone(play), ballOn, down: rep.down ?? defaults.down,
+    toGo: rep.toGo ?? Math.min(defaults.toGo, 100 - ballOn), hash: rep.hash ?? defaults.hash
+  });
+  return validPracticeSituation(linked) ? linked : null;
 }
 
 export function demoInstall() {
@@ -91,6 +103,29 @@ export function exampleScript() {
 const validNumber = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
 const known = (choices, value) => typeof value === "string" && Object.hasOwn(choices, value);
 const optional = (choices, value) => value == null || known(choices, value);
+
+function validPracticeSituation(rep, partial = false) {
+  const canOmit = value => partial && value === null;
+  return (canOmit(rep.ballOn) || validNumber(rep.ballOn, .05, 99.95))
+    && (canOmit(rep.down) || Number.isInteger(rep.down) && rep.down >= 1 && rep.down <= 4)
+    && (canOmit(rep.toGo) || validNumber(rep.toGo, .05, 100 - (rep.ballOn ?? .05) + .001))
+    && (canOmit(rep.hash) || known(HASHES, rep.hash));
+}
+
+function cleanDetails(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const details = {};
+  for (const key of ["period", "formation", "opponent", "wristband"]) {
+    if (!Object.hasOwn(raw, key)) continue;
+    if (typeof raw[key] !== "string" || raw[key].trim().length > 70) return null;
+    if (raw[key].trim()) details[key] = raw[key].trim();
+  }
+  if (Object.hasOwn(raw, "repetitions")) {
+    if (!Number.isSafeInteger(raw.repetitions) || raw.repetitions < 1) return null;
+    details.repetitions = raw.repetitions;
+  }
+  return details;
+}
 
 function validPath(path) {
   return Array.isArray(path) && path.length <= 512 && path.every(point => Array.isArray(point) && point.length === 2
@@ -151,11 +186,13 @@ function cleanScript(raw, file) {
   const reps = [];
   const ids = new Set();
   for (const rep of raw.reps) {
-    if (!rep || !validNumber(rep.ballOn, .05, 99.95) || !Number.isInteger(rep.down) || rep.down < 1 || rep.down > 4
-        || !validNumber(rep.toGo, .05, 100 - rep.ballOn + .001) || !known(HASHES, rep.hash)
-        || !text(rep.title, 70) || !validPracticePlay(rep.play)) return null;
+    if (!rep || !text(rep.title, 70) || !validPracticeSituation(rep, rep.play === null)
+        || rep.play !== null && !validPracticePlay(rep.play)) return null;
+    const details = rep.details == null ? null : cleanDetails(rep.details);
+    if (rep.details != null && !details) return null;
     let replay = null;
     if (rep.replay != null) {
+      if (!rep.play) return null;
       const state = gameSituation(rep.play);
       replay = readReplay(rep.replay);
       if (!replay || state.ballOn !== rep.ballOn || state.down !== rep.down || state.toGo !== rep.toGo || state.hash !== rep.hash) return null;
@@ -164,7 +201,8 @@ function cleanScript(raw, file) {
     if (!id || ids.has(id)) return null;
     ids.add(id);
     reps.push({ id, title: text(rep.title, 70), cue: text(rep.cue, 240), ballOn: rep.ballOn,
-      down: rep.down, toGo: rep.toGo, hash: rep.hash, play: rep.play, ...(replay ? { replay } : {}) });
+      down: rep.down, toGo: rep.toGo, hash: rep.hash, play: rep.play, ...(replay ? { replay } : {}),
+      ...(details && Object.keys(details).length ? { details } : {}) });
   }
   const id = file ? newID() : text(raw.id, 72);
   return id ? { id, name: text(raw.name, 70), hashProfile: raw.hashProfile, reps } : null;
@@ -175,10 +213,11 @@ export function readPracticeLibrary(raw) {
 }
 
 export function serializePractice(script) {
-  return JSON.stringify({ format: PACK_FORMAT, version: 1, script });
+  const version = script.reps.some(rep => rep.play === null || rep.details) ? 2 : 1;
+  return JSON.stringify({ format: PACK_FORMAT, version, script });
 }
 
 export function importPractice(raw) {
-  if (raw?.format !== PACK_FORMAT || raw.version !== 1) return null;
+  if (raw?.format !== PACK_FORMAT || ![1, 2].includes(raw.version)) return null;
   return cleanScript(raw.script, true);
 }

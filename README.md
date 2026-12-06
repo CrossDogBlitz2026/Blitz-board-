@@ -56,6 +56,12 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 [Private hosted Blitz Board](https://blitz-board-football-plays.zmalakzaygmail-com.chatgpt.site)
 
+## Import a practice CSV
+
+Open **Practice → Script settings and sharing** to download the CSV template or import a worksheet saved as CSV. Map columns and review the source lines, then import the selected rows as a new script. **Call** is the only required column. Use a header row and up to 64 reps per script.
+
+Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. Run script plays the linked matchups in order.
+
 ## Data during a move
 
 The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.

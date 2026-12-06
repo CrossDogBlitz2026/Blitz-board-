@@ -3,6 +3,7 @@ import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, stockDefense, simulate } 
 import { QUICK_PRESSURE_TIME, dropbackPressure } from "./rep-stats.js?rev=23";
 import { bookMatchup, callName } from "./call-library.js?rev=27";
 import { applyHash, playSucceeded } from "./situation.js?rev=27";
+import { csvRows, csvKey, csvHash, csvSpot } from "./csv.js?rev=29";
 
 export const LOOK_LIMIT = 120;
 export const TEST_LIMIT = 16;
@@ -102,53 +103,6 @@ export function sampleGamePlan(offenses) {
   return plan;
 }
 
-function csvRows(raw) {
-  const rows = [];
-  let fields = [], field = "", quoted = false, endedQuote = false, line = 1, rowLine = 1;
-  for (let i = 0; i <= raw.length; i++) {
-    const char = raw[i];
-    if (quoted) {
-      if (char === undefined) throw new Error("Line " + rowLine + " has an unfinished quoted field.");
-      if (char === '"' && raw[i + 1] === '"') { field += '"'; i++; }
-      else if (char === '"') { quoted = false; endedQuote = true; }
-      else {
-        field += char;
-        if (char === "\n") line++;
-      }
-    } else if (char === undefined || char === "\n" || char === "\r" || char === ",") {
-      fields.push(field.trim());
-      field = "";
-      endedQuote = false;
-      if (char === ",") continue;
-      if (fields.some(Boolean)) rows.push({ line: rowLine, fields });
-      fields = [];
-      if (char === "\r" && raw[i + 1] === "\n") i++;
-      rowLine = ++line;
-    } else if (char === '"' && !field.trim() && !endedQuote) {
-      field = "";
-      quoted = true;
-    } else if (endedQuote && char.trim()) {
-      throw new Error("Line " + rowLine + " needs a comma after the quoted field.");
-    } else {
-      field += char;
-    }
-  }
-  return rows;
-}
-
-const headerKey = raw => raw.toLowerCase().replace(/[^a-z0-9]/g, "");
-const chartHash = raw => ({
-  l: "left", left: "left", lefthash: "left", m: "middle", mid: "middle", middle: "middle",
-  center: "middle", middlehash: "middle", r: "right", right: "right", righthash: "right"
-})[headerKey(raw)];
-
-function chartSpot(raw) {
-  const side = /^(own|opp)\s+(\d+(?:\.\d+)?)$/i.exec(raw);
-  if (!side) return Number(raw);
-  const yards = Number(side[2]);
-  return yards >= .05 && yards <= 50 ? (side[1].toLowerCase() === "opp" ? 100 - yards : yards) : NaN;
-}
-
 function chartOffense(raw, choices) {
   const name = raw.toLowerCase();
   const key = choices.find(choice => choice.key.toLowerCase() === name || choice.id?.toLowerCase() === name);
@@ -161,8 +115,8 @@ function chartOffense(raw, choices) {
 
 export function parseScoutChart(text, choices) {
   if (!text || text.length > CHART_LIMIT) throw new Error("Choose a CSV of scout looks up to 240 KB.");
-  const [head, ...rows] = csvRows(text.replace(/^\uFEFF/, ""));
-  const columns = head?.fields.map(headerKey) || [];
+  const [head, ...rows] = csvRows(text);
+  const columns = head?.fields.map(csvKey) || [];
   const required = ["offense", "down", "togo", "ballon", "hash"];
   if (!rows.length || required.some(column => !columns.includes(column))
       || [...required, "snaps"].some(column => columns.indexOf(column) !== columns.lastIndexOf(column))) {
@@ -174,8 +128,8 @@ export function parseScoutChart(text, choices) {
     try {
       const offense = chartOffense(get("offense"), choices);
       const look = scoutLook(offense, {
-        down: get("down"), toGo: get("togo"), ballOn: chartSpot(get("ballon")),
-        hash: chartHash(get("hash")), snaps: get("snaps") || 1
+        down: get("down"), toGo: get("togo"), ballOn: csvSpot(get("ballon")),
+        hash: csvHash(get("hash")), snaps: get("snaps") || 1
       });
       const key = lookKey(look);
       look.snaps += looks.get(key)?.snaps || 0;
