@@ -24,9 +24,9 @@ import { PASS_HELP_RULES } from "./protection.js?rev=24";
 import { mountPractice } from "./practice-ui.js?rev=34";
 import { readPracticeLibrary } from "./practice.js?rev=29";
 import { readGamePlans } from "./game-plan.js?rev=29";
-import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=29";
-import { downloadText } from "./download.js?rev=25";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=35";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=35";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
 import { mountCallLibrary } from "./call-library-ui.js?rev=27";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=27";
 import { mountGamePlan } from "./game-plan-ui.js?rev=29";
@@ -55,6 +55,7 @@ const driveKey = "blitz-board-drive-v1";
 const practiceKey = "blitz-board-practice-v1";
 const gamePlanKey = "blitz-board-game-plan-v1";
 const gridKey = "blitz-board-drawing-grid";
+const pendingWorkspaceWrites = new Set();
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const playerOrigin = player => [player.x, player.y];
 const displayPoint = ([x, y]) => [x, clamp(y, view.situation.back, view.situation.front)];
@@ -71,13 +72,23 @@ const quickRoutes = [["", "Choose a route"], ["streak", "Streak"], ["slant", "Sl
   ["comeback", "Comeback"], ["wheel", "Wheel"], ["pivot", "Pivot"], ["seam", "Seam"], ["sit", "Stick sit"],
   ["swing", "Swing"], ["fade", "Fade"]];
 
-function readStorage(key, fallback) {
+function storedItem(key) {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function parseStored(value, fallback) {
+  try {
+    return JSON.parse(value) ?? fallback;
   } catch {
     return fallback;
   }
 }
+
+const readStorage = (key, fallback) => parseStored(storedItem(key), fallback);
 
 function writeStorage(key, value) {
   try {
@@ -209,8 +220,13 @@ function choosePlayer(nextSide, id) {
 }
 
 function saveDraft() {
-  writeStorage(draftKey, play);
-  writeStorage(driveKey, drive);
+  writeWorkspace(draftKey, play);
+  writeWorkspace(driveKey, drive);
+}
+
+function writeWorkspace(key, value) {
+  if (writeStorage(key, value)) pendingWorkspaceWrites.delete(key);
+  else pendingWorkspaceWrites.add(key);
 }
 
 function stopPlayback() {
@@ -3187,7 +3203,7 @@ $("move-mode").addEventListener("click", () => selectDrawingTool("move"));
 $("points-mode").addEventListener("click", () => selectDrawingTool("points"));
 $("field-grid").addEventListener("change", event => {
   gridSize = Number(event.target.value);
-  writeStorage(gridKey, gridSize);
+  writeWorkspace(gridKey, gridSize);
 });
 $("waypoint-choice").addEventListener("change", event => {
   pointIndex = event.target.value === "end" ? null : Number(event.target.value);
@@ -3359,50 +3375,34 @@ $("open-save").addEventListener("click", () => {
   callBook.save(current, named && callBook.entries().some(entry => entry.kind === side && entry.id === named.id) ? side : "matchup");
 });
 
-function savedLibrary() {
-  return { calls: callBook.entries(), scripts: readPracticeLibrary(readStorage(practiceKey, {})?.scripts),
-    plans: readGamePlans(readStorage(gamePlanKey, {})?.plans) };
+function backupSnapshot() {
+  const keys = [bookKey, practiceKey, gamePlanKey, draftKey, driveKey, gridKey];
+  const expected = new Map(keys.map(key => [key, storedItem(key)]));
+  const practiceState = parseStored(expected.get(practiceKey), {});
+  const gamePlanState = parseStored(expected.get(gamePlanKey), {});
+  const library = {
+    calls: readCallLibrary(parseStored(expected.get(bookKey), [])),
+    scripts: readPracticeLibrary(practiceState.scripts),
+    plans: readGamePlans(gamePlanState.plans)
+  };
+  return { expected, library, practiceState, gamePlanState };
 }
 
-$("open-library-backup").addEventListener("click", () => {
-  $("library-backup-status").textContent = "";
-  openDialog("library-backup-dialog");
-});
-$("export-library-backup").addEventListener("click", () => {
-  downloadText("blitz-board-backup.json", serializePlaybookBackup(savedLibrary()), "application/json");
-  $("library-backup-status").textContent = "Playbook backup ready.";
-});
-$("import-library-backup").addEventListener("click", () => $("library-backup-file").click());
-$("library-backup-file").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  const status = $("library-backup-status");
-  try {
-    const merged = mergePlaybookBackup(JSON.parse(await file.text()), savedLibrary());
-    if (!merged) {
-      status.textContent = "Choose a valid Blitz Board backup file.";
-      return;
+mountPlaybookBackup({
+  show: openDialog,
+  notify,
+  snapshot: backupSnapshot,
+  workspace: () => ({ draft: play, drive, grid: gridSize }),
+  restore({ library: { calls, scripts, plans }, additions }, imported, { expected, practiceState, gamePlanState }) {
+    const updates = [];
+    if (additions.calls) updates.push([bookKey, calls]);
+    if (additions.scripts) updates.push([practiceKey, { ...practiceState, scripts }]);
+    if (additions.plans) updates.push([gamePlanKey, { ...gamePlanState, plans }]);
+    const { draft, drive: nextDrive, grid } = imported ?? { draft: play, drive, grid: gridSize };
+    for (const update of [[draftKey, draft], [driveKey, nextDrive], [gridKey, grid]]) {
+      if (imported || pendingWorkspaceWrites.has(update[0])) updates.push(update);
     }
-    if (!merged.added) {
-      status.textContent = "All entries from this backup are already in the playbook.";
-      return;
-    }
-    const { calls, scripts, plans } = merged.library;
-    const written = restoreLibraryStorage(localStorage, [
-      [bookKey, calls],
-      [practiceKey, { ...readStorage(practiceKey, {}), scripts }],
-      [gamePlanKey, { ...readStorage(gamePlanKey, {}), plans }]
-    ]);
-    if (!written) {
-      status.textContent = "Browser storage couldn’t fit the backup.";
-      return;
-    }
-    saveDraft();
-    sessionStorage.setItem("blitz-board-restore-count", String(merged.added));
-    location.reload();
-  } catch {
-    status.textContent = "This file couldn’t be restored as a Blitz Board backup.";
+    return restoreLibraryStorage(localStorage, updates.map(([key, value]) => [key, value, expected.get(key)]));
   }
 });
 
@@ -3542,10 +3542,3 @@ const observer = new ResizeObserver(resize);
 observer.observe(canvas);
 refresh();
 resize();
-try {
-  const restored = Number(sessionStorage.getItem("blitz-board-restore-count"));
-  if (restored > 0) {
-    sessionStorage.removeItem("blitz-board-restore-count");
-    notify(restored + (restored === 1 ? " entry restored." : " entries restored."));
-  }
-} catch {}

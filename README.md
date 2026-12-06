@@ -86,9 +86,9 @@ In **Staff install**, choose **Call sheet only** and group by script order, down
 
 The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.
 
-On the browser that has the saved work, open Playbook → Backup and restore → Download backup. On the destination browser or new host, open the same menu and import the JSON. Supported backups carry saved plays, practice scripts and game plans. Imports add missing IDs and preserve existing entries. Practice also exports editable script JSON and a standalone staff file.
+On the browser that has the work, open **Playbook → Backup and restore → Download workspace backup**. The JSON carries the current board, drive with recorded snaps, drawing grid, saved plays, practice scripts and game plans. **Download playbook backup** saves the library in the original format for sharing or import on an older Blitz Board.
 
-To carry a current board draft, use Save play → Matchup before making the playbook backup. To carry an individual drive rep, open its film, pin it to a practice script and export the script or complete playbook backup. One-file migration of the active drive, browser preferences and edit history is a backlog item.
+On the destination browser, choose **Restore from file** and review the new entries. Select **Replace this browser’s board, drive and drawing grid** to bring over the workspace, then choose **Apply restore**. With the box clear, the restore only adds missing library IDs. If the backup has an empty drive, selecting the box clears the destination drive. Existing entries with matching IDs keep their content. Undo and redo history belong to the current tab.
 
 ## Deploy
 

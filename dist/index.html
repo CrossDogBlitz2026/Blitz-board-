@@ -7,7 +7,7 @@
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
   <link rel="stylesheet" href="./styles.css?rev=34">
-  <script type="module" src="./board.js?rev=34"></script>
+  <script type="module" src="./board.js?rev=35"></script>
 </head>
 <body>
   <header class="app-header">
@@ -795,12 +795,24 @@
 
   <dialog id="library-backup-dialog" class="compare-dialog" aria-labelledby="library-backup-title">
     <div class="dialog-head"><h2 id="library-backup-title">Backup and restore</h2><button type="button" class="button plain" data-close="library-backup-dialog" aria-label="Close">✕</button></div>
-    <p class="dialog-help">Back up saved plays, practice scripts, and game plans. A restore adds missing entries from the file.</p>
+    <p class="dialog-help">A workspace backup includes the current board, drive and drawing grid along with saved plays, practice scripts and game plans.</p>
     <div class="practice-actions">
-      <button id="export-library-backup" class="button primary" type="button">Download backup</button>
+      <button id="export-workspace-backup" class="button primary" type="button">Download workspace backup</button>
+      <button id="export-library-backup" class="button outline" type="button">Download playbook backup</button>
       <button id="import-library-backup" class="button outline" type="button">Restore from file</button>
       <input id="library-backup-file" type="file" accept=".json,application/json" hidden>
     </div>
+    <form id="library-backup-review" hidden>
+      <p id="library-backup-summary" class="dialog-help"></p>
+      <label id="restore-backup-workspace-option" class="scout-option" hidden>
+        <input id="restore-backup-workspace" type="checkbox" aria-describedby="library-backup-workspace-summary">
+        <span>Replace this browser’s board, drive and drawing grid<small id="library-backup-workspace-summary"></small></span>
+      </label>
+      <div class="practice-actions">
+        <button id="apply-library-backup" class="button primary" type="submit">Apply restore</button>
+        <button id="cancel-library-backup" class="button plain" type="button">Cancel restore</button>
+      </div>
+    </form>
     <p id="library-backup-status" class="dialog-help" role="status"></p>
   </dialog>
 

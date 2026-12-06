@@ -38,11 +38,11 @@ flowchart TD
 | Drive | start, caller, seed, entries, status | Stores play setup and replay metadata for counted or automatically generated snaps. The current drive is a separate browser record. |
 | Practice script | id, name, hashProfile, reps with title, cue, setup and optional replay | Editable JSON uses a versioned wrapper. Editing setup or field situation removes the old replay pin. |
 | Playbook | ID-keyed offense, defense and matchup entries | Load only the chosen side when saving a side-only entry. Matchups carry both sides and situation. |
-| Backup | format blitz-board-backup, version 1, calls, scripts, plans | Merge adds missing IDs. Active draft, drive and preferences have separate keys. |
+| Backup | format blitz-board-backup, v1 library and v2 workspace with draft, drive and drawing grid | Library merge adds missing IDs. Replacing the workspace is opt-in. Restore validates the file and rolls back completed writes if a later browser write fails. |
 | Staff install | Standalone HTML with diagrams, cue text and packed film frames | Export represents a copied snapshot. A browser runs the embedded playback and print controls. |
 | Game plan | Named opponent looks, snap counts, situations and references to chosen calls | Completed comparisons share seeds and can become pinned practice reps. Missing saved-call references must be resolved by the coach. |
 
-The browser stores the app’s draft, playbook, drive, practice, opponent plan and grid preference in localStorage. sessionStorage carries the restore count across an import reload. Tests create synthetic state in memory and portable fixtures. The source repository contains no production data store.
+The browser stores the app’s draft, playbook, drive, practice, opponent plan and grid preference in localStorage. sessionStorage carries the restore notice across an import reload. Tests create synthetic state in memory and portable fixtures. The source repository contains no production data store.
 
 Derived alignment is resolved for the actual offense, hash and personnel. Secondary adjustments and press placement occur before motion, with an optional front check at the snap. The rendered board uses derived setup for previews. Historical film retains its own original setup and reads from recorded frame positions.
 

@@ -77,7 +77,7 @@ Use the current app as the starting point. Run local pilot installs while improv
 ## Next development queue
 
 1. Build the annotated Trips/Bunch exchange matrix and add fixture assertions across both hashes.
-2. Harden imported workspace records and add active draft and drive transfer with rollback.
+2. Validated active draft and drive transfer with rollback is complete in workspace backup v2.
 3. Add one post-snap RPO install with visible conflict cue, timed give/throw decisions and protection/run-fit regression tests.
 4. Run the five-minute staff workflow and touch test with high school coordinators, then revise the two steps that cause the most friction.
 5. Prototype team schemas after the local playbook and pilot data rules are stable.
