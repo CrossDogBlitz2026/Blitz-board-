@@ -1,19 +1,19 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=27";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=27";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=28";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=28";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=26";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=27";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=28";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=26";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=27";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=28";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=27";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=28";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=24";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=27";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=28";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1154,7 +1154,7 @@ export function simulate(setup, {
   const backManRules = !legacyCoverage && coverageVersion >= 3;
   const currentCoverage = !legacyCoverage && coverageVersion >= 4;
   const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label,
-    { legacyReads: !liveCoverageReads, coordinatedCaps: currentCoverage });
+    { legacyReads: !liveCoverageReads, coordinatedCaps: currentCoverage, matchExchanges: liveCoverageReads && coverageVersion >= 6 });
   const checkRelease = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
   let checkComplete = false;
   let escortsReleased = false;

@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=26";
-import { readZoneAssignments } from "./coverage-reads.js?rev=27";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=27";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=27";
+import { readZoneAssignments } from "./coverage-reads.js?rev=28";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=28";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=28";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -97,7 +97,8 @@ export function coveragePlan(play) {
   return { read, jobs };
 }
 
-export function startCoverage(play, offense, defense, events, label, { legacyReads = false, coordinatedCaps = true } = {}) {
+export function startCoverage(play, offense, defense, events, label,
+  { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
@@ -110,7 +111,7 @@ export function startCoverage(play, offense, defense, events, label, { legacyRea
   if (read.text) emit({ notes, events }, 0, read.text + ".", []);
   const { front, goal } = gameSituation(play);
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front, goal, legacyReads, coordinatedCaps, releases: new Set() };
+    front, goal, legacyReads, coordinatedCaps, matchExchanges, releases: new Set() };
 }
 
 function emit(unit, time, text, links) {
@@ -179,6 +180,7 @@ function matchPlayCall(unit, defender, time) {
       if (staysUp(one)) match(one, "No. 1 vertical carry");
       break;
     case "quarterSafety":
+      if (unit.matchExchanges && job.technique === "cap" && unit.read.pattern === "poach" && unit.read.checks) break;
       if (staysUp(two)) match(two, "No. 2 vertical carry");
       else if (unit.legacyReads && (!two || short(two)) && staysUp(one)) match(one, "deep help on No. 1 after No. 2 went short");
       break;
@@ -239,6 +241,7 @@ function matchPlayCall(unit, defender, time) {
     case "boxInside":
     case "boxOut":
     case "boxIn": {
+      if (key === "boxInside" && unit.matchExchanges && job.technique === "cap") break;
       const sameSide = group.map(player => receiver(unit, player.id)).filter(Boolean);
       const open = sameSide.filter(track => !unit.units.some(player => player.matched === track.athlete.player.id));
       const verticals = open.filter(staysUp).sort((a, b) => direction(side) * (b.athlete.pos[0] - a.athlete.pos[0]));
@@ -289,7 +292,7 @@ export function readCoverage(unit, time, goal) {
   for (const defender of unit.units) {
     if (!defender.matched) matchPlayCall(unit, defender, time);
   }
-  if (!unit.legacyReads) readZoneAssignments(unit, time, emit);
+  if (!unit.legacyReads) readZoneAssignments(unit, time, emit, commit);
 }
 
 function legacyCapDepth(unit, defender, base, time) {
