@@ -102,7 +102,7 @@ function lineEvent(context, time, action, text, links) {
 }
 
 export function startRunLine(context, defense) {
-  const plan = planRunLine(context.play, context.run, context.read?.defender.player.id);
+  const plan = planRunLine(context.play, context.run, context.read?.defender.player.id ?? context.rpo?.key?.player.id);
   if (!plan.combos.length) return { plan, combos: [] };
   const defenders = new Map(defense.map(athlete => [athlete.player.id, athlete]));
   const combos = plan.combos.map(call => ({

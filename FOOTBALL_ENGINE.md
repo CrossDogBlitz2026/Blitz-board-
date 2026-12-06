@@ -51,7 +51,7 @@ A receiver declaring a vertical is a cue, and a match lock is an assignment deci
 - Force keeps outside leverage to turn the back inside. Spill wrong-arms the kick-out so another player can cap the perimeter. Alley is the lane between those players. Cutback protects the backside. Scrape exchange puts the edge on the dive and a replacement linebacker on the keeper.
 - Guard depth/step/pull and carrier flow shape reads. Run-fit version 4 allows a delayed blitzer to move to his called fit on a visible run key or after a settled mesh. He keeps the assigned rush delay on a dropback.
 - A defender holds the fit until a real release trigger such as a cleared edge, runner past the fit, confirmed flow or a nearby tackle. Pursuit leads the ball with a bounded intercept angle. Slower reaction and intentional open fits can still produce large gains.
-- Zone read models give/keep. QB runs, motion, play action and screens are separate. A post-snap run-or-pass choice with a shared mesh, conflict-defender read and college/high-school timing rules is future work.
+- Zone read models give/keep. The Gun Trips Right **Inside Zone Bubble RPO** shares one mesh and one inside-zone blocking plan. The QB reads the trips-side apex at 0.60 s. A defender stepping into the fit opens the pass only if the bubble has a viable window. The first release frame at least 0.12 s after the pull targets a point behind the line of scrimmage and ahead of the QB. A hold or covered bubble yields a give. These are teaching-model timings.
 
 ## Offensive line, backs and releases
 
@@ -73,7 +73,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 | Coverage | 5 | Version 4 retains its existing deep-cap and back-read coordination. Version 5 adds live man release tracking and formation-relative inside leverage. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
-| Play | 1 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. |
+| Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |
 
 The replay stores the exact configuration, including legacy flags. Capture a fixed seed and a serialized setup before a football change. In tests, assert the expected job, match link, event, position or leverage at a meaningful point. Use a result assertion when the situational result is the case under test. Keep tests for both mirrored hashes, different personnel and historical film. Figures such as high school reaction delays or team-level outcomes need field validation.
 
@@ -82,6 +82,7 @@ The replay stores the exact configuration, including legacy flags. Capture a fix
 - Press and leverage, with release cues and inside position. [USA Football on training the eyes of a defender](https://blogs.usafootball.com/blog/952/training-the-eyes-of-a-defensive-back-in-press-coverage)
 - Force and cutback, with job-based run defense drills. [USA Football on force and cutback](https://blogs.usafootball.com/blog/866/use-these-drills-to-apply-force-and-cutback-rules-to-fit-any-defense)
 - Combo footwork, linebacker keys and the climb. [USA Football on zone combinations](https://blogs.usafootball.com/blog/1344/answering-the-5-most-common-questions-in-zone-combinations)
+- Pairing inside zone with a post-snap bubble read. [USA Football on Doug Patterson’s approach](https://blogs.usafootball.com/blog/3078/breaking-down-doug-patterson-s-repo-play)
 - Coverage examples for inside release help and poach checks. [MatchQuarters on Poach](https://www.matchquarters.com/p/three-coverages-to-carry-this-fall) · [MatchQuarters on Rip/Liz](https://www.matchquarters.com/p/packers-match-3-skinny-steal)
 - College split field Palms and pressure reference examples. [TCU-style split coverage](https://xsosfootball.com/understanding-tcus-4-2-5-defense/) · [Dave Aranda’s replacement pressures](https://www.matchquarters.com/p/aranda-creeper-manual-simulated-pressures)
 - Documented passing and rushing concepts. [Philadelphia’s Mesh and Drive film](https://www.philadelphiaeagles.com/news/eagle-eye-the-frank-reich-effect) · [Oklahoma’s GT Counter](https://www.latimes.com/00000182-dffb-ddea-a1c7-dfff30100000-123) · [College Y-Cross](https://scoutingacademy.com/itp-glossary-y-cross/)

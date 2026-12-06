@@ -1,4 +1,4 @@
-import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=26";
+import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=36";
 
 const at = (...points) => () => points;
 const stem = (depth, endX, endY, release = 0) => x => [[x + release, depth], [endX, endY]];
@@ -57,6 +57,12 @@ const tripsScreen = pass("Trips Bubble Screen", "screen", .94, ["Y", "X", "H", "
   { X: stem(3.5, -12, 10.2), Z: at([21.15, .25], [21.8, 3.5]), H: at([9.7, -.8], [14.5, 2.35]),
     Y: at([14.9, -2.8], [18.8, -2.4], [25, 1.45]), RB: at([-4.65, -2.9], [-8.2, 1.25]) },
   { screen: { target: "Y", escorts: ["Z", "H"], breakAt: .13 } });
+const tripsBubbleRpo = rush("Inside Zone Bubble RPO",
+  "Read the trips-side apex at the mesh. Give inside zone when he stays wide or the bubble is covered. Pull and throw behind the line when he steps into the fit.",
+  { ...inside.run, block: ["Z"] },
+  { ...inside.routes, QB: at([-.8, -4]), Y: at([14.4, -2.95], [22.2, -2.65], [25.1, -2.4]),
+    Z: x => [[x, .9], [x + .85, 2.1]] },
+  { rpo: { target: "Y" }, reference: source.bubbleRpo });
 
 const bunchSpot = pass("Bunch Spot", "quick", 1.22, ["H", "Y", "Z", "X", "RB"],
   "The middle receiver sits at the spot, the inside receiver runs to the flat and the point takes the corner.",
@@ -255,5 +261,6 @@ export const FORMATION_OFFENSE = {
   ...formationCalls("emptyR", "emptyRight", empty, { personnel: "00" }),
   ...formationCalls("emptyL", "emptyLeft", empty, { personnel: "00", mirrored: true }),
   ...formationCalls("emptyBunchR", "emptyBunchRight", emptyBunch, { personnel: "00" }),
-  ...formationCalls("emptyBunchL", "emptyBunchLeft", emptyBunch, { personnel: "00", mirrored: true })
+  ...formationCalls("emptyBunchL", "emptyBunchLeft", emptyBunch, { personnel: "00", mirrored: true }),
+  ...formationCalls("tripsR", "tripsRight", { BubbleRPO: tripsBubbleRpo })
 };

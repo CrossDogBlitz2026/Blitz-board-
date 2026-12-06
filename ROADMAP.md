@@ -78,6 +78,6 @@ Use the current app as the starting point. Run local pilot installs while improv
 
 1. Build the annotated Trips/Bunch exchange matrix and add fixture assertions across both hashes.
 2. Validated active draft and drive transfer with rollback is complete in workspace backup v2.
-3. Add one post-snap RPO install with visible conflict cue, timed give/throw decisions and protection/run-fit regression tests.
+3. The Gun Trips Right inside-zone bubble RPO is complete with a post-snap apex read, film cues and replay, blocking and run-fit regression tests.
 4. Run the five-minute staff workflow and touch test with high school coordinators, then revise the two steps that cause the most friction.
 5. Prototype team schemas after the local playbook and pilot data rules are stable.

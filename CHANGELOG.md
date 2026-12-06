@@ -7,6 +7,7 @@
 - Practice imports tables from PDFs with selectable text. Review shows each extracted call's page and row and flags skipped pages.
 - Practice reads photos and image-only PDF pages with on-device OCR. Coaches can compare extracted calls with the original image and fix uncertain values before importing.
 - Workspace backups carry the current board, drive, replay metadata and drawing grid with the playbook. Restore previews the library additions and requires a choice before replacing the current workspace.
+- Gun Trips Right includes Inside Zone Bubble RPO. The quarterback reads the trips-side apex during the mesh and either gives or pulls for a bubble throw. Film marks the key, decision and release.
 - Staff Install prints QB wristband inserts at an adjustable size. The rep editor can assign call codes, and review flags a code used for different calls.
 - Call sheets group reps by down and distance, field position, or practice period, with the same grouping and QB codes in print and offline HTML.
 - Practice files preserve source cues, planned rep counts, and wristband codes such as `07`. Existing pinned practice files still import.

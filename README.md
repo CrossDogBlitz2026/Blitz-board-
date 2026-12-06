@@ -56,6 +56,12 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 [Private hosted Blitz Board](https://blitz-board-football-plays.zmalakzaygmail-com.chatgpt.site)
 
+## Run the Inside Zone Bubble RPO
+
+Choose **Gun Trips Right → Inside Zone Bubble RPO**. In **Setup → Situation**, use **Own 35**, **1st and 10**, and the **High school** hash profile. Run it against **Cover 3** to see the give and **Nickel Overload** to see the pull for a bubble throw. Both are in **General concepts** on defense. Repeat from the other hash.
+
+After the rep, open **Film** and tap the RPO decision to locate the read defender. The event names the cue that led to the decision. The release and catch or incompletion appear as separate events.
+
 ## Import a practice script
 
 Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, PDF, or photo. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.

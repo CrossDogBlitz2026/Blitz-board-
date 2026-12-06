@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD } from "./situation.js?rev=27";
+import { FIELD } from "./situation.js?rev=36";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -148,7 +148,7 @@ export function finishRead(context, defense, time, reason) {
   if (!context.qbPlan?.review) recordRead(context, scoutWindows(context, defense, time, true), time, null, reason);
 }
 
-function releasePass(window, options, context, time, hot, reason) {
+function releasePass(window, options, context, time, hot, reason, behindLine = false) {
   const { receiver, separation, expected, airDistance, targetPoint, id, onMove, acrossBody } = window;
   const { quarterback, variation, roll } = context;
   const accuracy = .42 + airDistance * .022 + (hot ? .48 : 0) + (onMove ? .13 : 0) + (acrossBody ? .17 : 0);
@@ -156,11 +156,24 @@ function releasePass(window, options, context, time, hot, reason) {
     targetPoint[0] + variation("placement:x:" + id) * accuracy * 2,
     targetPoint[1] + variation("placement:y:" + id) * accuracy * 2
   ];
+  if (behindLine) point[1] = clamp(point[1], quarterback.pos[1] + .08, -.12);
   const label = receiver.player.label;
   recordRead(context, options, time, window, reason);
   context.events.push({ time, text: "QB " + (hot ? "threw hot" : "released") + " to " + label + " · " + reason + " · " + Math.round(expected * 100) + "% model xComp." });
   return { ...window, targetPoint: point, expectedGap: separation, hot, start: time, end: time + window.airTime,
     origin: [...quarterback.pos], catchRoll: roll("catch:" + id), turnoverRoll: roll("pick:" + id) };
+}
+
+export function rpoBubbleWindow(context, defense, time, hot = false) {
+  const [window] = scoutWindows(context, defense, time, hot);
+  if (!window?.targetPoint || context.quarterback.pos[1] >= -.55) return null;
+  const [x, depth] = window.targetPoint;
+  return Math.abs(x) < FIELD.right - .35 && depth <= -.35 && depth >= context.quarterback.pos[1] + .35 ? window : null;
+}
+
+export function releaseRpoBubble(context, defense, time, hot) {
+  const window = rpoBubbleWindow(context, defense, time, hot);
+  return window ? releasePass(window, [window], context, time, hot, "RPO bubble after the mesh", true) : null;
 }
 
 export function choosePass(context, defense, time, { hot, closing, late }) {

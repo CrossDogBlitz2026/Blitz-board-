@@ -1,5 +1,5 @@
-import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=29";
-import { simulate } from "./simulation.js?rev=27";
+import { LOOK_REPS, testGamePlan } from "./game-plan.js?rev=36";
+import { simulate } from "./simulation.js?rev=36";
 
 function repSummary(setup, seed) {
   const { result, pressure, pass, isRun, runFit, rush, scramble } = simulate(setup, { seed, recordFrames: false });

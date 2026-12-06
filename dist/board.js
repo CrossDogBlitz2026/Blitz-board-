@@ -5,39 +5,40 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=27";
+} from "./simulation.js?rev=36";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=27";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=27";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=27";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=36";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=36";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=36";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=27";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=26";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=27";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=36";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=36";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=36";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=27";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=27";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=36";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=36";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
+import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=36";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=34";
-import { readPracticeLibrary } from "./practice.js?rev=29";
-import { readGamePlans } from "./game-plan.js?rev=29";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=35";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=35";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
-import { mountCallLibrary } from "./call-library-ui.js?rev=27";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=27";
-import { mountGamePlan } from "./game-plan-ui.js?rev=29";
-import { analyzeMatchups } from "./analysis.js?rev=29";
-import { readOrder } from "./quarterback.js?rev=27";
+import { mountPractice } from "./practice-ui.js?rev=36";
+import { rpoApex } from "./rpo.js?rev=36";
+import { readPracticeLibrary } from "./practice.js?rev=36";
+import { readGamePlans } from "./game-plan.js?rev=36";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=36";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=36";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=36";
+import { mountCallLibrary } from "./call-library-ui.js?rev=36";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=36";
+import { mountGamePlan } from "./game-plan-ui.js?rev=36";
+import { analyzeMatchups } from "./analysis.js?rev=36";
+import { readOrder } from "./quarterback.js?rev=36";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=27";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=36";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -2562,9 +2563,11 @@ function showLinePlan(open = true) {
   const setup = film() || play;
   const motion = recorded ? recorded.motion : motionPreview;
   const atSnap = motion ? { ...setup, offense: motion.offense, defense: motion.defense } : recorded ? setup : fieldSetup;
-  const run = OFFENSIVE_CALLS[setup.offenseCall].run;
+  const { run, rpo } = OFFENSIVE_CALLS[setup.offenseCall];
   const pass = run ? null : protectionFront(atSnap);
-  const plan = run && (recorded ? recorded.runLine : planRunLine(atSnap, run, optionReadDefender(atSnap, run.read)));
+  const apex = rpo && (recorded ? atSnap.defense.find(player => player.id === recorded.rpo?.key) : rpoApex(atSnap, rpo.target).key);
+  const readID = apex?.id ?? (run && optionReadDefender(atSnap, run.read));
+  const plan = run && (recorded ? recorded.runLine : planRunLine(atSnap, run, readID));
   const editable = !recorded && !seriesRun;
   const lineStyle = COMBO_STYLES[plan?.style];
   const showControls = editable && Boolean(pass || lineStyle);
@@ -2573,7 +2576,8 @@ function showLinePlan(open = true) {
     ? pass.scheme.name + (pass.scheme.slide === "man"
       ? ". Work your matchup. Adjacent blockers can exchange a twist when both are in position."
       : ". Slide " + (pass.direction < 0 ? "left" : "right") + " and protect your gap before helping.")
-    : lineStyle?.cue || "This call uses its assigned blocks and lead paths.";
+    : apex ? "Inside-zone blocks on both answers. QB reads " + defenderName(apex) + " at the mesh."
+      : lineStyle?.cue || "This call uses its assigned blocks and lead paths.";
 
   $("run-combo-control").hidden = !editable || !lineStyle;
   $("pass-help-control").hidden = !editable || !pass || pass.scheme.slide === "man";
@@ -3065,8 +3069,15 @@ async function runStats() {
   const terminated = reps.filter(rep => nextDown(snapshot, rep.result).status === "Turnover on downs" || rep.result.code === "interception").length;
   description.textContent = matchupName(snapshot)
     + " · " + fieldPosition(at.ballOn) + " · " + downAndDistance(at) + " · " + stats.reps + " varied reps.";
-  const metrics = reps[0].isRun ? runMetrics(stats) : passMetrics(stats);
-  if (reps[0].isRun) {
+  const rpo = OFFENSIVE_CALLS[snapshot.offenseCall].rpo;
+  const metrics = rpo ? [
+    ["Give to RB", rate(stats.carries, stats.reps), "—"],
+    ["Pull for bubble", rate(stats.dropbacks, stats.reps), "—"],
+    ["Yards per give", avg(stats.rushYards, stats.carries), "—"],
+    ["Bubble completion rate", rate(stats.complete, stats.attempts), "—"],
+    ["Yards per bubble attempt", avg(stats.passYards, stats.attempts), "—"]
+  ] : reps[0].isRun ? runMetrics(stats) : passMetrics(stats);
+  if (!rpo && reps[0].isRun) {
     const runs = summarizeRuns(reps.map(rep => ({ rep, setup: snapshot })));
     metrics.push(["First contact (yd)", avg(runs.contactYards, runs.contacted), "—"]);
   }
