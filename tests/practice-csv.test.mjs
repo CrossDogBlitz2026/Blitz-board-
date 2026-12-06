@@ -3,20 +3,20 @@ import test from "node:test";
 import { parseScoutChart, planChoices } from "../dist/game-plan.js";
 import { mergePlaybookBackup, serializePlaybookBackup } from "../dist/playbook-backup.js";
 import { PRACTICE_LIMIT, importPractice, linkPracticeRep, makePracticeRep, makeScript, serializePractice, setupPracticeRep } from "../dist/practice.js";
-import { PRACTICE_CSV_TEMPLATE, csvPracticeChoices, csvPracticeFields, readPracticeCSV, reviewCSVRep } from "../dist/practice-csv.js";
+import { PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "../dist/practice-import.js";
 import { createPlay, simulate } from "../dist/simulation.js";
 
-const choices = csvPracticeChoices(createPlay(), []);
+const choices = practiceImportChoices(createPlay(), []);
 const fromCSV = (source, selection = {}) => {
   const { rows, columns } = readPracticeCSV(source);
-  return rows.map(row => reviewCSVRep(csvPracticeFields(row, columns), selection, choices));
+  return rows.map(row => reviewPracticeRep(practiceImportFields(row, columns), selection, choices));
 };
 
 test("CSV import keeps physical line numbers, multiline cues, leading zeros and deliberate repeats", () => {
   const { rows, columns } = readPracticeCSV('\uFEFFPlay,Ball on,Notes,QB code\r\n'
     + 'Cobra,Own 35,"Read the Mike,\r\nthen call ""swap"".",07\r\nCobra,Opp 35,,07\r\n');
   assert.deepEqual(rows.map(row => row.line), [2, 4]);
-  const [first, second] = rows.map(row => reviewCSVRep(csvPracticeFields(row, columns), {}, choices).rep);
+  const [first, second] = rows.map(row => reviewPracticeRep(practiceImportFields(row, columns), {}, choices).rep);
   assert.equal(first.title, second.title);
   assert.equal(first.ballOn, 35);
   assert.equal(second.ballOn, 65);
@@ -29,8 +29,8 @@ test("CSV import keeps physical line numbers, multiline cues, leading zeros and 
 test("nonstandard and duplicate columns require a coach's mapping", () => {
   const { rows, columns } = readPracticeCSV("Team period,Call,Play\nRed zone,Wrong header,Coach label\n");
   assert.equal(columns.title, "");
-  assert.match(reviewCSVRep(csvPracticeFields(rows[0], columns), {}, choices).errors.join(" "), /call name/);
-  const { rep, errors } = reviewCSVRep(csvPracticeFields(rows[0], { ...columns, title: "2", period: "0" }), {}, choices);
+  assert.match(reviewPracticeRep(practiceImportFields(rows[0], columns), {}, choices).errors.join(" "), /call name/);
+  const { rep, errors } = reviewPracticeRep(practiceImportFields(rows[0], { ...columns, title: "2", period: "0" }), {}, choices);
   assert.deepEqual(errors, []);
   assert.equal(rep.title, "Coach label");
   assert.equal(rep.details.period, "Red zone");
@@ -55,16 +55,16 @@ test("the CSV template links a named matchup and preserves an unlinked call for 
 test("ambiguous calls stay printable and a saved matchup can supply the missing situation", () => {
   const savedPlay = createPlay("tripsLVerts", "poach");
   Object.assign(savedPlay, { ballOn: 78, down: 3, toGo: 8 });
-  const catalog = csvPracticeChoices(createPlay(), [{ id: "cobra", kind: "matchup", name: "Cobra", play: savedPlay }]);
-  const ambiguous = reviewCSVRep({ title: "Trips Four Verticals", opponent: "Trips Poach · Solo" }, {}, catalog);
+  const catalog = practiceImportChoices(createPlay(), [{ id: "cobra", kind: "matchup", name: "Cobra", play: savedPlay }]);
+  const ambiguous = reviewPracticeRep({ title: "Trips Four Verticals", opponent: "Trips Poach · Solo" }, {}, catalog);
   assert.equal(ambiguous.rep.play, null);
-  const linked = reviewCSVRep({ title: "Cobra revisit", wristband: "01", hash: "right" }, { matchup: "book:cobra" }, catalog).rep;
+  const linked = reviewPracticeRep({ title: "Cobra revisit", wristband: "01", hash: "right" }, { matchup: "book:cobra" }, catalog).rep;
   assert.equal(linked.title, "Cobra revisit");
   assert.equal(linked.play.offenseCall, "tripsLVerts");
   assert.equal(linked.ballOn, 78);
   assert.equal(linked.down, 3);
   assert.equal(linked.hash, "right");
-  assert.equal(reviewCSVRep({ title: "Cobra" }, { matchup: "text" }, catalog).rep.play, null);
+  assert.equal(reviewPracticeRep({ title: "Cobra" }, { matchup: "text" }, catalog).rep.play, null);
 });
 
 test("bad fields and structural errors have actionable diagnostics", () => {

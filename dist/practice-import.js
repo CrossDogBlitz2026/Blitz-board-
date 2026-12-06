@@ -4,7 +4,7 @@ import { planChoices } from "./game-plan.js?rev=29";
 import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.js?rev=29";
 import { FORMATIONS, OFFENSIVE_CALLS, createPlay } from "./simulation.js?rev=27";
 
-export const PRACTICE_CSV_FIELDS = [
+export const PRACTICE_IMPORT_FIELDS = [
   ["title", "Call", "callname play playname offense offensivecall"],
   ["period", "Period", "segment drill"],
   ["formation", "Formation", "shape"],
@@ -18,7 +18,7 @@ export const PRACTICE_CSV_FIELDS = [
   ["cue", "Coaching cue", "cue notes note coachingpoint"]
 ];
 
-export const PRACTICE_CSV_TEMPLATE = PRACTICE_CSV_FIELDS.map(([, label]) => label).join(",") + "\r\n"
+export const PRACTICE_CSV_TEMPLATE = PRACTICE_IMPORT_FIELDS.map(([, label]) => label).join(",") + "\r\n"
   + 'Trips Four Verticals,Team,Gun Trips Right,stock:poach,1,10,Own 35,Left,2,07,"Watch the safety, then reset."\r\n'
   + 'Goal-line check,Walk-through,,Goal-line front,4,,Opp 3,Middle,1,12,Confirm the call with the staff.\r\n';
 
@@ -34,7 +34,7 @@ export function practiceImportTable(header, rows) {
   if (!header || !rows.length) throw new Error("Use a header row and at least one practice rep.");
   if (rows.length > PRACTICE_LIMIT) throw new Error(`A practice script holds ${PRACTICE_LIMIT} reps. Split the rows into scripts of up to ${PRACTICE_LIMIT}.`);
   const headers = header.fields.map((name, index) => name || `Column ${index + 1}`);
-  const columns = Object.fromEntries(PRACTICE_CSV_FIELDS.map(([field, label, aliases]) => {
+  const columns = Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field, label, aliases]) => {
     const keys = [csvKey(label), ...aliases.split(" ").filter(Boolean)];
     const matches = headers.map((name, index) => keys.includes(csvKey(name)) ? index : -1).filter(index => index >= 0);
     return [field, matches.length === 1 ? String(matches[0]) : ""];
@@ -42,16 +42,16 @@ export function practiceImportTable(header, rows) {
   return { headers, rows, columns };
 }
 
-export function csvPracticeFields(row, columns) {
-  return Object.fromEntries(PRACTICE_CSV_FIELDS.map(([field]) => [field, row.fields[columns[field]] ?? ""]));
+export function practiceImportFields(row, columns) {
+  return Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field]) => [field, row.fields[columns[field]] ?? ""]));
 }
 
 function readRep(fields) {
-  const values = Object.fromEntries(PRACTICE_CSV_FIELDS.map(([field]) => [field, fields[field]?.trim() ?? ""]));
+  const values = Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field]) => [field, fields[field]?.trim() ?? ""]));
   const { title, cue, period, formation, opponent, wristband } = values;
   const errors = [];
   if (!title) errors.push("Enter a call name.");
-  for (const [field, label] of PRACTICE_CSV_FIELDS) {
+  for (const [field, label] of PRACTICE_IMPORT_FIELDS) {
     if (values[field].length > (field === "cue" ? 240 : 70)) errors.push(`${label} is too long.`);
   }
   const down = values.down ? Number(values.down.replace(/^(\d)(?:st|nd|rd|th)(?:\s+down)?$/i, "$1")) : null;
@@ -68,7 +68,7 @@ function readRep(fields) {
   return { rep: { title, cue, down, toGo, ballOn, hash, play: null, ...(Object.keys(details).length ? { details } : {}) }, errors };
 }
 
-export function csvPracticeChoices(board, entries) {
+export function practiceImportChoices(board, entries) {
   const saved = entries.filter(entry => validPracticePlay(entry.play));
   const { offenses, defenses } = planChoices(board, saved);
   const matchups = saved.filter(entry => entry.kind === "matchup")
@@ -94,7 +94,7 @@ function callChoice(choices, raw = "", selected, formation) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-function csvMatchup(fields, selection, choices) {
+function importedMatchup(fields, selection, choices) {
   if (selection.matchup === "text") return null;
   if (selection.matchup || !fields.opponent && !selection.offense && !selection.defense) {
     const saved = callChoice(choices.matchups, fields.title, selection.matchup);
@@ -110,10 +110,10 @@ function csvMatchup(fields, selection, choices) {
   return play;
 }
 
-export function reviewCSVRep(fields, selection, choices) {
+export function reviewPracticeRep(fields, selection, choices) {
   const { rep, errors } = readRep(fields);
   if (errors.length) return { rep: null, errors };
-  const play = csvMatchup({ title: rep.title, ...rep.details }, selection, choices);
+  const play = importedMatchup({ title: rep.title, ...rep.details }, selection, choices);
   if (!play) return { rep, errors };
   const linked = linkPracticeRep(rep, play);
   return linked ? { rep: linked, errors } : { rep: null, errors: ["Choose a ball spot and distance that fit the linked matchup."] };

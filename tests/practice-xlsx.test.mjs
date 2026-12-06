@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { csvPracticeChoices, csvPracticeFields, readPracticeCSV, reviewCSVRep } from "../dist/practice-csv.js";
+import { practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "../dist/practice-import.js";
 import { importPractice, makeScript, serializePractice } from "../dist/practice.js";
 import { readPracticeWorkbook } from "../dist/practice-xlsx.js";
 import { createPlay } from "../dist/simulation.js";
 
 const fixture = readFileSync(new URL("fixtures/practice-script.xlsx", import.meta.url));
-const choices = csvPracticeChoices(createPlay(), []);
+const choices = practiceImportChoices(createPlay(), []);
 
 test("worksheets can be selected even when the first sheet is a cover page", () => {
   const workbook = readPracticeWorkbook(fixture);
@@ -23,7 +23,7 @@ test("worksheets can be selected even when the first sheet is a cover page", () 
 test("Excel uses the physical worksheet row and the displayed numeric and text codes", () => {
   const { rows, columns } = readPracticeWorkbook(fixture).readSheet("Team reps");
   assert.deepEqual(rows.map(row => row.line), [7, 9]);
-  const [linked, printable] = rows.map(row => reviewCSVRep(csvPracticeFields(row, columns), {}, choices).rep);
+  const [linked, printable] = rows.map(row => reviewPracticeRep(practiceImportFields(row, columns), {}, choices).rep);
   assert.equal(linked.play.offenseCall, "tripsRVerts");
   assert.equal(linked.play.defenseCall, "poach");
   assert.equal(linked.details.wristband, "07");
@@ -45,7 +45,7 @@ test("equivalent Excel and CSV rows enter the same review with the same fields",
   const csv = readPracticeCSV(excel.headers.join(",") + "\n"
     + 'Trips Four Verticals,Team,Gun Trips Right,stock:poach,1,10,Own 35,Left,2,07,"Read the safety,\nthen reset."\n'
     + 'Cobra check,Walk-through,,Odd front,,,Opp 35,,1,008,Confirm the front.\n');
-  const fields = table => table.rows.map(row => csvPracticeFields(row, table.columns));
+  const fields = table => table.rows.map(row => practiceImportFields(row, table.columns));
   assert.deepEqual(fields(excel), fields(csv));
 });
 

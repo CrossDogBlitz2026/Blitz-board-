@@ -4,7 +4,7 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=29";
-import { mountPracticeCSV } from "./practice-csv-ui.js?rev=30";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=30";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";
@@ -505,7 +505,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     banner(script.name + " imported as a new script.");
     open();
   }
-  const csv = mountPracticeCSV({ board, book, show, back: open, complete: finishImport });
+  const practiceImport = mountPracticeImport({ board, book, show, back: open, complete: finishImport });
   $("practice-import").addEventListener("click", () => $("practice-file").click());
   $("practice-file").addEventListener("change", async event => {
     const file = event.target.files[0];
@@ -513,18 +513,25 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     if (!file) return;
     const request = ++importRequest;
     const isCSV = /\.csv$/i.test(file.name) || file.type === "text/csv";
+    const isWorkbook = /\.xlsx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     if (file.size > PRACTICE_FILE_LIMIT) {
-      banner("Choose a CSV or Blitz Board practice file up to 6 MB.", true);
+      banner("Choose a CSV, Excel workbook, or Blitz Board practice file up to 6 MB.", true);
       return;
     }
     try {
-      const text = await file.text();
+      const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (request !== importRequest || !$("practice-dialog").open) return;
-      if (isCSV) {
-        csv.open(text, file.name.replace(/\.csv$/i, ""));
+      if (isWorkbook) {
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=30");
+        if (request !== importRequest || !$("practice-dialog").open) return;
+        practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;
       }
-      const script = importPractice(JSON.parse(text));
+      if (isCSV) {
+        practiceImport.openCSV(data, file.name.replace(/\.csv$/i, ""));
+        return;
+      }
+      const script = importPractice(JSON.parse(data));
       if (!script) {
         banner("Choose a Blitz Board practice file.", true);
         return;
@@ -532,7 +539,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       finishImport(script);
     } catch (error) {
       if (request !== importRequest || !$("practice-dialog").open) return;
-      banner(isCSV ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
+      banner(isCSV || isWorkbook ? error.message : "This file couldn’t be read as a Blitz Board practice script.", true);
     }
   });
 

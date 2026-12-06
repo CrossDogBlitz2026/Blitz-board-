@@ -1,5 +1,5 @@
 import { read, utils } from "./sheetjs-0.20.3.js?rev=30";
-import { practiceImportTable } from "./practice-csv.js?rev=30";
+import { practiceImportTable } from "./practice-import.js?rev=30";
 
 export function readPracticeWorkbook(data) {
   const bytes = new Uint8Array(data);

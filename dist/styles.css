@@ -877,12 +877,12 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .practice-status { padding: 7px 8px; border-radius: 6px; background: #edf6ef; color: #245346; }
 .practice-status[data-error="true"] { background: #faf2de; color: #714e20; }
 .practice-status .button { margin-left: 7px; min-height: 35px; }
-.practice-row.practice-csv-row { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
-.practice-csv-include { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
-.practice-csv-include input { width: 20px; height: 20px; accent-color: var(--green); }
-.practice-csv-row .button { min-height: 44px; }
-#practice-csv-fields label:has(textarea) { grid-column: 1 / -1; }
-#practice-csv-links { margin-block: 12px 8px; }
+.practice-row.practice-import-row { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
+.practice-import-include { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
+.practice-import-include input { width: 20px; height: 20px; accent-color: var(--green); }
+.practice-import-row .button { min-height: 44px; }
+#practice-import-fields label:has(textarea) { grid-column: 1 / -1; }
+#practice-import-links { margin-block: 12px 8px; }
 .practice-paper-head { padding: 12px 0 8px; }
 .practice-paper-head h3 { margin: 0 0 3px; font-size: 1.25rem; overflow-wrap: anywhere; }
 .practice-paper-head p { color: var(--muted); font-size: .9rem; }
@@ -1090,7 +1090,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .book-switch button { padding-inline: 7px; }
   .fit-actions .button { padding-inline: 8px; font-size: .85rem; }
   .practice-row { grid-template-columns: 29px minmax(0, 1fr); gap: 4px 7px; }
-  .practice-row.practice-csv-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .practice-row.practice-import-row { grid-template-columns: 44px minmax(0, 1fr); }
   .practice-row-actions { grid-column: 2; }
 }
 @media (max-width: 354px) {
