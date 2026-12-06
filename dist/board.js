@@ -12,26 +12,26 @@ import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldS
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=36";
 import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=36";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=36";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=38";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=36";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=36";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
   checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=36";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=36";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=38";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=36";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=37";
+import { mountPractice } from "./practice-ui.js?rev=38";
 import { rpoApex } from "./rpo.js?rev=36";
-import { readPracticeLibrary } from "./practice.js?rev=36";
-import { readGamePlans } from "./game-plan.js?rev=36";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=36";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=36";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=36";
-import { mountCallLibrary } from "./call-library-ui.js?rev=36";
+import { readPracticeLibrary } from "./practice.js?rev=38";
+import { readGamePlans } from "./game-plan.js?rev=38";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=38";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=38";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=38";
+import { mountCallLibrary } from "./call-library-ui.js?rev=38";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=36";
-import { mountGamePlan } from "./game-plan-ui.js?rev=36";
-import { analyzeMatchups } from "./analysis.js?rev=36";
+import { mountGamePlan } from "./game-plan-ui.js?rev=38";
+import { analyzeMatchups } from "./analysis.js?rev=38";
 import { readOrder } from "./quarterback.js?rev=36";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,

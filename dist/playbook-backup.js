@@ -1,7 +1,7 @@
-import { readCallLibrary } from "./call-library.js?rev=36";
-import { readGamePlans } from "./game-plan.js?rev=36";
-import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=36";
-import { SERIES_CALLERS } from "./series.js?rev=36";
+import { readCallLibrary } from "./call-library.js?rev=38";
+import { readGamePlans } from "./game-plan.js?rev=38";
+import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=38";
+import { SERIES_CALLERS } from "./series.js?rev=38";
 import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, PLAY_VERSION, RUN_FIT_VERSION } from "./situation.js?rev=36";
 
 const format = "blitz-board-backup";

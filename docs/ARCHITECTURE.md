@@ -37,7 +37,7 @@ flowchart TD
 | Replay | setup, seed, coverageVersion, runFitVersion, blockingVersion, playVersion and legacy flags | Preserve the model used to create counted film and pinned practice. The main frame grid runs at 60 Hz. |
 | Drive | start, caller, seed, entries, status | Stores play setup and replay metadata for counted or automatically generated snaps. The current drive is a separate browser record. |
 | Practice script | id, name, hashProfile, reps with title, cue, setup and optional replay | Editable JSON uses a versioned wrapper. Editing setup or field situation removes the old replay pin. |
-| Playbook | ID-keyed offense, defense and matchup entries | Load only the chosen side when saving a side-only entry. Matchups carry both sides and situation. |
+| Playbook | ID-keyed offense, defense and matchup entries with optional tags | Load only the chosen side when saving a side-only entry. Matchups carry both sides and situation. Tags travel on library entries in backups. |
 | Backup | format blitz-board-backup, v1 library and v2 workspace with draft, drive and drawing grid | Library merge adds missing IDs. Replacing the workspace is opt-in. Restore validates the file and rolls back completed writes if a later browser write fails. |
 | Staff install | Standalone HTML with diagrams, cue text and packed film frames | Export represents a copied snapshot. A browser runs the embedded playback and print controls. |
 | Game plan | Named opponent looks, snap counts, situations and references to chosen calls | Completed comparisons share seeds and can become pinned practice reps. Missing saved-call references must be resolved by the coach. |

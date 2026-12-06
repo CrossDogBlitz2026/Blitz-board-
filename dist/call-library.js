@@ -16,12 +16,26 @@ export function validMatchup(play) {
     && Array.isArray(play.defense) && play.defense.length === 11);
 }
 
+export function readCallTags(values) {
+  if (!Array.isArray(values)) return [];
+  const tags = new Map();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const tag = value.normalize().trim().replace(/\s+/g, " ");
+    const key = tag.toLowerCase();
+    if (tag && !tag.includes(",") && !tags.has(key)) tags.set(key, tag);
+  }
+  return [...tags.values()];
+}
+
 export function readCallLibrary(saved) {
   if (!Array.isArray(saved)) return [];
   return saved.flatMap(entry => {
     if (!entry || typeof entry.id !== "string" || !entry.id || typeof entry.name !== "string" || !entry.name.trim() || !validMatchup(entry.play)) return [];
     const kind = Object.hasOwn(CALL_KINDS, entry.kind) ? entry.kind : "matchup";
-    return [{ ...entry, kind }];
+    const { tags, ...call } = entry;
+    const validTags = readCallTags(tags);
+    return [{ ...call, kind, ...(validTags.length ? { tags: validTags } : {}) }];
   });
 }
 

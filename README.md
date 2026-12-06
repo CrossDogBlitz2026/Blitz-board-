@@ -90,6 +90,12 @@ In **Staff install**, choose **Call sheet only** and group by script order, down
 
 **Backed up** starts at your own 10. **Red zone** starts at the opponent 20, and **Goal line** starts at the opponent 5. Rows with missing down, distance, field position, or period stay on the sheet in the applicable unspecified section.
 
+## Organize saved plays for the week
+
+Enter tags such as `Week 6, Red zone` when saving a play. Use **Playbook → Manage** to tag an existing offense, defense, or matchup. Use the same week or opponent tag across the calls you want together.
+
+In **Playbook**, choose **Filter by tag**. The Offense, Defense and Matchups tabs and the text search narrow that view. The search also matches tag text. Both backup formats carry the tags with each saved play.
+
 ## Data during a move
 
 The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.

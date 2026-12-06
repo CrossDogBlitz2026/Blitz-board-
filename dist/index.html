@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=35">
-  <script type="module" src="./board.js?rev=37"></script>
+  <link rel="stylesheet" href="./styles.css?rev=36">
+  <script type="module" src="./board.js?rev=38"></script>
 </head>
 <body>
   <header class="app-header">
@@ -784,6 +784,8 @@
       </div>
       <label class="input-label"><span>Play name</span><input id="play-name" name="play-name" maxlength="70" required autocomplete="off"></label>
       <p id="save-scope" class="dialog-help"></p>
+      <label class="input-label"><span>Tags (separate with commas)</span><input id="play-tags" autocomplete="off" placeholder="Week 6, Red zone"></label>
+      <p class="dialog-help book-error" role="alert" hidden></p>
       <div class="dialog-actions book-actions">
         <button class="button primary" type="submit">Save play</button>
         <button id="save-update" class="button outline" type="submit" hidden>Update saved call</button>
@@ -800,7 +802,8 @@
       <button type="button" data-book-kind="matchup" aria-pressed="false">Matchups</button>
     </div>
     <div class="practice-picker book-search">
-      <label class="input-label"><span>Find a saved play</span><input id="book-search" type="search" placeholder="Name, scheme or formation" autocomplete="off"></label>
+      <label class="input-label"><span>Find a saved play</span><input id="book-search" type="search" placeholder="Name, scheme or tag" autocomplete="off"></label>
+      <label id="book-tag-field" class="input-label" hidden><span>Filter by tag</span><select id="book-tag"></select></label>
       <button id="book-save" class="button outline" type="button">Save current</button>
     </div>
     <div class="practice-actions"><button id="open-library-backup" class="button plain" type="button">Backup and restore</button></div>
@@ -836,12 +839,14 @@
       <div class="dialog-head"><h2 id="book-manage-title">Manage saved play</h2><button id="book-manage-back" type="button" class="button plain" aria-label="Back to playbook">✕</button></div>
       <label class="input-label"><span>Play name</span><input id="book-manage-name" maxlength="70" required autocomplete="off"></label>
       <p id="book-manage-detail" class="dialog-help"></p>
+      <label class="input-label"><span>Tags (separate with commas)</span><input id="book-manage-tags" autocomplete="off" placeholder="Week 6, Red zone"></label>
+      <p class="dialog-help book-error" role="alert" hidden></p>
       <div id="book-split" class="dialog-actions book-actions" hidden>
         <button id="copy-saved-offense" type="button" class="button outline">Save offense copy</button>
         <button id="copy-saved-defense" type="button" class="button outline">Save defense copy</button>
       </div>
       <div class="dialog-actions book-actions">
-        <button type="submit" class="button primary">Save name</button>
+        <button type="submit" class="button primary">Save changes</button>
         <button id="book-remove" type="button" class="button plain">Remove</button>
       </div>
     </form>
