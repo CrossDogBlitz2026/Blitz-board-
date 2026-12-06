@@ -1,4 +1,4 @@
-import { STEP } from "./simulation.js?rev=25";
+import { STEP } from "./simulation.js?rev=26";
 import { gameSituation, hashOffset } from "./situation.js?rev=25";
 
 const round = value => Math.round(value * 100) / 100;

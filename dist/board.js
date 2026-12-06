@@ -1,38 +1,39 @@
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
   PROTECTIONS, QB_RESPONSES, STUNTS, RUSH_MOVES, PERSONNEL, FORMATIONS,
-  createPlay, makeOffense, makeDefense, changePersonnel, pickFormation, formationForCall, callFitsPersonnel,
+  createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=25";
+} from "./simulation.js?rev=26";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
   newDrive, nextDown, applyDriveSnap, playSucceeded } from "./situation.js?rev=25";
 import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=25";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=26";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=25";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=23";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=25";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=26";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=26";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=26";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=25";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=25";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=26";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=26";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=25";
-import { readPracticeLibrary } from "./practice.js?rev=25";
-import { readGamePlans } from "./game-plan.js?rev=25";
-import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=25";
+import { mountPractice } from "./practice-ui.js?rev=26";
+import { readPracticeLibrary } from "./practice.js?rev=26";
+import { readGamePlans } from "./game-plan.js?rev=26";
+import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=26";
 import { downloadText } from "./download.js?rev=25";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=25";
-import { mountCallLibrary } from "./call-library-ui.js?rev=25";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=26";
+import { mountCallLibrary } from "./call-library-ui.js?rev=26";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=25";
-import { mountGamePlan } from "./game-plan-ui.js?rev=25";
-import { analyzeMatchups } from "./analysis.js?rev=25";
+import { mountGamePlan } from "./game-plan-ui.js?rev=26";
+import { analyzeMatchups } from "./analysis.js?rev=26";
 import { readOrder } from "./quarterback.js?rev=25";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
-  defenderName, setDefensePackage } from "./defense-personnel.js?rev=15";
+  defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
   isTightEnd, pressTargetFor } from "./snap-contact.js?rev=25";
@@ -153,10 +154,6 @@ const isRunPlay = (setup = play) => OFFENSIVE_CALLS[setup.offenseCall].type === 
 
 function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
-}
-
-function offensiveConcepts() {
-  return Object.entries(OFFENSIVE_CALLS).filter(([id]) => callFitsPersonnel(id, play.personnel));
 }
 
 function updateCallCard(team, detail, edited) {
@@ -295,24 +292,12 @@ function redo() {
 
 function loadOffense(call) {
   pointIndex = null;
-  play.offenseCall = call;
-  play.formation = formationForCall(call, play.personnel, play.formation);
-  play.offense = makeOffense(call, play.personnel, play.formation, play.hash, play.hashProfile);
-  play.customOffense = false;
-  play.qbRead = "auto";
-  delete play.offenseLabel;
-  delete play.runTempo;
-  delete play.runComboRule;
-  delete play.runComboTag;
-  delete play.qbProgression;
+  play = stockOffense(play, call);
 }
 
 function loadDefense(call) {
   pointIndex = null;
-  play.defenseCall = call;
-  play.defense = makeDefense(call, play.hash, play.hashProfile, play);
-  play.customDefense = false;
-  delete play.defenseLabel;
+  play = stockDefense(play, call);
 }
 
 function loadBoardSetup(setup) {
@@ -353,17 +338,14 @@ function updateMatchup() {
   const defensePackage = DEFENSE_PACKAGES[packageID];
   const rushers = play.defense.filter(player => player.kind === "blitz").length;
   updateCallCard("offense", personnel + " personnel · " + FORMATIONS[formation].name, play.customOffense);
-  const front = runFitSettings(play).front;
-  const frontName = packageID === "even43" && front === "under" ? "4–3 Under"
-    : packageID === "even43" && front === "wide" ? "4–3 Wide 9"
-    : packageID === "odd34" && front === "tite" ? "3–4 Tite" : defensePackage.name;
-  updateCallCard("defense", frontName, play.customDefense);
+  const install = DEFENSE_INSTALLS[defenseInstallKey(play)];
+  updateCallCard("defense", install?.name || defensePackage.name, play.customDefense);
   $("defense-rush-detail").textContent = " · " + rushers + " rushing";
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
   makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), formation);
   makeOptions($("defense-package"), optionPairs(DEFENSE_PACKAGES), packageID);
-  $("defense-package-note").textContent = defensePackage.note;
+  $("defense-package-note").textContent = (install || defensePackage).note;
   makeOptions($("protection"), optionPairs(PROTECTIONS).filter(([id]) => canUseProtection(play, id)), play.protection);
   makeOptions($("qb-response"), optionPairs(QB_RESPONSES), play.qbResponse || "balanced");
   makeOptions($("protection-point"), [["auto", "Auto-detect the front"], ...play.defense.map(p => [p.id, p.label + " · " + p.name])], play.protectionPoint || "auto");
@@ -416,6 +398,7 @@ function setDefenseKind(player, kind) {
 
 function defenseAssignment(player, container) {
   const base = defaultDefenderType(play, player);
+  const aligned = fieldSetup.defense.find(defender => defender.id === player.id);
   const optionsByType = Object.entries(DEFENDER_TYPES).map(([type, { name }]) => [type, type + " · " + name]);
   const personnel = addSelect("Defender in this spot", [["", "Default · " + DEFENDER_TYPES[base].name], ...optionsByType],
     player.defenderType || "", type => {
@@ -468,9 +451,8 @@ function defenseAssignment(player, container) {
   }
   if (player.kind === "blitz") {
     const gaps = player.path.length ? [["custom", "Drawn rush path"], ...optionPairs(GAPS)] : optionPairs(GAPS);
-    const aligned = fieldSetup.defense.find(defender => defender.id === player.id);
     const followsFront = aligned.frontRushX !== undefined;
-    if (defensePackageID(play) !== "nickel" && ["LE", "NT", "DT", "RE"].includes(player.id)) {
+    if (player.frontLane || player.frontRush || defensePackageID(play) !== "nickel" && ["LE", "NT", "DT", "RE"].includes(player.id)) {
       gaps.unshift(["front", followsFront ? "Front default · " + RUN_GAPS[aligned.frontFitGap].name : "Follow front lane"]);
     }
     options.append(
@@ -503,10 +485,12 @@ function defenseAssignment(player, container) {
         }));
     }
   } else if (player.kind === "zone") {
-    const zones = player.path.length ? [["custom", "Drawn zone landmark"], ...optionPairs(ZONES)] : optionPairs(ZONES);
-    options.append(addSelect("Zone landmark", zones, player.path.length ? "custom" : player.zone, zone => {
-      if (zone === "custom") return;
-      changed(() => { player.zone = zone; player.path = []; }, "defense");
+    const zones = optionPairs(ZONES);
+    if (player.frontZone) zones.unshift(["strength", "Follow strength · " + ZONES[aligned.zone].name]);
+    if (player.path.length) zones.unshift(["custom", "Drawn zone landmark"]);
+    options.append(addSelect("Zone landmark", zones, player.path.length ? "custom" : player.frontZone ? "strength" : player.zone, zone => {
+      if (zone === "custom" || zone === "strength") return;
+      changed(() => { player.zone = zone; player.path = []; delete player.frontZone; }, "defense");
     }));
     const job = coveragePreview?.jobs.get(player.id);
     const current = player.matchRule || (player.match ? "vertical" : "call");
@@ -2273,9 +2257,15 @@ function browseConcepts(team) {
   updateTransport();
   librarySide = team;
   const defensive = team === "defense";
+  const section = defensive ? defenseInstallKey(play) : pickFormation(play.personnel, play.formation);
   $("concept-title").textContent = defensive ? "Defensive calls" : "Offensive plays";
   $("concept-search").value = "";
-  makeOptions($("concept-family"), [["", "All calls"], ["saved", "Saved calls"], ...Object.entries(defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS)], "");
+  $("concept-alignment-label").textContent = defensive ? "Defensive front" : "Offensive formation";
+  makeOptions($("concept-alignment"), [
+    ...optionPairs(defensive ? DEFENSE_INSTALLS : FORMATIONS),
+    ["all", defensive ? "All fronts" : "All formations"], ["general", "General concepts"]
+  ], section);
+  makeOptions($("concept-family"), [["", "All call types"], ["saved", "Saved calls"], ...Object.entries(defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS)], "");
   renderConcepts();
   openDialog("concept-dialog");
   $("concept-dialog").scrollTop = 0;
@@ -2290,61 +2280,100 @@ function callSearchText(value) {
     .trim();
 }
 
+function conceptTile(call, current, families) {
+  const tile = document.createElement("article");
+  tile.className = "concept-tile";
+  const button = makeButton("", "concept-card", () => {
+    $("concept-dialog").close();
+    selectBoardCall(librarySide, call.id);
+    $(librarySide + "-call").focus({ preventScroll: true });
+  });
+  const top = document.createElement("span");
+  top.className = "concept-card-top";
+  const name = document.createElement("strong");
+  name.textContent = call.name;
+  const group = document.createElement("span");
+  group.textContent = call.id === current ? "On board" : call.group === "saved" ? "Saved call" : families[call.group];
+  top.append(name, group);
+  const description = document.createElement("span");
+  description.className = "concept-note";
+  description.textContent = call.note;
+  button.append(top, description);
+  if (call.id === current) button.dataset.current = "true";
+  tile.append(button);
+  if (call.reference) {
+    const reference = document.createElement("a");
+    reference.className = "concept-reference";
+    reference.href = call.reference.url;
+    reference.textContent = call.reference.label;
+    reference.target = "_blank";
+    reference.rel = "noopener noreferrer";
+    tile.append(reference);
+  }
+  return tile;
+}
+
 function renderConcepts() {
   const defensive = librarySide === "defense";
   const families = defensive ? DEFENSE_FAMILIES : CONCEPT_GROUPS;
+  const sections = defensive ? DEFENSE_INSTALLS : FORMATIONS;
   const title = play[librarySide + "Label"];
   const edited = defensive ? play.customDefense : play.customOffense;
   const current = title ? "book:" + title.id : !edited && play[librarySide + "Call"];
   const query = callSearchText($("concept-search").value).split(" ").filter(Boolean);
   const family = $("concept-family").value;
+  const alignment = $("concept-alignment").value;
+  const roster = defensive ? DEFENSIVE_CALLS : OFFENSIVE_CALLS;
   const saved = callBook.entries().filter(entry => entry.kind === librarySide).map(entry => ({
-    id: "book:" + entry.id, name: entry.name, group: "saved", note: describeCall(entry)
+    id: "book:" + entry.id, name: entry.name, group: "saved", note: describeCall(entry),
+    section: defensive ? defenseInstallKey(entry.play) : pickFormation(entry.play.personnel, entry.play.formation)
   }));
-  const presets = (defensive ? Object.entries(DEFENSIVE_CALLS) : offensiveConcepts())
-    .filter(([, call]) => Object.hasOwn(families, call.group))
-    .map(([id, { name, group, note, pattern }]) => ({ id, name, group, note, pattern }));
+  const presets = Object.entries(roster).filter(([id, call]) => Object.hasOwn(families, call.group)
+    && (defensive || call.formation || callFitsPersonnel(id, play.personnel)))
+    .map(([id, call]) => ({ ...call, id, section: (defensive ? call.install : call.formation) || "general" }));
   const matching = [...saved, ...presets].filter(call => {
     const label = call.group === "saved" ? "Saved call" : families[call.group];
-    const searchable = callSearchText([call.name, call.pattern, call.note, label].join(" "));
-    return (!family || call.group === family) && query.every(term => searchable.includes(term));
+    const searchable = callSearchText([call.name, call.pattern, call.note, label,
+      installName(librarySide, call.section), call.reference?.label].join(" "));
+    return (alignment === "all" || call.section === alignment) && (!family || call.group === family)
+      && query.every(term => searchable.includes(term));
   });
-  const currentIndex = matching.findIndex(call => call.id === current);
-  if (currentIndex > 0) matching.unshift(matching.splice(currentIndex, 1)[0]);
+
+  const sectionName = alignment === "all" ? "" : sections[alignment]?.name || "General concepts";
   $("concept-summary").textContent = matching.length + (matching.length === 1 ? " call" : " calls")
-    + (defensive || family === "saved" ? "" : " · Presets for " + (play.personnel || "11") + " personnel");
+    + (sectionName ? " · " + sectionName : "");
   const list = $("concept-list");
   list.replaceChildren();
   $("concept-dialog").scrollTop = 0;
   if (!matching.length) {
-    const empty = document.createElement("p");
+    const empty = document.createElement("div");
     empty.className = "concept-empty";
-    empty.textContent = "No matching calls. Try another search or choose All calls.";
-    if (family === "saved" && !saved.length) {
-      empty.textContent = defensive ? "Save a defensive call to see it here." : "Save an offensive play to see it here.";
-    }
+    empty.textContent = family === "saved" && !saved.length
+      ? "Save a call from the board to see it here." : "No calls match these filters.";
+    if (alignment !== "all") empty.append(makeButton(defensive ? "Show all fronts" : "Show all formations", "button outline concept-expand", () => {
+      $("concept-alignment").value = "all";
+      renderConcepts();
+    }));
     list.append(empty);
     return;
   }
+  const bySection = new Map();
   for (const call of matching) {
-    const button = makeButton("", "concept-card", () => {
-      $("concept-dialog").close();
-      selectBoardCall(librarySide, call.id);
-      $(librarySide + "-call").focus({ preventScroll: true });
-    });
-    const top = document.createElement("span");
-    top.className = "concept-card-top";
-    const name = document.createElement("strong");
-    name.textContent = call.name;
-    const group = document.createElement("span");
-    group.textContent = call.id === current ? "On board" : call.group === "saved" ? "Saved call" : families[call.group];
-    top.append(name, group);
-    const description = document.createElement("span");
-    description.className = "concept-note";
-    description.textContent = call.note;
-    button.append(top, description);
-    if (call.id === current) button.dataset.current = "true";
-    list.append(button);
+    if (!bySection.has(call.section)) bySection.set(call.section, []);
+    bySection.get(call.section).push(call);
+  }
+  for (const key of [...Object.keys(sections), "general"]) {
+    const calls = bySection.get(key);
+    if (!calls) continue;
+    if (alignment === "all") {
+      const heading = document.createElement("h3");
+      heading.className = "concept-section";
+      heading.textContent = sections[key]?.name || "General concepts";
+      list.append(heading);
+    }
+    const index = calls.findIndex(call => call.id === current);
+    if (index > 0) calls.unshift(calls.splice(index, 1)[0]);
+    for (const call of calls) list.append(conceptTile(call, current, families));
   }
 }
 
@@ -2893,12 +2922,10 @@ function savedComparisons(team) {
 }
 
 function compareOffenses() {
-  const scenarios = Object.entries(OFFENSIVE_CALLS).filter(([id]) => id !== "blank" && callFitsPersonnel(id, play.personnel)).map(([id, { name }]) => {
-    const formation = formationForCall(id, play.personnel, play.formation);
-    return { name, trial: { ...play, offenseCall: id, formation, offenseLabel: undefined, customOffense: false,
-      qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined, runComboRule: undefined, runComboTag: undefined,
-      offense: makeOffense(id, play.personnel, formation, play.hash, play.hashProfile) } };
-  });
+  const formation = pickFormation(play.personnel, play.formation);
+  const scenarios = Object.entries(OFFENSIVE_CALLS)
+    .filter(([id, call]) => id !== "blank" && callFitsPersonnel(id, play.personnel) && (!call.formation || call.formation === formation))
+    .map(([id, { name }]) => ({ name, trial: { ...stockOffense(play, id), motion: null } }));
   scenarios.unshift(...savedComparisons("offense"));
   return compareScenarios("Offense comparison", "Offense", callName(play, "defense") + " against " + scenarios.length + " offensive plays.", scenarios);
 }
@@ -2925,9 +2952,9 @@ function compareLineRules() {
 }
 
 function compareDefenses() {
-  const scenarios = Object.entries(DEFENSIVE_CALLS).map(([id, { name }]) => ({
-    name, trial: { ...play, defenseCall: id, defenseLabel: undefined, customDefense: false, defense: makeDefense(id, play.hash, play.hashProfile, play) }
-  }));
+  const front = defenseInstallKey(play);
+  const scenarios = Object.entries(DEFENSIVE_CALLS).filter(([, call]) => !call.install || call.install === front)
+    .map(([id, { name }]) => ({ name, trial: stockDefense(play, id) }));
   scenarios.unshift(...savedComparisons("defense"));
   if (play.customDefense) scenarios.unshift({ name: callName(play, "defense") + " · on board", trial: copy(play) });
   const note = "32 matched reps per defense against " + callName(play, "offense") + " at "
@@ -2953,8 +2980,7 @@ function comparePressureLooks() {
   const scenarios = [{ name: callName(play, "defense") + " · on board", trial: copy(play) }];
   for (const defenseCall of calls) {
     if (defenseCall === play.defenseCall && !play.customDefense && !play.runFront) continue;
-    const trial = { ...copy(play), defenseCall, customDefense: false, defenseLabel: undefined, runFront: undefined,
-      defense: makeDefense(defenseCall, play.hash, play.hashProfile, play) };
+    const trial = stockDefense(copy(play), defenseCall, { resetFront: true });
     scenarios.push({ name: DEFENSIVE_CALLS[defenseCall].name, trial });
   }
   return compareScenarios("Compare pressure looks", "Defensive call",
@@ -3253,6 +3279,7 @@ $("browse-concepts").addEventListener("click", () => browseConcepts("offense"));
 $("browse-defenses").addEventListener("click", () => browseConcepts("defense"));
 $("concept-search").addEventListener("input", renderConcepts);
 $("concept-family").addEventListener("change", renderConcepts);
+$("concept-alignment").addEventListener("change", renderConcepts);
 $("review-reads").addEventListener("click", showReads);
 $("seek-read").addEventListener("click", () => {
   $("reads-dialog").close();

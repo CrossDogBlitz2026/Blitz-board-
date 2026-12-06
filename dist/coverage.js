@@ -1,5 +1,5 @@
-import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=23";
-import { readZoneAssignments } from "./coverage-reads.js?rev=25";
+import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=26";
+import { readZoneAssignments } from "./coverage-reads.js?rev=26";
 import { matchReceiver, receiverDistribution } from "./motion.js?rev=25";
 import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=25";
 
@@ -29,7 +29,7 @@ function formationRead(play) {
 }
 
 export function alignCoverage(play) {
-  if (!["stubbie", "box"].includes(play.defenseCall)) return play.defense;
+  if (!["stubbie", "box"].includes(DEFENSIVE_CALLS[play.defenseCall]?.pattern)) return play.defense;
   const read = formationRead(play);
   const trips = read[read.strong];
   const sign = direction(read.strong);

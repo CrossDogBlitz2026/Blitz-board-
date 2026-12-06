@@ -1,6 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, makeDefense, simulate } from "./simulation.js?rev=25";
+import { installName } from "./formation-library.js?rev=26";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, stockDefense, simulate } from "./simulation.js?rev=26";
 import { QUICK_PRESSURE_TIME, dropbackPressure } from "./rep-stats.js?rev=23";
-import { bookMatchup, callName } from "./call-library.js?rev=25";
+import { bookMatchup, callName } from "./call-library.js?rev=26";
 import { applyHash, playSucceeded } from "./situation.js?rev=25";
 
 export const LOOK_LIMIT = 120;
@@ -56,7 +57,8 @@ export function planChoices(board, entries) {
       entry, group: "Saved calls"
     })),
     ...Object.entries(builtIns).filter(([id]) => id !== "blank").map(([id, call]) => ({
-      key: "stock:" + id, name: call.name, type: call.type, id, group: "Built-in calls"
+      key: "stock:" + id, name: call.name, type: call.type, id,
+      group: installName(side, side === "offense" ? call.formation : call.install) || "General concepts"
     }))
   ];
   return {
@@ -232,8 +234,7 @@ function setupOffense(look, choice, board, profile) {
 function setupDefense(setup, choice) {
   if (choice.key === "board") return setup;
   if (choice.entry) return bookMatchup(setup, choice.entry);
-  return { ...setup, defenseCall: choice.id, customDefense: false, defenseLabel: undefined,
-    defense: makeDefense(choice.id, setup.hash, setup.hashProfile, setup), runFront: undefined, runEdge: undefined };
+  return stockDefense(setup, choice.id, { resetFront: true });
 }
 
 export function prepareGamePlan(board, plan, choices, tested) {

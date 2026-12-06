@@ -1,12 +1,12 @@
-import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, blockingPath, blockingPoint, defensePath, protectionFront, protectionJob } from "./simulation.js?rev=25";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, blockingPath, blockingPoint, defensePath, protectionFront, protectionJob } from "./simulation.js?rev=26";
 import { gameSituation, hashOffset } from "./situation.js?rev=25";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=25";
-import { RUN_GAPS, alignRunFront, checkMotionFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=25";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=26";
+import { RUN_GAPS, alignRunFront, checkMotionFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=26";
 import { buildMotion } from "./motion.js?rev=25";
 import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=25";
 import { planRunLine } from "./run-blocking.js?rev=24";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
-import { defenderName } from "./defense-personnel.js?rev=15";
+import { defenderName } from "./defense-personnel.js?rev=26";
 
 const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];

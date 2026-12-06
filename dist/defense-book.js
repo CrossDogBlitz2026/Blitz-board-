@@ -1,3 +1,5 @@
+import { buildDefenseInstalls } from "./formation-defense.js?rev=26";
+
 export const ZONES = {
   flatLeft: { name: "Left flat", point: [-18.5, 4] },
   flatRight: { name: "Right flat", point: [18.5, 4] },
@@ -87,7 +89,7 @@ function cloudCall(side) {
   };
 }
 
-export const DEFENSIVE_CALLS = {
+const BASE_DEFENSIVE_CALLS = {
   overload: {
     name: "Nickel Overload", group: "pressure", note: "Send six with the safety coming from the right edge. One deep defender protects the middle.",
     align: { MIKE: [2.25, 3.4], SS: [11, 3.55], FS: [-.3, 14.75] },
@@ -328,6 +330,8 @@ export const DEFENSIVE_CALLS = {
       WILL: cover("hookLeft"), MIKE: cover("hook"), NCB: cover("hookRight") }
   }
 };
+
+export const DEFENSIVE_CALLS = { ...BASE_DEFENSIVE_CALLS, ...buildDefenseInstalls(BASE_DEFENSIVE_CALLS) };
 
 export function zoneAnchor(player, zone = player.zone) {
   return player.path.at(-1) || ZONES[zone]?.point || [player.x, player.y + 4];

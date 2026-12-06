@@ -71,7 +71,8 @@ export function assignDefender(player, packageID, type = player.defenderType) {
 
 export function setDefensePackage(play, key) {
   play.defensePackage = Object.hasOwn(DEFENSE_PACKAGES, key) ? key : "nickel";
-  if (play.defensePackage === "odd34" && play.runFront !== "tite" || play.runFront === "odd") delete play.runFront;
+  if (play.defensePackage === "odd34" && !["tite", "oddUnder"].includes(play.runFront)
+      || play.defensePackage !== "odd34" && ["odd", "oddUnder"].includes(play.runFront)) delete play.runFront;
   play.defense = play.defense.map(player => assignDefender(player, play.defensePackage));
 }
 

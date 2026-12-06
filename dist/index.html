@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=25">
-  <script type="module" src="./board.js?rev=25"></script>
+  <link rel="stylesheet" href="./styles.css?rev=26">
+  <script type="module" src="./board.js?rev=26"></script>
 </head>
 <body>
   <header class="app-header">
@@ -690,8 +690,9 @@
     <div class="concept-toolbar">
       <div class="dialog-head"><h2 id="concept-title">Offensive plays</h2><button type="button" class="button plain" data-close="concept-dialog" aria-label="Close">✕</button></div>
       <div class="concept-filters">
-        <label class="input-label"><span class="sr-only">Search calls</span><input id="concept-search" type="search" placeholder="Search calls" autocomplete="off"></label>
-        <label class="input-label"><span class="sr-only">Call family</span><select id="concept-family"></select></label>
+        <label class="input-label"><span id="concept-alignment-label">Offensive formation</span><select id="concept-alignment"></select></label>
+        <label class="input-label"><span>Call type</span><select id="concept-family"></select></label>
+        <label class="input-label concept-search"><span class="sr-only">Search calls</span><input id="concept-search" type="search" placeholder="Search calls, concepts or teams" autocomplete="off"></label>
       </div>
       <p class="dialog-help" id="concept-summary" aria-live="polite"></p>
     </div>

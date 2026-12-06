@@ -1,7 +1,7 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, formationForCall, makeOffense, simulate } from "./simulation.js?rev=25";
+import { OFFENSIVE_CALLS, callFitsPersonnel, stockOffense, simulate } from "./simulation.js?rev=26";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { applyDriveSnap, gameSituation } from "./situation.js?rev=25";
-import { bookMatchup, validMatchup } from "./call-library.js?rev=25";
+import { bookMatchup, validMatchup } from "./call-library.js?rev=26";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
@@ -42,11 +42,11 @@ function conceptWeight(id, call, state, recent) {
 export function randomOffensiveCall(play, caller, recent, seed) {
   const state = gameSituation(play);
   const available = Object.entries(OFFENSIVE_CALLS).filter(([id, call]) =>
-    call.group !== "custom" && callFitsPersonnel(id, play.personnel));
+    call.group !== "custom" && callFitsPersonnel(id, play.personnel) && (!call.formation || call.formation === play.formation));
   const pass = repRoll(seed, "run or pass") < passShare(state, caller);
   const preferred = available.filter(([, call]) => call.type === (pass ? "pass" : "run"));
   const pool = preferred.length ? preferred : available;
-  const weighted = pool.map(([id, call]) => ({ id, weight: conceptWeight(id, call, state, recent) }));
+  const weighted = pool.map(([id, call]) => ({ id, weight: conceptWeight(id, call, state, recent) * (call.formation ? 1.55 : 1) }));
   return weightedCall(weighted, repRoll(seed, "offensive concept")).id;
 }
 
@@ -79,14 +79,7 @@ export function scoutOffense(play, drive, seed) {
 function stockSeriesSetup(editor, drive, seed) {
   const recent = drive.entries.slice(-2).map(entry => entry.offense);
   const offenseCall = randomOffensiveCall(editor, drive.caller, recent, seed);
-  const formation = formationForCall(offenseCall, editor.personnel, editor.formation);
-  const setup = {
-    ...editor, offenseCall, formation, customOffense: false, qbRead: "auto", qbProgression: undefined, motion: null, runTempo: undefined,
-    runComboRule: undefined, runComboTag: undefined,
-    offense: makeOffense(offenseCall, editor.personnel, formation, editor.hash, editor.hashProfile)
-  };
-  delete setup.offenseLabel;
-  return setup;
+  return { ...stockOffense(editor, offenseCall), motion: null };
 }
 
 export function nextSeriesSnap(editor, drive, { recordFrames = false } = {}) {

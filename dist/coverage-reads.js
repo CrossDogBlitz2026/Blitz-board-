@@ -1,4 +1,4 @@
-import { ZONES, zoneAnchor } from "./defense-book.js?rev=23";
+import { ZONES, zoneAnchor } from "./defense-book.js?rev=26";
 import { FIELD } from "./situation.js?rev=25";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));

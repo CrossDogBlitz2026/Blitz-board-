@@ -1,4 +1,4 @@
-import { CALL_KINDS, callName, describeCall, matchupName, readCallLibrary } from "./call-library.js?rev=25";
+import { CALL_KINDS, callName, describeCall, matchupName, readCallLibrary } from "./call-library.js?rev=26";
 
 const $ = id => document.getElementById(id);
 const saveHint = {

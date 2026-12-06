@@ -2,15 +2,16 @@ import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectio
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=25";
 import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=25";
+import { FORMATION_OFFENSE } from "./formation-offense.js?rev=26";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
 import { breaksOnPass, buildReadPlan, choosePass, finishRead } from "./quarterback.js?rev=25";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=23";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=25";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=26";
+import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=26";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=25";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=26";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=24";
-import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=15";
+import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
 import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=25";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
@@ -38,6 +39,10 @@ export const FORMATIONS = {
   pistolTripsLeft: { name: "Pistol Trips Left", spots: { QB: [0, -3.85], RB: [0, -7.1], H: [-12.55, -1.65], Y: [-6.75, -1.7] } },
   pistolI: { name: "Pistol I", personnel: "21", spots: { QB: [0, -3.55], RB: [0, -8.15], H: [0, -5.75], Y: [7.4, -1.45],
     X: [-16.6, -.35], Z: [16.6, -.35] } },
+  singlebackAce: { name: "Singleback Ace", underCenter: true, personnel: "12", spots: { QB: [0, -1.33], RB: [0, -7.15],
+    X: [-17.9, -1.55], H: [-6.35, -.35], Y: [6.35, -.35], Z: [17.9, -1.55] } },
+  iRight: { name: "I Formation Right", underCenter: true, personnel: "21", spots: { QB: [0, -1.33], RB: [0, -7.2],
+    X: [-18.4, -.35], H: [0, -3.8], Y: [6.35, -.35], Z: [18.4, -1.55] } },
   emptyRight: { name: "Empty 3×2 Right", empty: true, spots: { H: [-10.8, -1.65], Y: [8.1, -1.65], RB: [14.45, -1.65] } },
   emptyLeft: { name: "Empty 3×2 Left", empty: true, spots: { H: [10.8, -1.65], Y: [-8.1, -1.65], RB: [-14.45, -1.65] } },
   emptyBunchRight: { name: "Empty Bunch Right", empty: true, spots: { H: [-10.8, -1.65], Y: [8.65, -1.8], RB: [12.15, -2.45], Z: [14.2, -.35] } },
@@ -171,6 +176,7 @@ export const OFFENSIVE_CALLS = {
     routes: { QB: [[.05, -4.9], [.9, -1], [2.8, 4.95], [4.5, 13], [4.9, 27]], X: [[-21.8, 15]], H: [[-9, 11]], Y: [[9.7, 10.5]], Z: [[22.6, 16]], RB: [[-4.6, -3.4], [-8, 2.75]] }
   },
   ...BUILT_IN_CONCEPTS,
+  ...FORMATION_OFFENSE,
   blank: { name: "Blank Pass", group: "custom", type: "pass", ready: 1.45, reads: ["X", "Y", "H", "Z", "RB"], routes: {},
     note: "Start with a legal formation and draw your own routes and quarterback path." }
 };
@@ -186,18 +192,21 @@ export function pickFormation(personnel = "11", id) {
 
 export function callFitsPersonnel(call, personnel = "11") {
   const preset = OFFENSIVE_CALLS[call];
-  if (!preset || preset.needsFB && personnel !== "21" || preset.needsTE && (personnel === "10" || personnel === "00")) return false;
+  if (!preset || preset.personnel && preset.personnel !== personnel || preset.needsFB && personnel !== "21" || preset.needsTE && (personnel === "10" || personnel === "00")) return false;
+  if (preset.formation && pickFormation(personnel, preset.formation) !== preset.formation) return false;
   return personnel !== "00" || !preset.needsBack && (preset.type === "pass" || preset.run.carrier === "QB");
 }
 
 export function formationForCall(call, personnel, current) {
   const preset = OFFENSIVE_CALLS[call];
-  return pickFormation(personnel, preset.chips && preset.defaultFormation ? preset.defaultFormation : current);
+  return pickFormation(personnel, preset.formation || (preset.chips && preset.defaultFormation ? preset.defaultFormation : current));
 }
 
 export function makeOffense(call, personnel = "11", shape, hash = "middle", hashProfile) {
   const preset = OFFENSIVE_CALLS[call];
-  const formation = FORMATIONS[pickFormation(personnel, shape || preset.defaultFormation)];
+  const formationID = pickFormation(personnel, shape || preset.formation || preset.defaultFormation);
+  const formation = FORMATIONS[formationID];
+  const install = preset.formation && preset.formation === formationID;
   return offenseLineup.map(([id, label, name, role, x, y, speed]) => {
     const isYReceiver = id === "Y" && (personnel === "10" || personnel === "00");
     const isWReceiver = id === "RB" && personnel === "00";
@@ -208,7 +217,13 @@ export function makeOffense(call, personnel = "11", shape, hash = "middle", hash
     const fullbackSpot = formation.spots?.QB ? [2.75, -5.3] : [2.25, -3.05];
     const defaultSpot = id === "Y" ? [personnel === "12" ? 6.75 : x, -1.45]
       : id === "Z" ? [x, -.35] : extraTE ? [-6.75, -1.45] : fullback ? fullbackSpot : [x, y];
-    const [fx, fy] = formation.spots?.[id] || defaultSpot;
+    const [fx, fy] = (install && preset.installSpots?.[id]) || formation.spots?.[id] || defaultSpot;
+    const route = preset.routes[id];
+    const underCenter = id === "QB" && install && formation.underCenter && !route;
+    const path = underCenter ? preset.type === "run"
+      ? [[Math.sign(preset.run.shift) * .3, -2.45], [Math.sign(preset.run.shift) * .88, -4.15]]
+      : [[0, -3.65], [0, -6.8]]
+      : typeof route === "function" ? route(fx) : (route || []).map(([px, py]) => [px + fx - x, py + fy - y]);
     const blocks = role === "line" || preset.screen?.escorts.includes(id)
       || preset.run?.landmarks?.[id] && !isYReceiver || preset.run?.block?.includes(id) && !isWReceiver;
     const player = {
@@ -217,9 +232,10 @@ export function makeOffense(call, personnel = "11", shape, hash = "middle", hash
       role: fullback ? "back" : isWReceiver ? "receiver" : role, x: fx, y: fy,
       speed: fullback ? 7.45 : position === "TE" ? 7.8 : isYReceiver || isWReceiver ? 8.45 : speed,
       kind: blocks ? "block" : "route",
-      path: (preset.routes[id] || []).map(([px, py]) => clampPoint([px + fx - x, py + fy - y]))
+      path: path.map(clampPoint),
+      ...(preset.runBlocks?.[id] ? { runBlock: preset.runBlocks[id] } : {})
     };
-    if (isWReceiver && preset.routes[id]) {
+    if (isWReceiver && route && !install) {
       const route = preset.group === "shot" ? "streak" : preset.group === "quick" ? "flat" : preset.type === "run" ? "curl" : "out";
       player.path = routeTemplate(player, route);
     }
@@ -230,7 +246,9 @@ export function makeOffense(call, personnel = "11", shape, hash = "middle", hash
 
 export function changePersonnel(play, personnel, shape) {
   const priorPersonnel = play.personnel || "11";
-  if (!callFitsPersonnel(play.offenseCall, personnel)) {
+  const preset = OFFENSIVE_CALLS[play.offenseCall];
+  const shapeID = pickFormation(personnel, shape);
+  if (!callFitsPersonnel(play.offenseCall, personnel) || !play.customOffense && preset.formation && shapeID !== preset.formation) {
     play.offenseCall = "spacing";
     play.customOffense = false;
     play.qbRead = "auto";
@@ -257,9 +275,26 @@ export function changePersonnel(play, personnel, shape) {
     }
   }
   play.personnel = personnel;
-  play.formation = pickFormation(personnel, shape);
+  play.formation = shapeID;
   play.offense = rebuilt;
   if (!canUseProtection(play, play.protection)) play.protection = "five";
+}
+
+export function stockOffense(play, call, personnel = play.personnel || "11", shape = play.formation) {
+  const preset = OFFENSIVE_CALLS[call];
+  if (!callFitsPersonnel(call, personnel)) {
+    personnel = preset.personnel || (preset.needsFB ? "21" : "11");
+  }
+  const formation = formationForCall(call, personnel, shape);
+  const setup = { ...play, offenseCall: call, personnel, formation,
+    offense: makeOffense(call, personnel, formation, play.hash, play.hashProfile),
+    customOffense: false, qbRead: "auto" };
+  for (const field of ["qbProgression", "offenseLabel", "runTempo", "runComboRule", "runComboTag"]) delete setup[field];
+  if (preset.formation) {
+    setup.protection = "five";
+    setup.motion = null;
+  } else if (!canUseProtection(setup, setup.protection)) setup.protection = "five";
+  return setup;
 }
 
 export function makeDefense(call, hash = "middle", hashProfile, prior) {
@@ -271,20 +306,35 @@ export function makeDefense(call, hash = "middle", hashProfile, prior) {
     const player = { id, label, name, role, x: position[0], y: position[1], speed, ...job, path: (job.path || []).map(point => [...point]) };
     const type = prior?.defense?.find(defender => defender.id === id)?.defenderType;
     const personnel = packageID === "nickel" && !type ? player : assignDefender(player, packageID, type);
+    if (packageID === "odd34" && prior?.runFront === "oddUnder") {
+      if (id === "NCB") Object.assign(personnel, { label: "SAM", name: "Sam outside linebacker" });
+      if (id === "DT") Object.assign(personnel, { label: "J", name: "Jack outside linebacker" });
+    }
     return putPlayerOnHash(personnel, hash, hashProfile);
   });
 }
 
+export function stockDefense(play, call, { resetFront = false } = {}) {
+  const preset = DEFENSIVE_CALLS[call];
+  const settings = preset.install
+    ? { defensePackage: preset.defensePackage, runFront: preset.runFront, runEdge: preset.runEdge }
+    : resetFront ? { runFront: undefined, runEdge: undefined } : {};
+  const setup = { ...play, ...settings, defenseCall: call, customDefense: false };
+  delete setup.defenseLabel;
+  setup.defense = makeDefense(call, setup.hash, setup.hashProfile, setup);
+  return setup;
+}
+
 export function createPlay(offenseCall = "mesh", defenseCall = "overload") {
   const preset = OFFENSIVE_CALLS[offenseCall];
-  const personnel = preset.needsFB ? "21" : "11";
-  const formation = pickFormation(personnel, preset.defaultFormation);
-  return {
+  const personnel = preset.personnel || (preset.needsFB ? "21" : "11");
+  const formation = pickFormation(personnel, preset.formation || preset.defaultFormation);
+  return stockDefense({
     offenseCall, defenseCall, protection: "five", qbRead: "auto", qbResponse: "balanced",
     personnel, formation, protectionPoint: "auto", repMode: "varied",
     down: 1, toGo: 10, ballOn: 30, hash: "middle",
-    offense: makeOffense(offenseCall, personnel, formation), defense: makeDefense(defenseCall)
-  };
+    offense: makeOffense(offenseCall, personnel, formation)
+  }, defenseCall);
 }
 
 export function canUseProtection(play, id) {
