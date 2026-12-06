@@ -905,8 +905,13 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 @media (max-width: 560px) {
   .install-assignments { grid-template-columns: minmax(0, 1fr); }
 }
+.call-sheet-group { margin-top: 12px; }
+.call-sheet-group h4 { margin: 0 0 5px; break-after: avoid; }
+.scout-sheet { min-width: 32rem; }
 .scout-sheet td { vertical-align: top; overflow-wrap: anywhere; }
 .scout-sheet small { display: block; margin-top: 4px; }
+.scout-sheet .call-sheet-code { width: 4.5em; font-weight: 750; font-variant-numeric: tabular-nums; }
+.call-sheet-cue { white-space: pre-wrap; }
 #practice-wristband-status { overflow-wrap: anywhere; }
 .wristband-preview { overflow-x: auto; }
 .wristband-inserts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .12in; }
@@ -1164,6 +1169,9 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .scout-card canvas { max-height: 81mm; object-fit: contain; }
   .install-assignments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #practice-paper .table-wrap, .wristband-preview { overflow: visible; }
+  .call-sheet-group { margin: 0 0 4mm; }
+  .scout-sheet { min-width: 0; }
+  .scout-sheet th, .scout-sheet td { font-size: 9pt; padding: 4px 5px; }
   .scout-sheet thead { display: table-header-group; }
   .scout-sheet tr { break-inside: avoid; }
 }

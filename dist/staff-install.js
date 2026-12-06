@@ -1,5 +1,5 @@
 import { STEP } from "./simulation.js?rev=27";
-import { gameSituation, hashOffset } from "./situation.js?rev=27";
+import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=27";
 
 const round = value => Math.round(value * 100) / 100;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, mark =>
@@ -190,6 +190,44 @@ const styles = [
   '@media print{:root,body,header{background:#fff;color:#142c24}header{padding:0 0 4mm}header .meta,.brand{color:#28473a}header h1{font-size:22pt}main,header>div{width:100%;margin:0}nav,button,.film{display:none!important}article{break-inside:avoid;border-color:#a7b6ac;box-shadow:none;margin:0 0 5mm;padding:3mm;font-size:9.5pt}article img{max-height:76mm;object-fit:contain}article h2{font-size:15pt}.assignments{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join("\n");
 
+const callSheetStyles = [
+  '.call-sheet-group{margin:12px 0;break-inside:auto}.call-sheet-group h4{margin:0 0 5px;break-after:avoid;font-size:1.1rem}',
+  '.table-wrap{overflow-x:auto}.scout-sheet{width:100%;min-width:32rem;border-collapse:collapse;background:#fff;font-size:.92rem}.scout-sheet th,.scout-sheet td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}',
+  '.scout-sheet th{color:var(--forest);font-weight:700}.scout-sheet small{display:block;margin-top:3px;color:var(--muted)}.scout-sheet .call-sheet-code{font-weight:750;font-variant-numeric:tabular-nums;width:4.5em}.call-sheet-cue{white-space:pre-wrap}',
+  '@media print{@page{size:letter portrait;margin:.45in}.call-sheet-group{margin:0 0 4mm}.table-wrap{overflow:visible}.scout-sheet{min-width:0;font-size:9pt}.scout-sheet thead{display:table-header-group}.scout-sheet tr{break-inside:avoid}}'
+].join("\n");
+
+export function renderCallSheetSections(groups) {
+  const safe = escapeHTML;
+  return groups.map(({ title, rows }) => {
+    const heading = title ? `<h4>${safe(title)}</h4>` : "";
+    const cells = rows.map(({ number, code, situation, name, detail, cue }) => `<tr><td>${safe(number)}</td>`
+      + `<td class="call-sheet-code">${safe(code || "—")}</td><td>${safe(situation || "—")}</td>`
+      + `<td>${safe(name)}${detail ? `<small>${safe(detail)}</small>` : ""}</td>`
+      + `<td class="call-sheet-cue">${safe(cue || "—")}</td></tr>`).join("");
+    return `<section class="call-sheet-group">${heading}<div class="table-wrap">`
+      + `<table class="scout-sheet" aria-label="${safe(title || "Call sheet")}"><thead><tr>`
+      + '<th scope="col">Rep</th><th scope="col">QB code</th><th scope="col">Situation</th><th scope="col">Call</th><th scope="col">Coaching cue</th>'
+      + `</tr></thead><tbody>${cells}</tbody></table></div></section>`;
+  }).join("");
+}
+
+function staffInstallPage(name, summary, content, scripts, { extraStyles = "", hidePrint = false } = {}) {
+  const safe = escapeHTML;
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<title>' + safe(name) + ' · Blitz Board</title><style>' + styles + extraStyles + '</style></head><body><header><div><section>'
+    + '<p class="brand">BLITZ BOARD</p><h1>' + safe(name) + '</h1><p class="meta">' + safe(summary)
+    + '</p></section><button id="print-install" type="button"' + (hidePrint ? ' hidden' : '') + '>Print or save PDF</button></div></header>'
+    + '<main>' + content + '</main>' + scripts + '</body></html>';
+}
+
+export function renderCallSheetInstall(script, groups) {
+  const count = groups.reduce((total, group) => total + group.rows.length, 0);
+  const summary = count + (count === 1 ? " practice rep" : " practice reps") + " · " + HASH_PROFILES[script.hashProfile].name + " hashes";
+  const print = '<script>document.getElementById("print-install").addEventListener("click", () => window.print());</script>';
+  return staffInstallPage(script.name, summary, renderCallSheetSections(groups), print, { extraStyles: callSheetStyles });
+}
+
 export function renderStaffInstall(script, cards) {
   const safe = escapeHTML;
   const navigation = cards.map((card, index) => '<a href="#rep-' + (index + 1) + '">' + (index + 1) + '. ' + safe(card.title) + '</a>').join("");
@@ -214,11 +252,8 @@ export function renderStaffInstall(script, cards) {
   const clips = JSON.stringify(cards.map(card => card.clip || null)).replace(/</g, "\\u003c");
   const count = cards.length;
   const pinned = cards.filter(card => card.clip).length;
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<title>' + safe(script.name) + ' · Blitz Board</title><style>' + styles + '</style></head><body><header><div><section>'
-    + '<p class="brand">BLITZ BOARD</p><h1>' + safe(script.name) + '</h1><p class="meta">'
-    + count + (count === 1 ? ' practice rep' : ' practice reps') + ' · ' + pinned + (pinned === 1 ? ' pinned replay' : ' pinned replays')
-    + '</p></section><button id="print-install" type="button" hidden>Print or save PDF</button></div></header><main><nav aria-label="Practice reps">'
-    + navigation + '</nav>' + reps + '</main><script type="application/json" id="clips">' + clips + '</script><script>('
-    + watchInstall.toString() + ')();</script></body></html>';
+  const summary = count + (count === 1 ? ' practice rep' : ' practice reps') + ' · ' + pinned + (pinned === 1 ? ' pinned replay' : ' pinned replays');
+  const content = '<nav aria-label="Practice reps">' + navigation + '</nav>' + reps;
+  const scripts = '<script type="application/json" id="clips">' + clips + '</script><script>(' + watchInstall.toString() + ')();</script>';
+  return staffInstallPage(script.name, summary, content, scripts, { hidePrint: true });
 }

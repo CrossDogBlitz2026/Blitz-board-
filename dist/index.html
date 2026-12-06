@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=31">
-  <script type="module" src="./board.js?rev=31"></script>
+  <link rel="stylesheet" href="./styles.css?rev=32">
+  <script type="module" src="./board.js?rev=32"></script>
 </head>
 <body>
   <header class="app-header">
@@ -686,6 +686,7 @@
     <div class="dialog-head practice-screen-only"><h2 id="practice-print-title">Staff install</h2><button id="practice-print-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
     <div class="install-export practice-screen-only">
       <label class="input-label"><span>Include in the install</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense assignments</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option><option value="wristband">QB wristbands</option></select></label>
+      <label id="practice-call-sheet-group-field" class="input-label" hidden><span>Group calls by</span><select id="practice-call-sheet-group"><option value="script">Script order</option><option value="down">Down and distance</option><option value="field">Field position</option><option value="period">Practice period</option></select></label>
       <div id="practice-wristband-size" class="practice-settings-grid" hidden>
         <label class="input-label"><span>Insert width (in)</span><input id="practice-wristband-width" type="number" min=".5" max="7.6" step="any" value="3.5" inputmode="decimal" required></label>
         <label class="input-label"><span>Insert height (in)</span><input id="practice-wristband-height" type="number" min=".5" max="10.1" step="any" value="2" inputmode="decimal" required></label>

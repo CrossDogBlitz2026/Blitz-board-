@@ -7,9 +7,10 @@ import {
 import { mountPracticeImport } from "./practice-import-ui.js?rev=30";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
-import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";
+import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=32";
 import { downloadText, exportStem } from "./download.js?rev=25";
 import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=31";
+import { groupCallSheet } from "./call-sheet.js?rev=32";
 
 const $ = id => document.getElementById(id);
 
@@ -44,10 +45,10 @@ function situationLine(rep) {
   return [spot, distance, HASHES[rep.hash]?.name].filter(Boolean).join(" · ");
 }
 
-function practiceDetails(rep) {
+function practiceDetails(rep, { includeCode = true, includePeriod = true } = {}) {
   const { period, formation, opponent, repetitions, wristband } = rep.details || {};
-  return [period, formation, opponent && `Look ${opponent}`, repetitions && `${repetitions} planned ${repetitions === 1 ? "rep" : "reps"}`,
-    wristband && `QB ${wristband}`].filter(Boolean).join(" · ");
+  return [includePeriod && period, formation, opponent && `Look ${opponent}`, repetitions && `${repetitions} planned ${repetitions === 1 ? "rep" : "reps"}`,
+    includeCode && wristband && `QB ${wristband}`].filter(Boolean).join(" · ");
 }
 
 function repMatchup(rep) {
@@ -299,7 +300,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const meta = [situationLine(rep), practiceDetails(rep), setup && HASH_PROFILES[gameSituation(setup).hashProfile].name].filter(Boolean).join(" · ");
     const matchup = [FORMATIONS[setup?.formation]?.name, repMatchup(rep)].filter(Boolean).join(" · ");
     const assignments = [];
-    if (focus === "list" || !setup) return { setup, title: rep.title, meta, matchup, cue: rep.cue, assignments };
+    if (!setup) return { setup, title: rep.title, meta, matchup, cue: rep.cue, assignments };
     const plan = scoutAssignments(setup, rep.replay);
     if (focus !== "defense" && plan.blocks.length) assignments.push(["Offensive line and reads", plan.blocks]);
     if (focus !== "offense") assignments.push(["Defensive assignments", plan.jobs]);
@@ -342,13 +343,30 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     notice.hidden = false;
   }
 
+  function callSheetSections(script) {
+    const mode = $("practice-call-sheet-group").value;
+    return groupCallSheet(script.reps, mode).map(({ title, rows }) => ({
+      title,
+      rows: rows.map(({ rep, number }) => ({
+        number, code: rep.details?.wristband, situation: situationLine(rep), name: rep.title, cue: rep.cue,
+        detail: [rep.play && repMatchup(rep), practiceDetails(rep, { includeCode: false, includePeriod: mode !== "period" })]
+          .filter(Boolean).join(" · ")
+      }))
+    }));
+  }
+
   function printPreview() {
     const script = current();
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
+    $("install-export-status").textContent = "";
     const wristband = focus === "wristband";
+    const callSheet = focus === "list";
     $("practice-wristband-size").hidden = $("practice-wristband-help").hidden = !wristband;
-    $("practice-export-install").hidden = $("practice-install-help").hidden = $("install-export-status").hidden = wristband;
+    $("practice-call-sheet-group-field").hidden = !callSheet;
+    $("practice-export-install").hidden = $("install-export-status").hidden = wristband;
+    $("practice-install-help").hidden = wristband || callSheet;
+    $("practice-export-install").textContent = callSheet ? "Download call sheet" : "Download staff file";
     if (wristband) {
       wristbandPreview(script, paper);
       return;
@@ -358,29 +376,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const pinned = script.reps.filter(rep => rep.replay).length;
     const header = element("header", "", "practice-paper-head");
     header.append(element("h3", script.name), element("p", script.reps.length + (script.reps.length === 1 ? " rep" : " reps")
-      + " · " + HASH_PROFILES[script.hashProfile].name + " hashes" + (pinned ? " · " + pinned + " pinned in the staff file" : "")));
+      + " · " + HASH_PROFILES[script.hashProfile].name + " hashes" + (!callSheet && pinned ? " · " + pinned + " pinned in the staff file" : "")));
     paper.replaceChildren(header);
-    if (focus === "list") {
-      const wrap = element("div", "", "table-wrap");
-      const table = element("table", "", "scout-sheet");
-      const top = table.createTHead().insertRow();
-      for (const title of ["Rep", "Situation", "Call", "Coaching cue"]) {
-        const th = element("th", title);
-        th.scope = "col";
-        top.append(th);
-      }
-      const rows = table.createTBody();
-      script.reps.forEach((rep, index) => {
-        const row = rows.insertRow();
-        row.insertCell().textContent = index + 1;
-        row.insertCell().textContent = situationLine(rep) || "—";
-        const call = row.insertCell();
-        call.textContent = rep.title;
-        call.append(element("small", [repMatchup(rep), practiceDetails(rep)].filter(Boolean).join(" · ")));
-        row.insertCell().textContent = rep.cue || "—";
-      });
-      wrap.append(table);
-      paper.append(wrap);
+    if (callSheet) {
+      paper.insertAdjacentHTML("beforeend", renderCallSheetSections(callSheetSections(script)));
       return;
     }
     const cards = element("div", "", "scout-cards");
@@ -517,11 +516,11 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   });
 
   $("practice-print-open").addEventListener("click", () => {
-    $("install-export-status").textContent = "";
     show("practice-print-dialog");
     printPreview();
   });
   $("practice-print-focus").addEventListener("change", printPreview);
+  $("practice-call-sheet-group").addEventListener("change", printPreview);
   $("practice-wristband-size").addEventListener("input", printPreview);
   $("practice-print").addEventListener("click", () => window.print());
   $("practice-print-back").addEventListener("click", () => open());
@@ -532,10 +531,15 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     if (focus === "wristband") return;
     const notice = $("install-export-status");
     try {
+      if (focus === "list") {
+        downloadText(exportStem(script.name + " call sheet", "call-sheet") + ".html", renderCallSheetInstall(script, callSheetSections(script)), "text/html;charset=utf-8");
+        notice.textContent = "Call sheet ready. Open the downloaded HTML to print it.";
+        return;
+      }
       const cards = script.reps.map(rep => {
         const { setup, canvas, ...card } = installCard(script, rep, focus);
         return { ...card, diagram: canvas?.toDataURL("image/png"),
-          clip: rep.replay && focus !== "list" ? captureInstallFilm(setup, simulate(setup, rep.replay)) : null };
+          clip: rep.replay ? captureInstallFilm(setup, simulate(setup, rep.replay)) : null };
       });
       downloadText(exportStem(script.name, "staff-install") + ".html", renderStaffInstall(script, cards), "text/html;charset=utf-8");
       notice.textContent = "Staff file ready. Open the downloaded HTML in a browser to play pinned film.";

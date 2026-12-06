@@ -70,6 +70,12 @@ Assign a **Wristband code** in **Edit practice rep** or include it on import. Op
 
 Repeated reps can share a code for the same call. The preview identifies conflicting codes by rep number. The same codes appear on the call sheet and scout cards.
 
+## Group a coaching call sheet
+
+In **Staff install**, choose **Call sheet only** and group by script order, down and distance, field position, or practice period. Each row shows its original rep number, QB code, situation, call, and coaching cue. **Download call sheet** saves the same sections as a standalone HTML file. Use **Print or save PDF** for a paper copy.
+
+**Backed up** starts at your own 10. **Red zone** starts at the opponent 20, and **Goal line** starts at the opponent 5. Rows with missing down, distance, field position, or period stay on the sheet in the applicable unspecified section.
+
 ## Data during a move
 
 The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.
