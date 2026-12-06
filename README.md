@@ -64,6 +64,12 @@ Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **
 
 Excel uses the displayed cell values, so a wristband code formatted as `07` keeps its leading zero. Worksheet row numbers appear in review with gaps for blank rows.
 
+## Print QB wristbands
+
+Assign a **Wristband code** in **Edit practice rep** or include it on import. Open **Staff install** and choose **QB wristbands**. Set the insert width and height for your wrist coach, then use **Print or save PDF** at actual size. The preview uses 3.5 by 2 inches to start and adds inserts as calls fill the space.
+
+Repeated reps can share a code for the same call. The preview identifies conflicting codes by rep number. The same codes appear on the call sheet and scout cards.
+
 ## Data during a move
 
 The Git handoff contains application source, synthetic examples, tests and historical commits. The app’s coaching records live in browser storage, scoped to the site and browser profile.

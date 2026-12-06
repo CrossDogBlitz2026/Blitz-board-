@@ -4,6 +4,7 @@
 
 - Practice imports CSV scripts with column mapping, line-by-line review, and links to stock and saved matchups. Call-only rows print in Staff install and can be linked to the board later.
 - Excel `.xlsx` workbooks use the same review. Coaches can choose a worksheet, see original row numbers, and retain edits while switching sheets before import.
+- Staff Install prints QB wristband inserts at an adjustable size. The rep editor can assign call codes, and review flags a code used for different calls.
 - Practice files preserve source cues, planned rep counts, and wristband codes such as `07`. Existing pinned practice files still import.
 
 ## v27 — Codex handoff and assignment discipline

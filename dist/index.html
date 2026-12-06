@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=30">
-  <script type="module" src="./board.js?rev=30"></script>
+  <link rel="stylesheet" href="./styles.css?rev=31">
+  <script type="module" src="./board.js?rev=31"></script>
 </head>
 <body>
   <header class="app-header">
@@ -655,6 +655,7 @@
     <form id="practice-rep-form">
       <div class="practice-editor">
         <label class="input-label"><span>Call name</span><input id="practice-rep-name" maxlength="70" required autocomplete="off"></label>
+        <label class="input-label"><span>Wristband code</span><input id="practice-rep-wristband" maxlength="70" autocomplete="off"></label>
         <div class="practice-settings-grid">
           <label class="input-label"><span>Ball position</span><select id="practice-rep-spot"></select></label>
           <label class="input-label"><span>Hash mark</span><select id="practice-rep-hash"></select></label>
@@ -684,12 +685,18 @@
   <dialog id="practice-print-dialog" class="practice-dialog" aria-labelledby="practice-print-title">
     <div class="dialog-head practice-screen-only"><h2 id="practice-print-title">Staff install</h2><button id="practice-print-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
     <div class="install-export practice-screen-only">
-      <label class="input-label"><span>Include in the install</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense assignments</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option></select></label>
+      <label class="input-label"><span>Include in the install</span><select id="practice-print-focus"><option value="both">Both sides</option><option value="offense">Offense assignments</option><option value="defense">Defense assignments</option><option value="list">Call sheet only</option><option value="wristband">QB wristbands</option></select></label>
+      <div id="practice-wristband-size" class="practice-settings-grid" hidden>
+        <label class="input-label"><span>Insert width (in)</span><input id="practice-wristband-width" type="number" min=".5" max="7.6" step="any" value="3.5" inputmode="decimal" required></label>
+        <label class="input-label"><span>Insert height (in)</span><input id="practice-wristband-height" type="number" min=".5" max="10.1" step="any" value="2" inputmode="decimal" required></label>
+      </div>
       <div class="practice-actions">
         <button id="practice-export-install" type="button" class="button primary">Download staff file</button>
         <button id="practice-print" type="button" class="button outline">Print or save PDF</button>
       </div>
-      <p class="dialog-help">The staff file opens in a browser and includes pinned replays. The PDF keeps the field diagrams and assignments handy at practice.</p>
+      <p id="practice-install-help" class="dialog-help">The staff file opens in a browser and includes pinned replays. The PDF keeps the field diagrams and assignments handy at practice.</p>
+      <p id="practice-wristband-help" class="dialog-help" hidden>Print at 100% scale and cut along the dashed borders.</p>
+      <p id="practice-wristband-status" class="dialog-help practice-status" role="status" hidden></p>
       <p id="install-export-status" class="dialog-help" role="status"></p>
     </div>
     <section id="practice-paper" aria-label="Print preview"></section>

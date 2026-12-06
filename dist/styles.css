@@ -907,6 +907,33 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 }
 .scout-sheet td { vertical-align: top; overflow-wrap: anywhere; }
 .scout-sheet small { display: block; margin-top: 4px; }
+#practice-wristband-status { overflow-wrap: anywhere; }
+.wristband-preview { overflow-x: auto; }
+.wristband-inserts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .12in; }
+.wristband-insert {
+  flex: 0 0 auto;
+  width: var(--insert-width);
+  height: var(--insert-height);
+  border: 1px dashed #444;
+  padding: .065in .08in;
+  background: #fff;
+  color: #111;
+  font-size: 9pt;
+  line-height: 1.15;
+  break-inside: avoid;
+}
+.wristband-insert dl, .wristband-insert dd { margin: 0; }
+.wristband-insert dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+  gap: .06in;
+  padding: .03in 0;
+  overflow-wrap: anywhere;
+}
+.wristband-insert dl > div + div { border-top: 1px solid #c3c3c3; }
+.wristband-insert dt { font-weight: 750; font-variant-numeric: tabular-nums; }
+.wristband-insert dd { font-weight: 650; }
+.wristband-insert small { display: block; font-size: 8pt; font-weight: 450; }
 
 .notification {
   position: fixed;
@@ -1136,7 +1163,7 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .scout-card { break-inside: avoid; margin-bottom: 7mm; padding: 4mm; border: 1px solid #b7c2ba; }
   .scout-card canvas { max-height: 81mm; object-fit: contain; }
   .install-assignments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #practice-paper .table-wrap { overflow: visible; }
+  #practice-paper .table-wrap, .wristband-preview { overflow: visible; }
   .scout-sheet thead { display: table-header-group; }
   .scout-sheet tr { break-inside: avoid; }
 }

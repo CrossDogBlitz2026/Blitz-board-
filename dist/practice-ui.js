@@ -9,6 +9,7 @@ import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";
 import { downloadText, exportStem } from "./download.js?rev=25";
+import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=31";
 
 const $ = id => document.getElementById(id);
 
@@ -205,6 +206,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const editForm = $("practice-rep-form");
     editForm.reset();
     $("practice-rep-name").value = rep.title;
+    $("practice-rep-wristband").value = rep.details?.wristband || "";
     $("practice-rep-cue").value = rep.cue;
     const unspecified = rep.play ? [] : [["", "Unspecified"]];
     options($("practice-rep-spot"), [...unspecified, ...fieldSpotChoices(rep.ballOn ?? 30)], rep.ballOn ?? "");
@@ -233,9 +235,14 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     title.setCustomValidity(title.value.trim() ? "" : "Enter a call name.");
     if (!rep || !form.reportValidity()) return null;
     const numeric = id => $(id).value ? Number($(id).value) : null;
+    const wristband = $("practice-rep-wristband").value.trim();
+    const details = { ...rep.details };
+    if (wristband) details.wristband = wristband;
+    else delete details.wristband;
     return changePracticeRep(rep, { title: title.value.trim(), cue: $("practice-rep-cue").value.trim(),
       ballOn: numeric("practice-rep-spot"), hash: $("practice-rep-hash").value || null,
-      down: numeric("practice-rep-down"), toGo: numeric("practice-rep-yards") });
+      down: numeric("practice-rep-down"), toGo: numeric("practice-rep-yards"),
+      details: Object.keys(details).length ? details : undefined });
   }
 
   function saveRep(rep) {
@@ -305,10 +312,49 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     return { setup, title: rep.title, meta, matchup, cue: rep.cue, canvas, assignments };
   }
 
+  function wristbandPreview(script, paper) {
+    const notice = $("practice-wristband-status");
+    const print = $("practice-print");
+    const width = $("practice-wristband-width");
+    const height = $("practice-wristband-height");
+    const { calls, conflicts, uncoded } = wristbandCalls(script.reps);
+    const header = element("header", "", "practice-paper-head");
+    header.append(element("h3", script.name));
+    paper.replaceChildren(header);
+    let message;
+    let ready = false;
+    if (conflicts.length) {
+      message = conflicts.map(({ code, reps }) => `Code ${code} has different calls on reps ${reps.join(", ")}.`).join(" ");
+    } else if (!calls.length) {
+      message = "Add a wristband code in Edit practice rep for each call you want on an insert.";
+    } else if (!width.validity.valid || !height.validity.valid) {
+      message = `Use a width from ${Number(width.min)} to ${width.max} in and a height from ${Number(height.min)} to ${height.max} in.`;
+    } else {
+      const { count, overflow } = renderWristbandInserts(paper, calls, { width: width.valueAsNumber, height: height.valueAsNumber });
+      ready = overflow === null;
+      message = ready ? `${count} ${count === 1 ? "insert" : "inserts"} · ${calls.length} ${calls.length === 1 ? "call" : "calls"}`
+        : `Increase the insert size or shorten the call for code ${overflow}.`;
+      if (ready && uncoded) message += `. ${uncoded} ${uncoded === 1 ? "rep needs" : "reps need"} a wristband code.`;
+    }
+    print.disabled = !ready;
+    notice.textContent = message;
+    notice.dataset.error = String(!ready);
+    notice.hidden = false;
+  }
+
   function printPreview() {
     const script = current();
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
+    const wristband = focus === "wristband";
+    $("practice-wristband-size").hidden = $("practice-wristband-help").hidden = !wristband;
+    $("practice-export-install").hidden = $("practice-install-help").hidden = $("install-export-status").hidden = wristband;
+    if (wristband) {
+      wristbandPreview(script, paper);
+      return;
+    }
+    $("practice-wristband-status").hidden = true;
+    $("practice-print").disabled = false;
     const pinned = script.reps.filter(rep => rep.replay).length;
     const header = element("header", "", "practice-paper-head");
     header.append(element("h3", script.name), element("p", script.reps.length + (script.reps.length === 1 ? " rep" : " reps")
@@ -472,16 +518,18 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   $("practice-print-open").addEventListener("click", () => {
     $("install-export-status").textContent = "";
-    printPreview();
     show("practice-print-dialog");
+    printPreview();
   });
   $("practice-print-focus").addEventListener("change", printPreview);
+  $("practice-wristband-size").addEventListener("input", printPreview);
   $("practice-print").addEventListener("click", () => window.print());
   $("practice-print-back").addEventListener("click", () => open());
 
   $("practice-export-install").addEventListener("click", () => {
     const script = current();
     const focus = $("practice-print-focus").value;
+    if (focus === "wristband") return;
     const notice = $("install-export-status");
     try {
       const cards = script.reps.map(rep => {
