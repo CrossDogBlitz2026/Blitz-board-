@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin exact film to a chosen practice script, add a coaching cue, and open the printable staff cards directly from Film.
 - Practice imports CSV scripts with column mapping, line-by-line review, and links to stock and saved matchups. Call-only rows print in Staff install and can be linked to the board later.
 - Excel `.xlsx` workbooks use the same review. Coaches can choose a worksheet, see original row numbers, and retain edits while switching sheets before import.
 - Practice imports tables from PDFs with selectable text. Review shows each extracted call's page and row and flags skipped pages.

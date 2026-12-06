@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=34">
-  <script type="module" src="./board.js?rev=36"></script>
+  <link rel="stylesheet" href="./styles.css?rev=35">
+  <script type="module" src="./board.js?rev=37"></script>
 </head>
 <body>
   <header class="app-header">
@@ -273,7 +273,7 @@
               <button id="review-reads" type="button" class="button outline" hidden>QB reads</button>
               <button id="run-stats" type="button" class="button outline">Run 32 reps</button>
               <button id="replay-rep" type="button" class="button plain" hidden>Replay this rep</button>
-              <button id="pin-practice-rep" type="button" class="button outline" hidden>Pin to practice</button>
+              <button id="pin-practice-rep" type="button" class="button outline" aria-haspopup="dialog" aria-controls="practice-pin-dialog" hidden>Pin to practice</button>
             </div>
             <details id="play-breakdown" class="play-breakdown" open hidden>
               <summary>Play breakdown</summary>
@@ -656,6 +656,20 @@
     </form>
   </dialog>
 
+  <dialog id="practice-pin-dialog" aria-labelledby="practice-pin-title" aria-describedby="practice-pin-matchup">
+    <div class="dialog-head"><h2 id="practice-pin-title">Pin replay to practice</h2><button id="practice-pin-back" type="button" class="button plain" aria-label="Back to Film">✕</button></div>
+    <form id="practice-pin-form" class="practice-editor">
+      <p id="practice-pin-matchup" class="dialog-help"></p>
+      <label class="input-label"><span>Practice script</span><select id="practice-pin-script" autofocus></select></label>
+      <label id="practice-pin-name-field" class="input-label" hidden><span>New script name</span><input id="practice-pin-name" maxlength="70" autocomplete="off"></label>
+      <label class="input-label"><span>Coaching cue</span><textarea id="practice-pin-cue" maxlength="240" rows="2"></textarea></label>
+      <div class="practice-actions">
+        <button id="practice-pin-install" type="submit" class="button primary">Pin and preview cards</button>
+        <button id="practice-pin-save" type="submit" class="button outline">Pin to script</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="practice-rep-dialog" class="practice-dialog" aria-labelledby="practice-rep-title">
     <div class="dialog-head"><h2 id="practice-rep-title">Edit practice rep</h2><button id="practice-rep-back" type="button" class="button plain" aria-label="Back to script">✕</button></div>
     <form id="practice-rep-form">
@@ -702,6 +716,7 @@
         <button id="practice-print" type="button" class="button outline">Print or save PDF</button>
       </div>
       <p id="practice-install-help" class="dialog-help">The staff file opens in a browser and includes pinned replays. The PDF keeps the field diagrams and assignments handy at practice.</p>
+      <p id="practice-print-storage" class="dialog-help practice-status" role="status" data-error="true" hidden>Browser storage is full or unavailable. Download the staff file or go back to Practice to download the editable script.</p>
       <p id="practice-wristband-help" class="dialog-help" hidden>Print at 100% scale and cut along the dashed borders.</p>
       <p id="practice-wristband-status" class="dialog-help practice-status" role="status" hidden></p>
       <p id="install-export-status" class="dialog-help" role="status"></p>

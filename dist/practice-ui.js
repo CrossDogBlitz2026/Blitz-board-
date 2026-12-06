@@ -67,6 +67,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   let activeID = scripts.some(script => script.id === saved?.activeID) ? saved.activeID : scripts[0].id;
   let editing = null;
   let savedLocally = true;
+  let pendingPin = null;
   let pendingImport = null;
 
   const current = () => scripts.find(script => script.id === activeID);
@@ -87,8 +88,8 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     savedLocally = save({ activeID, scripts });
   }
 
-  function updateScript(script) {
-    store(scripts.map(item => item.id === script.id ? script : item));
+  function updateScript(script, selected = activeID) {
+    store(scripts.map(item => item.id === script.id ? script : item), selected);
   }
 
   function appendScript(script) {
@@ -105,16 +106,57 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   }
 
   function pinFilm(play, film) {
-    const script = current();
-    if (script.reps.length >= PRACTICE_LIMIT) {
-      open();
-      banner("This script has 64 reps. Create a new script and pin the film there.", true);
-      return;
+    pendingPin = makePracticeRep(play, undefined, "", film.replay);
+    $("practice-pin-form").reset();
+    $("practice-pin-matchup").textContent = [matchupName(play), situationLine(pendingPin)].join(" · ");
+    const destination = $("practice-pin-script");
+    const choices = scripts.map(script => {
+      const full = script.reps.length >= PRACTICE_LIMIT;
+      const option = new Option(script.name + (full ? " (full)" : ""), script.id);
+      option.disabled = full;
+      return option;
+    });
+    destination.replaceChildren(...choices, new Option("New script…", ""));
+    destination.value = current().reps.length < PRACTICE_LIMIT ? activeID : "";
+    pinDestinationChanged();
+    show("practice-pin-dialog");
+  }
+
+  function pinDestinationChanged() {
+    const newScript = !$("practice-pin-script").value;
+    $("practice-pin-name-field").hidden = !newScript;
+    const name = $("practice-pin-name");
+    name.required = newScript;
+    name.setCustomValidity("");
+  }
+
+  function savePin(event) {
+    event.preventDefault();
+    if (!pendingPin) return;
+    const id = $("practice-pin-script").value;
+    const name = $("practice-pin-name");
+    name.setCustomValidity(!id && !name.value.trim() ? "Enter a script name." : "");
+    if (!event.currentTarget.reportValidity()) return;
+    const rep = { ...pendingPin, cue: $("practice-pin-cue").value.trim() };
+    if (id) {
+      const script = scripts.find(item => item.id === id);
+      if (!script || script.reps.length >= PRACTICE_LIMIT) return;
+      updateScript({ ...script, reps: [...script.reps, rep] }, id);
+    } else {
+      appendScript({ ...makeScript(name.value), hashProfile: gameSituation(rep.play).hashProfile, reps: [rep] });
     }
-    const rep = makePracticeRep(play, undefined, "", film.replay);
-    updateScript({ ...script, reps: [...script.reps, rep] });
-    open(script.id);
-    banner("Pinned this replay to " + script.name + ".");
+    pendingPin = null;
+    banner("Pinned this replay to " + current().name + ".");
+    if (event.submitter === $("practice-pin-install")) {
+      const focus = $("practice-print-focus");
+      if (focus.value === "list" || focus.value === "wristband") focus.value = "both";
+      openPrint();
+    } else open();
+  }
+
+  function returnToFilm() {
+    show("film-dialog");
+    $("pin-practice-rep").focus({ preventScroll: true });
   }
 
   function render() {
@@ -360,6 +402,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
     $("install-export-status").textContent = "";
+    $("practice-print-storage").hidden = savedLocally;
     const wristband = focus === "wristband";
     const callSheet = focus === "list";
     $("practice-wristband-size").hidden = $("practice-wristband-help").hidden = !wristband;
@@ -408,6 +451,24 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     });
     paper.append(cards);
   }
+
+  function openPrint() {
+    show("practice-print-dialog");
+    printPreview();
+  }
+
+  $("practice-pin-script").addEventListener("change", pinDestinationChanged);
+  $("practice-pin-name").addEventListener("input", event => event.target.setCustomValidity(""));
+  $("practice-pin-form").addEventListener("submit", savePin);
+  $("practice-pin-back").addEventListener("click", returnToFilm);
+  const pinDialog = $("practice-pin-dialog");
+  pinDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    returnToFilm();
+  });
+  pinDialog.addEventListener("close", () => {
+    if (!pinDialog.open) pendingPin = null;
+  });
 
   $("practice-scripts").addEventListener("change", event => {
     store(scripts, event.target.value);
@@ -515,10 +576,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     open();
   });
 
-  $("practice-print-open").addEventListener("click", () => {
-    show("practice-print-dialog");
-    printPreview();
-  });
+  $("practice-print-open").addEventListener("click", openPrint);
   $("practice-print-focus").addEventListener("change", printPreview);
   $("practice-call-sheet-group").addEventListener("change", printPreview);
   $("practice-wristband-size").addEventListener("input", printPreview);

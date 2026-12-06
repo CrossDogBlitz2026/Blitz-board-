@@ -51,8 +51,10 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
 2. Turn on Run fits, check the shaded nose and edge assignments, and run the play. Pause for one-frame steps or select an event in Film to jump to it.
-3. Open Practice, load the demo install or pin the current rep, then open Staff install. Download a standalone staff HTML file or print the scout cards.
-4. Use Game plan to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds.
+3. In **Film**, choose **Pin to practice**. Select or name a script and add a coaching cue. **Pin to script** returns to the script. **Pin and preview cards** goes straight to Staff install.
+4. Choose **Download staff file** for a standalone HTML file with the replay and cue, or **Print or save PDF** for scout cards.
+
+Use **Game plan** to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds. Open either film from **Look-by-look** and pin it to the same script to include both clips. To start with three pinned examples, choose **Practice → Load demo install**.
 
 [Private hosted Blitz Board](https://blitz-board-football-plays.zmalakzaygmail-com.chatgpt.site)
 
