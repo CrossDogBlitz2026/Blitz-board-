@@ -4,7 +4,7 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=29";
-import { mountPracticeCSV } from "./practice-csv-ui.js?rev=29";
+import { mountPracticeCSV } from "./practice-csv-ui.js?rev=30";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
 import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";

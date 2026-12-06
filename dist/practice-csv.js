@@ -25,9 +25,14 @@ export const PRACTICE_CSV_TEMPLATE = PRACTICE_CSV_FIELDS.map(([, label]) => labe
 export function readPracticeCSV(text) {
   const [header, ...rows] = csvRows(text);
   if (!rows.length) throw new Error("Choose a CSV with a header row and at least one rep.");
-  if (rows.length > PRACTICE_LIMIT) throw new Error(`A practice script holds ${PRACTICE_LIMIT} reps. Split the CSV into scripts of up to ${PRACTICE_LIMIT} rows.`);
   const extra = rows.find(row => row.fields.slice(header.fields.length).some(Boolean));
   if (extra) throw new Error(`Line ${extra.line} has more cells than the header. Put commas inside quoted fields.`);
+  return practiceImportTable(header, rows);
+}
+
+export function practiceImportTable(header, rows) {
+  if (!header || !rows.length) throw new Error("Use a header row and at least one practice rep.");
+  if (rows.length > PRACTICE_LIMIT) throw new Error(`A practice script holds ${PRACTICE_LIMIT} reps. Split the rows into scripts of up to ${PRACTICE_LIMIT}.`);
   const headers = header.fields.map((name, index) => name || `Column ${index + 1}`);
   const columns = Object.fromEntries(PRACTICE_CSV_FIELDS.map(([field, label, aliases]) => {
     const keys = [csvKey(label), ...aliases.split(" ").filter(Boolean)];
