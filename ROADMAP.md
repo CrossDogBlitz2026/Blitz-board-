@@ -35,7 +35,7 @@ Use the current app as the starting point. Run local pilot installs while improv
 ## 5. Playbook creation and management
 
 - Deliverables. Add folders/tags for formations, game plans, weekly install and season. Add full-workspace export/import and versioned schema with portable search, bulk edit and preserved dependencies.
-- Progress. Saved plays support tags, combined Playbook filters and tag restore in both backup formats.
+- Progress. Saved plays support portable tags and combined Playbook filters. Game Plan can replace an unavailable scout call across the chart while preserving snap counts and situations.
 - Dependencies. Stable IDs and reference repairs for Game Plan and Practice. Explicit rules for conflicts and edited revisions.
 - Acceptance. A coach can migrate a season across browsers, locate a previously used set and restore a copy while preserving a newer record. Broken references surface an editable path to repair.
 - Automated verification. Round-trip current and legacy schema, Draft, Drive and Playbook export fixtures, quota and partial failures, duplicates, corruption, stable references and large libraries.

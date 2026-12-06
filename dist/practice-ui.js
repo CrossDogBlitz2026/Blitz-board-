@@ -4,13 +4,13 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=38";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=38";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=39";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=36";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=38";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=36";
 import { downloadText, exportStem } from "./download.js?rev=25";
 import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=36";
-import { groupCallSheet } from "./call-sheet.js?rev=38";
+import { groupCallSheet } from "./call-sheet.js?rev=39";
 
 const $ = id => document.getElementById(id);
 
@@ -652,7 +652,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       cancelImport.hidden = !documentType;
       if (documentType) {
         banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
-        const { readPracticeDocument } = await import("./practice-ocr.js?rev=38");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=39");
         if (!canReview()) return;
         const table = await readPracticeDocument(file, documentType, {
           signal: request.signal,
@@ -666,7 +666,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (!canReview()) return;
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=38");
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=39");
         if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;

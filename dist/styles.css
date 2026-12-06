@@ -821,6 +821,11 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 }
 .plan-section-head { display: flex; align-items: start; justify-content: space-between; gap: 5px 11px; flex-wrap: wrap; }
 .plan-section-head .dialog-help { margin-block: 4px; }
+.plan-repair-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; padding: 7px; border-radius: 7px; background: #faf2de; }
+.plan-repair-notice .dialog-help { margin: 0; color: #624722; }
+.plan-repair-notice .button, #plan-apply-repair, #plan-repair-close { min-height: 44px; }
+#plan-repair-close { min-width: 44px; }
+#plan-repair-form select { text-overflow: ellipsis; }
 .plan-chart .plan-fold:last-child { margin-bottom: -4px; }
 .plan-scout-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .plan-scout-metrics div { min-width: 0; padding: 8px; border-radius: 7px; background: #eef5ef; }
@@ -835,10 +840,10 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .plan-snap-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .plan-actions, .plan-status-row, .plan-side-key { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
 .plan-actions { margin-top: 5px; }
-.plan-status-row .dialog-help { flex: 1 1 190px; }
+.plan-status-row .dialog-help { flex: 1 1 190px; overflow-wrap: anywhere; }
 .plan-error { color: #943c2d; }
 .plan-comparison .plan-grid, .plan-comparison .plan-picker { margin-top: 8px; }
-.plan-comparison > .dialog-help { margin-bottom: 0; }
+.plan-comparison > .dialog-help { margin-bottom: 0; overflow-wrap: anywhere; }
 .plan-results { border-color: #a6c9b3; }
 .plan-side-key { margin-block: 6px; color: #325749; font-size: .85rem; font-weight: 640; }
 .plan-side-key span { padding: 4px 6px; border-radius: 5px; background: #edf5ee; overflow-wrap: anywhere; }

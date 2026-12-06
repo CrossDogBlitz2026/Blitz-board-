@@ -1,9 +1,9 @@
 import {
   CHART_LIMIT, DOWN_DISTANCE, LOOK_LIMIT, LOOK_REPS, SCOUT_SCOPES, TEST_LIMIT,
   filmCounts, gamePlan, parseScoutChart, planChoices, practicePriority, prepareGamePlan, readGamePlans,
-  sampleGamePlan, scopeLooks, scoutLook, sortedLooks, weightedEvidence
-} from "./game-plan.js?rev=38";
-import { analyzePlan } from "./analysis.js?rev=38";
+  replaceScoutCall, sampleGamePlan, scopeLooks, scoutLook, sortedLooks, unavailableScoutCalls, weightedEvidence
+} from "./game-plan.js?rev=39";
+import { analyzePlan } from "./analysis.js?rev=39";
 import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=36";
 
 const $ = id => document.getElementById(id);
@@ -182,9 +182,9 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     const tested = scoped.slice(0, TEST_LIMIT);
     const offense = new Map(list.offenses.map(choice => [choice.key, choice]));
     const blocked = tested.find(look => offense.get(look.offense)?.type !== look.type);
-    const validDefenses = plan.baseline !== plan.alternate
-      && [plan.baseline, plan.alternate].every(key => list.defenses.some(choice => choice.key === key));
-    return { scoped, tested, blocked, validDefenses };
+    const missingDefenses = ["baseline", "alternate"].filter(slot => !list.defenses.some(choice => choice.key === plan[slot]));
+    const validDefenses = !missingDefenses.length && plan.baseline !== plan.alternate;
+    return { scoped, tested, blocked, validDefenses, missingDefenses };
   }
 
   function fingerprint(plan, list, tested) {
@@ -212,6 +212,9 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     $("plan-empty").hidden = Boolean(ordered.length);
     $("plan-chart-details").hidden = !ordered.length;
     $("plan-splits").hidden = !ordered.length;
+    const repairs = unavailableScoutCalls(ordered, list.offenses);
+    $("plan-repair-notice").hidden = !repairs.length;
+    $("plan-repair-count").textContent = countText(repairs.length, "scout call") + (repairs.length === 1 ? " needs" : " need") + " a replacement.";
     $("plan-split-rows").replaceChildren(...DOWN_DISTANCE.map(([scope, name]) => {
       const split = filmCounts(scopeLooks(ordered, scope));
       const row = document.createElement("tr");
@@ -253,13 +256,19 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     options($("plan-alternate"), list.defenses, plan.alternate);
     options($("plan-scope"), Object.entries(SCOUT_SCOPES).map(([key, name]) => ({ key, name })), plan.scope);
     renderChart(plan, list);
-    const { scoped, tested, blocked, validDefenses } = testView(plan, list);
+    const { scoped, tested, blocked, validDefenses, missingDefenses } = testView(plan, list);
+    const defenseAction = missingDefenses.length === 2 ? "Choose available calls for both defenses."
+      : missingDefenses.length ? "Choose an available " + missingDefenses[0] + " defense."
+      : "Choose two different defensive calls.";
+    for (const slot of ["baseline", "alternate"]) {
+      $("plan-" + slot).setAttribute("aria-invalid", String(missingDefenses.includes(slot)));
+    }
     const used = filmCounts(tested).snaps, available = filmCounts(scoped).snaps;
     const limit = tested.length < scoped.length ? " of " + scoped.length : "";
     $("plan-run").disabled = running || !tested.length || Boolean(blocked) || !validDefenses;
     $("plan-test-count").textContent = !tested.length ? "Add a look in this situation to compare the calls."
-      : blocked ? "Edit the chart and reassign " + blocked.name + " before running this comparison."
-      : !validDefenses ? "Choose two different available defensive calls."
+      : blocked ? "Replace " + blocked.name + " in the scout chart before running this comparison."
+      : !validDefenses ? defenseAction
       : "Testing " + tested.length + limit + " looks · " + used.toLocaleString() + " of " + available.toLocaleString()
         + (plan.source === "example" ? " example snaps" : " charted snaps") + " in this view.";
     if (report && report.key !== fingerprint(plan, list, tested)) clearReport();
@@ -274,6 +283,59 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     render();
     if (!storageOK) announce();
     show("game-plan-dialog");
+  }
+
+  function selectedRepair(offenses) {
+    const id = $("plan-repair-source").value;
+    return unavailableScoutCalls(active().looks, offenses).find(item => item.id === id);
+  }
+
+  function renderReplacement() {
+    const { offenses } = choices();
+    const source = selectedRepair(offenses);
+    if (!source) return;
+    const kind = active().source === "example" ? "example snap" : "charted snap";
+    $("plan-repair-impact").textContent = countText(source.count, "look") + " · " + countText(source.snaps, kind)
+      + ". Choose a " + source.type + " call. Matching situations combine their snap counts.";
+    options($("plan-repair-target"), [
+      { key: "", name: "Choose a replacement call" }, ...offenses.filter(choice => choice.type === source.type)
+    ], "");
+    $("plan-repair-error").hidden = true;
+  }
+
+  function openRepair() {
+    const { offenses } = choices();
+    const sources = unavailableScoutCalls(active().looks, offenses);
+    if (!sources.length) return;
+    options($("plan-repair-source"), sources.map(source => ({
+      key: source.id, name: source.name + " · " + (source.type === "run" ? "Run" : "Pass") + " · " + countText(source.count, "look")
+    })), sources[0].id);
+    renderReplacement();
+    show("plan-repair-dialog");
+  }
+
+  function closeRepair() {
+    open();
+    if (!$("plan-repair-notice").hidden) $("plan-open-repair").focus();
+  }
+
+  function saveRepair(event) {
+    event.preventDefault();
+    const plan = active();
+    const { offenses } = choices();
+    const source = selectedRepair(offenses);
+    if (!source) return closeRepair();
+    const replacement = offenses.find(choice => choice.key === $("plan-repair-target").value);
+    try {
+      const { looks, combined } = replaceScoutCall(plan.looks, source, replacement);
+      const notice = countText(source.count, "look") + " updated with " + replacement.name + "."
+        + (combined ? " " + countText(combined, "matching look") + " combined." : "");
+      update({ ...plan, looks }, notice, () => update(plan, "Previous chart restored."));
+      closeRepair();
+    } catch (error) {
+      $("plan-repair-error").textContent = error.message;
+      $("plan-repair-error").hidden = false;
+    }
   }
 
   function openLook(look) {
@@ -473,6 +535,12 @@ export function mountGamePlan({ read, persist, board, book, show, watch, makePra
     activate(plans[0].id, removed.name + " removed.", true);
   });
   $("plan-undo").addEventListener("click", () => undo?.());
+  $("plan-open-repair").addEventListener("click", openRepair);
+  $("plan-repair-source").addEventListener("change", renderReplacement);
+  $("plan-repair-target").addEventListener("change", () => { $("plan-repair-error").hidden = true; });
+  $("plan-repair-close").addEventListener("click", closeRepair);
+  $("plan-repair-dialog").addEventListener("cancel", event => { event.preventDefault(); closeRepair(); });
+  $("plan-repair-form").addEventListener("submit", saveRepair);
   $("plan-add-look").addEventListener("click", () => openLook());
   $("plan-example").addEventListener("click", () => {
     const sample = sampleGamePlan(choices().offenses);

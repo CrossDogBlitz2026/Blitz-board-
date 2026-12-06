@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#12312a">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=36">
-  <script type="module" src="./board.js?rev=38"></script>
+  <link rel="stylesheet" href="./styles.css?rev=37">
+  <script type="module" src="./board.js?rev=39"></script>
 </head>
 <body>
   <header class="app-header">
@@ -470,6 +470,10 @@
           <div><h3 id="plan-chart-title">Scout chart</h3><p id="plan-chart-count" class="dialog-help"></p></div>
           <button id="plan-add-look" type="button" class="button outline">Add look</button>
         </div>
+        <div id="plan-repair-notice" class="plan-repair-notice" hidden>
+          <p id="plan-repair-count" class="dialog-help"></p>
+          <button id="plan-open-repair" type="button" class="button outline" aria-haspopup="dialog" aria-controls="plan-repair-dialog">Replace scout call</button>
+        </div>
         <div id="plan-scout-metrics" class="plan-scout-metrics" hidden>
           <div><span>Run calls</span><strong id="plan-run-share"></strong></div>
           <div><span>Pass calls</span><strong id="plan-pass-share"></strong></div>
@@ -561,6 +565,17 @@
       <p>These are simulation outcomes for the drawn calls. The model uses its own pressure and player ratings. Edit the source looks to match your opponent’s personnel, formation and assignments.</p>
       <p class="stat-links"><a href="https://www.hudl.com/blog/the-analytics-driven-play-sheet" target="_blank" rel="noopener">High school call sheet example</a> · <a href="https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability" target="_blank" rel="noopener">NFL quick-pressure definition</a></p>
     </details>
+  </dialog>
+
+  <dialog id="plan-repair-dialog" class="coach-dialog" aria-labelledby="plan-repair-title">
+    <div class="dialog-head"><h2 id="plan-repair-title">Replace scout call</h2><button id="plan-repair-close" type="button" class="button plain" aria-label="Back to game plan">✕</button></div>
+    <form id="plan-repair-form" class="drawer-content" aria-describedby="plan-repair-impact">
+      <label class="input-label"><span>Call to replace</span><select id="plan-repair-source" autofocus></select></label>
+      <p id="plan-repair-impact" class="dialog-help" aria-live="polite"></p>
+      <label class="input-label"><span>Replacement call</span><select id="plan-repair-target" required></select></label>
+      <p id="plan-repair-error" class="dialog-help plan-error" role="alert" hidden></p>
+      <div class="plan-actions"><button id="plan-apply-repair" class="button primary" type="submit">Replace call</button></div>
+    </form>
   </dialog>
 
   <dialog id="plan-look-dialog" class="coach-dialog" aria-labelledby="plan-look-title">

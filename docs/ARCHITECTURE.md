@@ -40,7 +40,7 @@ flowchart TD
 | Playbook | ID-keyed offense, defense and matchup entries with optional tags | Load only the chosen side when saving a side-only entry. Matchups carry both sides and situation. Tags travel on library entries in backups. |
 | Backup | format blitz-board-backup, v1 library and v2 workspace with draft, drive and drawing grid | Library merge adds missing IDs. Replacing the workspace is opt-in. Restore validates the file and rolls back completed writes if a later browser write fails. |
 | Staff install | Standalone HTML with diagrams, cue text and packed film frames | Export represents a copied snapshot. A browser runs the embedded playback and print controls. |
-| Game plan | Named opponent looks, snap counts, situations and references to chosen calls | Completed comparisons share seeds and can become pinned practice reps. Missing saved-call references must be resolved by the coach. |
+| Game plan | Named opponent looks, snap counts, situations and references to chosen calls | Completed comparisons share seeds and can become pinned practice reps. A coach can replace an unavailable offensive call across the chart with a call of the same run/pass type. |
 
 The browser stores the app’s draft, playbook, drive, practice, opponent plan and grid preference in localStorage. sessionStorage carries the restore notice across an import reload. Tests create synthetic state in memory and portable fixtures. The source repository contains no production data store.
 

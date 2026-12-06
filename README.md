@@ -56,6 +56,8 @@ Open the local repository folder in Codex, or connect the new GitHub repository 
 
 Use **Game plan** to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds. Open either film from **Look-by-look** and pin it to the same script to include both clips. To start with three pinned examples, choose **Practice → Load demo install**.
 
+If a saved offense becomes unavailable, choose **Replace scout call** in the scout chart. Pick a run or pass call that matches the charted type. The replacement applies throughout the plan. Looks with the same call, down, distance, ball spot and hash combine their snap counts. **Undo** restores the previous chart.
+
 [Private hosted Blitz Board](https://blitz-board-football-plays.zmalakzaygmail-com.chatgpt.site)
 
 ## Run the Inside Zone Bubble RPO

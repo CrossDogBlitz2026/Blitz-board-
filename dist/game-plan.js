@@ -91,6 +91,51 @@ export function scoutLook(choice, fields, id = crypto.randomUUID()) {
 
 const lookKey = look => [look.offense, look.down, look.toGo, look.ballOn, look.hash].join("|");
 
+export function unavailableScoutCalls(looks, offenses) {
+  const types = new Map(offenses.map(choice => [choice.key, choice.type]));
+  const calls = new Map();
+  for (const look of looks) {
+    if (types.get(look.offense) === look.type) continue;
+    const id = JSON.stringify([look.offense, look.type]);
+    if (!calls.has(id)) {
+      calls.set(id, { id, offense: look.offense, type: look.type, name: look.name, count: 0, snaps: 0 });
+    }
+    const call = calls.get(id);
+    call.count++;
+    call.snaps += look.snaps;
+  }
+  return [...calls.values()];
+}
+
+export function replaceScoutCall(looks, source, choice) {
+  if (!choice || choice.type !== source.type || choice.key === source.offense) {
+    throw new Error("Choose a different " + source.type + " call.");
+  }
+  const next = [...looks];
+  const targets = new Map();
+  for (const [index, look] of looks.entries()) {
+    if (look.offense === choice.key && look.type === choice.type) targets.set(lookKey(look), index);
+  }
+  let combined = 0;
+  for (const [index, look] of looks.entries()) {
+    if (look.offense !== source.offense || look.type !== source.type) continue;
+    const replacement = { ...look, offense: choice.key, name: choice.name };
+    const key = lookKey(replacement);
+    const target = targets.get(key);
+    if (target === undefined) {
+      next[index] = replacement;
+      targets.set(key, index);
+      continue;
+    }
+    const snaps = next[target].snaps + look.snaps;
+    if (!validSnaps(snaps)) throw new Error("A matching situation would exceed 10,000 snaps. Choose a different replacement.");
+    next[target] = { ...next[target], name: choice.name, snaps };
+    next[index] = null;
+    combined++;
+  }
+  return { looks: next.filter(Boolean), combined };
+}
+
 export function sampleGamePlan(offenses) {
   const plan = gamePlan("Example opponent plan", "example");
   const rows = [
@@ -173,7 +218,7 @@ export function filmCounts(looks) {
 }
 
 function setupOffense(look, choice, board, profile) {
-  if (!choice) throw new Error("Restore or replace the missing offense for " + look.name + ".");
+  if (!choice || choice.type !== look.type) throw new Error("Replace the unavailable scout call " + look.name + ".");
   const { ballOn, down, toGo, hash } = look;
   const setup = { ...structuredClone(board), ballOn, down, toGo };
   applyHash(setup, hash, profile);
