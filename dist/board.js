@@ -5,39 +5,39 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=27";
+} from "./simulation.js?rev=28";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=27";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=27";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=27";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=28";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=28";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=28";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=27";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=28";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=26";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=27";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=28";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=27";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=27";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=28";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=28";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=24";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=27";
-import { readPracticeLibrary } from "./practice.js?rev=27";
-import { readGamePlans } from "./game-plan.js?rev=27";
-import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=27";
+import { mountPractice } from "./practice-ui.js?rev=28";
+import { readPracticeLibrary } from "./practice.js?rev=28";
+import { readGamePlans } from "./game-plan.js?rev=28";
+import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "./playbook-backup.js?rev=28";
 import { downloadText } from "./download.js?rev=25";
-import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=27";
-import { mountCallLibrary } from "./call-library-ui.js?rev=27";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=27";
-import { mountGamePlan } from "./game-plan-ui.js?rev=27";
-import { analyzeMatchups } from "./analysis.js?rev=27";
-import { readOrder } from "./quarterback.js?rev=27";
+import { bookMatchup, callName, describeCall, matchupName, restoreSavedDefense, validMatchup } from "./call-library.js?rev=28";
+import { mountCallLibrary } from "./call-library-ui.js?rev=28";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=28";
+import { mountGamePlan } from "./game-plan-ui.js?rev=28";
+import { analyzeMatchups } from "./analysis.js?rev=28";
+import { readOrder } from "./quarterback.js?rev=28";
 import { mountBoardShell } from "./board-shell.js?rev=17";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=27";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=28";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");

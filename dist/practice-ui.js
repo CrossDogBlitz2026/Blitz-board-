@@ -1,12 +1,12 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=27";
-import { FORMATIONS, simulate } from "./simulation.js?rev=27";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=28";
+import { FORMATIONS, simulate } from "./simulation.js?rev=28";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=27";
-import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=27";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=27";
-import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=27";
+} from "./practice.js?rev=28";
+import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=28";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=28";
+import { captureInstallFilm, renderStaffInstall } from "./staff-install.js?rev=28";
 import { downloadText, exportStem } from "./download.js?rev=25";
 
 const $ = id => document.getElementById(id);

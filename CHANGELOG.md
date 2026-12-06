@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Coverage v6 keeps Trips Poach, Rip/Liz and Bunch Box safeties over live inside releases until the assigned helper has leverage. Film marks the handoff at the frame where help is ready.
+- Added a mirrored Trips and Bunch exchange matrix, v27 replay snapshots and a pinned Trips Poach practice rep for review. [Exchange matrix and practice rep](docs/TRIPS_BUNCH_COVERAGE.md)
+
 ## v27 — Codex handoff and assignment discipline
 
 - Prepared project instructions, local setup and release checks, architecture and engine docs, technical audit, prioritized issues, commercial plan and ten-stage roadmap.
