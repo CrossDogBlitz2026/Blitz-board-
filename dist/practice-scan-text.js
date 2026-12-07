@@ -1,4 +1,4 @@
-import { positionedLines } from "./practice-document-table.js?rev=54";
+import { positionedLines } from "./practice-document-table.js?rev=55";
 
 export function scannedPracticePage(tsv, number, height) {
   const parts = [];

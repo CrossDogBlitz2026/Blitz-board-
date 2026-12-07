@@ -1,4 +1,4 @@
-import { finishRead, rpoBubbleWindow } from "./quarterback.js?rev=54";
+import { finishRead, rpoBubbleWindow } from "./quarterback.js?rev=55";
 
 export const RPO_PULL_TIME = .12;
 

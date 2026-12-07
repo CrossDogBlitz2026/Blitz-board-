@@ -69,6 +69,16 @@ Save the six-rep script to Files. In **Practice → Script settings and sharing 
 
 Grade the rusher, the throwing lane and the QB’s timing separately from whether the pass is completed. Independent coach grades are pending. [Hot-read regressions](tests/qb-hot.test.mjs)
 
+## Review third-down decisions
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script**, then tap **Open on field**. Each rep runs Four Verticals against Cross Dog at the offense’s 30-yard line. The play, defense and seed stay paired while the distance changes. [Third-down review script](docs/examples/third-down-coach-review.json)
+
+- On **third-and-5**, run rep 1 and open **Film → QB reads**. The QB throws to RB at **1.37 s** with room to reach the marker after the catch.
+- On **third-and-10**, run rep 2 and compare the table. RB is short of the marker and the QB throws to Y beyond it.
+- On **third-and-28**, run rep 3. In **Film → Play breakdown**, compare the first hot scan at **1.37 s** with the release at **1.60 s**. The QB checks down as the end closes. Reps 4–6 repeat the three distances on the right hash.
+
+Grade each decision with the projected catch point, available lane and pressure timing. Independent coach grades are pending. [Third-down regressions](tests/qb-third-down.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

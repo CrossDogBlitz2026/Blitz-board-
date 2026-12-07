@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On third down the QB favors a viable conversion and checks down when the catch can reach the marker or time runs out. Film explains the choice. Added paired distance reviews on both high school hashes.
 - QB hot reads account for defenders in the throwing lane. Film identifies the rusher who triggered the read. Added paired five- and six-man protection reps on both high school hashes and preserved existing pinned film.
 - Cover 0 sets automatic man defenders inside their assigned receivers. Its 3–4 Under front can reset after a shift while man defenders stay with their keys. Added an Empty review of Cover 0, post help and the front reset on both high school hashes.
 - Cover 3 Match hook defenders retain a shallow crosser through the overlap until the receiving hook is free and in range. Film marks the hold and the handoff. Added a four-rep Empty Mesh review on both high school hashes.

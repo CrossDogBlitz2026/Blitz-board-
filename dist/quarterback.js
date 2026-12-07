@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION } from "./situation.js?rev=54";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=55";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -40,6 +40,7 @@ function throwReaction(defender) {
 
 const BREAK_RANGE = 5.85;
 const OBSTRUCTED_LANE = .47;
+const MARKER_TOLERANCE = .10;
 
 function holdingCoverage(defender, receiver, depth) {
   const job = defender.coverage;
@@ -114,7 +115,7 @@ function scoutWindows(context, defense, time, hot) {
     const expected = clamp(expectedCompletion(flight.airDistance, separation, hot, boundary)
       - lane * .17 - (onMove ? .035 : 0) - (acrossBody ? .055 : 0), .05, .97);
     const availableYac = Math.min(5, Math.max(0, separation - 1.15) * 1.05);
-    const canConvert = depth >= atMarker - .10 || depth + availableYac >= atMarker + .25;
+    const canConvert = depth >= atMarker - MARKER_TOLERANCE || depth + availableYac >= atMarker + .25;
     const clear = separation >= 3.65 && lane < .32 && expected >= .62;
     const isHot = depth <= 13.5 && depth >= -8.5 && flight.airTime <= 1.03;
     const value = expected + clamp((depth - 3) * .007, -.075, .125)
@@ -183,6 +184,7 @@ export function choosePass(context, defense, time, { hot, closing, late, rusher 
   const quick = play.qbResponse === "quick";
   const aggressive = play.qbResponse === "aggressive";
   const early = time < plan.ready;
+  const thirdDown = context.playVersion >= THIRD_DOWN_PLAY_VERSION && play.down === 3;
   const fourthDown = context.playVersion >= 1 && play.down === 4;
   const screenTime = plan.screen && time >= plan.ready - .08;
   if (early && !hot && !screenTime && time < plan.ready - .20) return null;
@@ -193,13 +195,23 @@ export function choosePass(context, defense, time, { hot, closing, late, rusher 
   const live = options.filter(window => !window.blocked);
   if (!live.length) return null;
   const laneAwareHot = hot && context.playVersion >= HOT_READ_PLAY_VERSION;
-  const available = laneAwareHot ? live.filter(window => window.lane < OBSTRUCTED_LANE) : live;
-  const release = (window, why) => releasePass(window, options, context, time, hot, why);
+  const available = laneAwareHot || thirdDown ? live.filter(window => window.lane < OBSTRUCTED_LANE) : live;
   const top = candidates => candidates.reduce((best, option) => !best || option.value > best.value ? option : best, null);
   const screen = screenTime ? live.find(option => option.id === plan.screen && option.targetPoint[1] <= .05) : null;
-  if (screen && screen.expected >= (hot ? .28 : .37) && (!fourthDown || screen.canConvert)) return release(screen, "Designed screen");
+  if (screen && screen.expected >= (hot ? .28 : .37) && (!fourthDown || screen.canConvert)) {
+    return releasePass(screen, options, context, time, hot, "Designed screen");
+  }
   if (plan.screen && time < plan.ready + .28 && !hot) return null;
 
+  const release = (window, why) => {
+    if (thirdDown && window.canConvert) {
+      why = window.targetPoint[1] >= play.toGo - MARKER_TOLERANCE
+        ? "Third-down conversion window" : "Room to reach the marker after the catch";
+    } else if (thirdDown) {
+      why = closing ? "Short outlet as pressure closed" : "Short outlet at the end of the progression";
+    }
+    return releasePass(window, options, context, time, hot, why);
+  };
   if (hot) {
     if (!plan.hotLogged) {
       plan.hotLogged = true;
@@ -214,7 +226,14 @@ export function choosePass(context, defense, time, { hot, closing, late, rusher 
       if (conversion) return release(conversion, "Fourth-down conversion window under pressure");
       if (!closing && !late && time < 2.53) return null;
     }
-    const bestHot = fourthDown ? null : top(available.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
+    const hotFloor = aggressive ? .36 : .45;
+    const quickOutlets = fourthDown ? [] : available.filter(option => option.isHot && option.expected >= hotFloor);
+    let bestHot = null;
+    if (thirdDown) {
+      bestHot = top(quickOutlets.filter(option => option.canConvert))
+        || top(available.filter(option => option.canConvert && option.expected >= hotFloor && (!early || option.clear)));
+    }
+    if (!bestHot && (!thirdDown || closing || late)) bestHot = top(quickOutlets);
     if (bestHot) return release(bestHot, "Hot answer under pressure");
     if (early && !late) return null;
   }
@@ -233,7 +252,7 @@ export function choosePass(context, defense, time, { hot, closing, late, rusher 
   if (movingOn) {
     const threshold = late || closing ? (aggressive || play.down === 4 ? .27 : .34) : .49;
     const viable = available.filter(window => window.expected >= threshold && (!fourthDown || window.canConvert));
-    const best = top(viable);
+    const best = (thirdDown && top(viable.filter(window => window.canConvert))) || top(viable);
     if (best) return release(best, fourthDown ? "Fourth-down conversion window" : best.clear ? "Clearest late window" : closing ? "Outlet before pressure" : "Best available outlet");
     if (fourthDown && (closing || late)) {
       // On the last down, a forced conversion throw can still be better than taking a sack.
@@ -248,7 +267,7 @@ export function choosePass(context, defense, time, { hot, closing, late, rusher 
   plan.nextLook = time + (quick ? .17 : .25) + variation("read:" + read) * .085;
   const floor = (aggressive ? .48 : quick ? .53 : .59) + variation("decision:" + read) * .09;
   const fitsSituation = !atMarker || current?.canConvert
-    || !fourthDown && !available.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
+    || !thirdDown && !fourthDown && !available.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
   if (current && fitsSituation && (current.clear || current.expected >= floor)) {
     return release(current, plan.index === 1 ? "Took the first read" : "Took the next read");
   }

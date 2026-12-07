@@ -83,3 +83,11 @@ for (const { name, setup, replay, digest } of hotReadReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const thirdDownReplays = JSON.parse(readFileSync(new URL("fixtures/v3-third-down-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of thirdDownReplays.cases) {
+  test(`saved play v3 third-down film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.playVersion, 3);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

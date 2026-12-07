@@ -62,8 +62,10 @@ Coverage v11 lines up Cover 0 man defenders on their targets and preserves their
 
 Play v3 checks the throwing lane on hot reads and links the triggering rusher in Film. Verified both high school hashes against Cover 0 and Cross Dog, including a seed-matched protection change and play v2 replay compatibility. Independent coach grades are pending. [QB hot answer review](README.md#review-qb-hot-answers)
 
+Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)
+
 - Extend late-turn reads across the other match calls. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
-- Next for QB reads, check when a third-down checkdown can reach the marker and when to keep working the progression. Extend RPO give, pull, throw and keep variants with observed pre- and post-mesh cues. Use seed-matched positive and negative reads.
+- Next for QB reads, extend the RPO mesh with a coach-observable give or keep key while retaining the live bubble read. Use seed-matched positive and negative reads with an explicit assignment for the unblocked defender.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
