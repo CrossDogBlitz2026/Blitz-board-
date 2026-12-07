@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { groupCallSheet } from "../dist/call-sheet.js";
+import { groupCallSheet, groupCallSheetRows } from "../dist/call-sheet.js";
 import { renderCallSheetInstall, renderCallSheetSections } from "../dist/staff-install.js";
 
 const rep = (down, toGo, ballOn, period) => ({ down, toGo, ballOn, details: { period } });
@@ -31,6 +31,13 @@ test("period grouping retains first appearance and original rep numbers", () => 
   assert.deepEqual(summarize(groupCallSheet(reps, "period")), [["Team", [1, 4]], ["Red zone", [3]], ["Period unspecified", [2]]]);
   assert.deepEqual(summarize(groupCallSheet(reps)), [["", [1, 2, 3, 4]]]);
   assert.deepEqual(groupCallSheet([], "field"), []);
+});
+
+test("a selected period keeps full-script rep numbers when grouped by situation", () => {
+  const reps = [rep(3, 8, 35, "Team"), rep(2, 5, 80, "Red zone"), rep(1, 10, 35, "Team")];
+  const [{ rows }] = groupCallSheet(reps, "period");
+  assert.deepEqual(summarize(groupCallSheetRows(rows)), [["", [1, 3]]]);
+  assert.deepEqual(summarize(groupCallSheetRows(rows, "down")), [["1st down", [3]], ["3rd & long", [1]]]);
 });
 
 test("the standalone call sheet shares the preview sections and preserves printable text", () => {

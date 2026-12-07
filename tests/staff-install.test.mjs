@@ -100,6 +100,19 @@ test("staff files keep every card in script order, including ones without a draw
   assert.doesNotMatch(renderCallSheetInstall(script, []), /data-open-field-cards|Scout card navigation/);
 });
 
+test("a period staff file keeps original rep links and addresses clips in packet order", () => {
+  const clip = { result: "Gain", events: [] };
+  const html = renderStaffInstall(makeScript("Team pass"), [
+    { number: 2, title: "Cross", assignments: [] },
+    { number: 5, title: "Mesh", assignments: [], clip }
+  ]);
+  assert.deepEqual([...html.matchAll(/href="#rep-(\d+)"/g)].map(match => match[1]), ["2", "5"]);
+  assert.match(html, /id="rep-5" data-scout-card><h2 data-card-title>5\. Mesh<\/h2>/);
+  assert.match(html, /class="film" data-clip="1"/);
+  const clips = html.match(/<script type="application\/json" id="clips">(.*?)<\/script>/)[1];
+  assert.deepEqual(JSON.parse(clips), [null, clip]);
+});
+
 test("backup restore adds missing records, retains existing calls and rolls back a quota failure", () => {
   const play = createPlay("duo", "cover3");
   const have = { id: "call", name: "Staff update", kind: "offense", play };

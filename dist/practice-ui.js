@@ -10,10 +10,10 @@ import { practiceImportChoices } from "./practice-import.js?rev=44";
 import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=46";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=43";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=44";
-import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=45";
+import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=47";
 import { downloadText, exportStem } from "./download.js?rev=25";
-import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=44";
-import { groupCallSheet } from "./call-sheet.js?rev=44";
+import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=47";
+import { groupCallSheet, groupCallSheetRows } from "./call-sheet.js?rev=47";
 import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const $ = id => document.getElementById(id);
@@ -74,6 +74,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   let savedLocally = true;
   let pendingPin = null;
   let pendingImport = null;
+  let installPeriods = [];
 
   const current = () => scripts.find(script => script.id === activeID);
   const editRep = () => current().reps.find(rep => rep.id === editing);
@@ -361,12 +362,12 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     return { setup, title: rep.title, meta, matchup, cue: rep.cue, canvas, assignments };
   }
 
-  function wristbandPreview(script, paper) {
+  function wristbandPreview(script, rows, paper) {
     const notice = $("practice-wristband-status");
     const print = $("practice-print");
     const width = $("practice-wristband-width");
     const height = $("practice-wristband-height");
-    const { calls, conflicts, uncoded } = wristbandCalls(script.reps);
+    const { calls, conflicts, uncoded } = wristbandCalls(rows.map(row => row.rep), rows.map(row => row.number));
     const header = element("header", "", "practice-paper-head");
     header.append(element("h3", script.name));
     paper.replaceChildren(header);
@@ -391,9 +392,9 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     notice.hidden = false;
   }
 
-  function callSheetSections(script) {
+  function callSheetSections(installRows) {
     const mode = $("practice-call-sheet-group").value;
-    return groupCallSheet(script.reps, mode).map(({ title, rows }) => ({
+    return groupCallSheetRows(installRows, mode).map(({ title, rows }) => ({
       title,
       rows: rows.map(({ rep, number }) => ({
         number, code: rep.details?.wristband, situation: situationLine(rep), name: rep.title, cue: rep.cue,
@@ -403,9 +404,16 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     }));
   }
 
+  function selectedInstall() {
+    const script = current();
+    const period = installPeriods[$("practice-install-period").value];
+    if (period) return { script: { ...script, name: script.name + " · " + period.title }, rows: period.rows };
+    return { script, rows: groupCallSheet(script.reps)[0].rows };
+  }
+
   function printPreview() {
     resetFieldCards();
-    const script = current();
+    const { script, rows } = selectedInstall();
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
     $("install-export-status").textContent = "";
@@ -415,30 +423,30 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     $("practice-wristband-size").hidden = $("practice-wristband-help").hidden = !wristband;
     $("practice-call-sheet-group-field").hidden = !callSheet;
     $("practice-export-install").hidden = $("install-export-status").hidden = wristband;
-    $("practice-field-cards").hidden = wristband || callSheet || !script.reps.length;
+    $("practice-field-cards").hidden = wristband || callSheet || !rows.length;
     $("practice-install-help").hidden = wristband || callSheet;
     $("practice-export-install").textContent = callSheet ? "Download call sheet" : "Download staff file";
     if (wristband) {
-      wristbandPreview(script, paper);
+      wristbandPreview(script, rows, paper);
       return;
     }
     $("practice-wristband-status").hidden = true;
     $("practice-print").disabled = false;
-    const pinned = script.reps.filter(rep => rep.replay).length;
+    const pinned = rows.filter(({ rep }) => rep.replay).length;
     const header = element("header", "", "practice-paper-head");
-    header.append(element("h3", script.name), element("p", script.reps.length + (script.reps.length === 1 ? " rep" : " reps")
+    header.append(element("h3", script.name), element("p", rows.length + (rows.length === 1 ? " rep" : " reps")
       + " · " + HASH_PROFILES[script.hashProfile].name + " hashes" + (!callSheet && pinned ? " · " + pinned + " pinned in the staff file" : "")));
     paper.replaceChildren(header);
     if (callSheet) {
-      paper.insertAdjacentHTML("beforeend", renderCallSheetSections(callSheetSections(script)));
+      paper.insertAdjacentHTML("beforeend", renderCallSheetSections(callSheetSections(rows)));
       return;
     }
     const cards = element("div", "", "scout-cards");
-    script.reps.forEach((rep, index) => {
+    rows.forEach(({ rep, number }) => {
       const model = installCard(script, rep, focus);
       const card = element("article", "", "scout-card");
       card.setAttribute("data-scout-card", "");
-      const title = element("h4", (index + 1) + " · " + rep.title);
+      const title = element("h4", number + " · " + rep.title);
       title.setAttribute("data-card-title", "");
       card.append(title);
       if (model.meta) card.append(element("p", model.meta));
@@ -464,6 +472,9 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   }
 
   function openPrint() {
+    installPeriods = groupCallSheet(current().reps, "period");
+    $("practice-install-period-field").hidden = installPeriods.length <= 1;
+    options($("practice-install-period"), [["", "All periods"], ...installPeriods.map(({ title }, index) => [index, title])], "");
     show("practice-print-dialog");
     printPreview();
   }
@@ -667,25 +678,26 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
 
   $("practice-print-open").addEventListener("click", openPrint);
   $("practice-print-focus").addEventListener("change", printPreview);
+  $("practice-install-period").addEventListener("change", printPreview);
   $("practice-call-sheet-group").addEventListener("change", printPreview);
   $("practice-wristband-size").addEventListener("input", printPreview);
   $("practice-print").addEventListener("click", () => window.print());
   $("practice-print-back").addEventListener("click", () => open());
 
   $("practice-export-install").addEventListener("click", () => {
-    const script = current();
+    const { script, rows } = selectedInstall();
     const focus = $("practice-print-focus").value;
     if (focus === "wristband") return;
     const notice = $("install-export-status");
     try {
       if (focus === "list") {
-        downloadText(exportStem(script.name + " call sheet", "call-sheet") + ".html", renderCallSheetInstall(script, callSheetSections(script)), "text/html;charset=utf-8");
+        downloadText(exportStem(script.name + " call sheet", "call-sheet") + ".html", renderCallSheetInstall(script, callSheetSections(rows)), "text/html;charset=utf-8");
         notice.textContent = "Call sheet ready. Open the downloaded HTML to print it.";
         return;
       }
-      const cards = script.reps.map(rep => {
+      const cards = rows.map(({ rep, number }) => {
         const { setup, canvas, ...card } = installCard(script, rep, focus);
-        return { ...card, diagram: canvas?.toDataURL("image/png"),
+        return { ...card, number, diagram: canvas?.toDataURL("image/png"),
           clip: rep.replay ? captureInstallFilm(setup, simulate(setup, rep.replay)) : null };
       });
       downloadText(exportStem(script.name, "staff-install") + ".html", renderStaffInstall(script, cards), "text/html;charset=utf-8");

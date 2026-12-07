@@ -66,7 +66,9 @@ To see a safety hand off an inside vertical, import the pinned Trips Poach rep f
 3. In **Film**, choose **Pin to practice**. Select or name a script and add a coaching cue. **Pin to script** returns to the script. **Pin and preview cards** goes straight to Staff install.
 4. Choose **Download staff file** for a standalone HTML file with the replay and cue, or **Print or save PDF** for scout cards.
 
-At practice, open **Staff install → Field view** to show one scout card at a time. Use **Previous**, **Next**, or the card picker to move through the script. **All cards** returns to the complete set. Field view also works in the downloaded staff file when opened in a browser. Printing from either view includes the whole script.
+In **Staff install**, choose a **Practice period** when your script has multiple periods. Scout cards, call sheets and QB wristbands use that selection. Downloaded staff files and call sheets include the selected reps. Rep numbers follow the full script so staff can refer to the same call.
+
+At practice, open **Staff install → Field view** to show one scout card at a time. Use **Previous**, **Next**, or the card picker to move through the selected cards. **All cards** returns to that set. Field view also works in the downloaded staff file when opened in a browser.
 
 Use **Game plan** to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds. Open either film from **Look-by-look** and pin it to the same script to include both clips. To start with three pinned examples, choose **Practice → Load demo install**.
 

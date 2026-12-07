@@ -22,7 +22,10 @@ function fieldGroup(rep) {
 }
 
 export function groupCallSheet(reps, mode = "script") {
-  const rows = reps.map((rep, index) => ({ rep, number: index + 1 }));
+  return groupCallSheetRows(reps.map((rep, index) => ({ rep, number: index + 1 })), mode);
+}
+
+export function groupCallSheetRows(rows, mode = "script") {
   if (!["down", "field", "period"].includes(mode)) return [{ title: "", rows }];
 
   const buckets = new Map();

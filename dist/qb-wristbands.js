@@ -1,7 +1,7 @@
 import { FORMATIONS } from "./simulation.js?rev=43";
 import { callNameKey } from "./call-library.js?rev=44";
 
-export function wristbandCalls(reps) {
+export function wristbandCalls(reps, repNumbers = []) {
   const byCode = new Map();
   let uncoded = 0;
   for (const [index, rep] of reps.entries()) {
@@ -12,7 +12,7 @@ export function wristbandCalls(reps) {
     }
     const formation = rep.details?.formation || FORMATIONS[rep.play?.formation]?.name || "";
     if (!byCode.has(code)) byCode.set(code, []);
-    byCode.get(code).push({ title: rep.title, formation, offenseCall: rep.play?.offenseCall, rep: index + 1 });
+    byCode.get(code).push({ title: rep.title, formation, offenseCall: rep.play?.offenseCall, rep: repNumbers[index] ?? index + 1 });
   }
 
   const calls = [];

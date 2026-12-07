@@ -249,9 +249,12 @@ export function renderCallSheetInstall(script, groups) {
 
 export function renderStaffInstall(script, cards) {
   const safe = escapeHTML;
-  const navigation = cards.map((card, index) => '<a href="#rep-' + (index + 1) + '">' + (index + 1) + '. ' + safe(card.title) + '</a>').join("");
-  const reps = cards.map((card, index) => {
-    const number = index + 1;
+  const numbered = cards.map((card, index) => ({
+    ...card, number: Number.isInteger(card.number) && card.number > 0 ? card.number : index + 1
+  }));
+  const navigation = numbered.map(({ number, title }) => '<a href="#rep-' + number + '">' + number + '. ' + safe(title) + '</a>').join("");
+  const reps = numbered.map((card, index) => {
+    const { number } = card;
     const assignments = card.assignments.map(([label, rows]) => '<section><h3>' + safe(label) + '</h3><dl>'
       + rows.map(([player, assignment]) => '<div><dt>' + safe(player) + '</dt><dd>' + safe(assignment) + '</dd></div>').join("")
       + '</dl></section>').join("");
