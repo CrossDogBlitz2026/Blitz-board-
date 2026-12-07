@@ -44,7 +44,7 @@ function frontMatches(surface, down, style, direction, center) {
   return { covered, claimed };
 }
 
-export function planRunLine(play, run, readID) {
+export function planRunLine(play, run, ...readIDs) {
   const style = run.duo ? "duo" : run.combinations;
   const rule = Object.hasOwn(RUN_COMBO_RULES, play.runComboRule) ? play.runComboRule : "auto";
   const plan = { style, rule, combos: [], tags: [] };
@@ -52,7 +52,7 @@ export function planRunLine(play, run, readID) {
   const direction = heading(run.shift);
   const center = play.offense.find(player => player.id === "C").x;
   const surface = blockingSurface(play.offense);
-  const down = play.defense.filter(player => player.id !== readID && player.y <= 3.1
+  const down = play.defense.filter(player => !readIDs.includes(player.id) && player.y <= 3.1
     && (player.role === "front" || player.role === "linebacker" && player.y <= 2.8)
     && player.x >= surface[0].x - 3 && player.x <= surface.at(-1).x + 3);
   const { covered, claimed } = frontMatches(surface, down, style, direction, center);
@@ -73,7 +73,7 @@ export function planRunLine(play, run, readID) {
     }
   }
 
-  const secondLevel = play.defense.filter(player => player.id !== readID && player.role === "linebacker"
+  const secondLevel = play.defense.filter(player => !readIDs.includes(player.id) && player.role === "linebacker"
     && !down.includes(player) && player.y > 2.4 && player.y <= 9.3 && Math.abs(player.x - center) <= 11);
   const used = new Set();
   const usedBackers = new Set();
@@ -102,7 +102,7 @@ function lineEvent(context, time, action, text, links) {
 }
 
 export function startRunLine(context, defense) {
-  const plan = planRunLine(context.play, context.run, context.read?.defender.player.id ?? context.rpo?.key?.player.id);
+  const plan = planRunLine(context.play, context.run, context.read?.defender.player.id, context.rpo?.key?.player.id);
   if (!plan.combos.length) return { plan, combos: [] };
   const defenders = new Map(defense.map(athlete => [athlete.player.id, athlete]));
   const combos = plan.combos.map(call => ({

@@ -91,3 +91,11 @@ for (const { name, setup, replay, digest } of thirdDownReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const bubbleReplays = JSON.parse(readFileSync(new URL("fixtures/v4-bubble-rpo-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of bubbleReplays.cases) {
+  test(`saved play v4 bubble RPO keeps its original ball track, decisions and result (${name})`, () => {
+    assert.equal(replay.playVersion, 4);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

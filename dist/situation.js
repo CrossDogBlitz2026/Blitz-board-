@@ -5,7 +5,8 @@ export const BLOCKING_VERSION = 1;
 export const RPO_PLAY_VERSION = 2;
 export const HOT_READ_PLAY_VERSION = 3;
 export const THIRD_DOWN_PLAY_VERSION = 4;
-export const PLAY_VERSION = THIRD_DOWN_PLAY_VERSION;
+export const RPO_KEEP_PLAY_VERSION = 5;
+export const PLAY_VERSION = RPO_KEEP_PLAY_VERSION;
 export const HASHES = {
   left: { name: "Left hash", x: -3.0833 },
   middle: { name: "Middle", x: 0 },

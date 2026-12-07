@@ -79,6 +79,16 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Grade each decision with the projected catch point, available lane and pressure timing. Independent coach grades are pending. [Third-down regressions](tests/qb-third-down.test.mjs)
 
+## Review the Zone Read Bubble
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Each rep starts first-and-10 from the offense’s 35-yard line. The first three show Gun Trips Right on the left high school hash. Reps 4–6 mirror the reads from Gun Trips Left on the right hash. [Zone Read Bubble practice script](docs/examples/zone-read-bubble-coach-review.json)
+
+- In **rep 1**, run the play and open **Film → Play breakdown**. Jump to the give at **0.60 s**. The edge stays outside and RB takes the inside run.
+- In **rep 2**, the edge squeezes the back. The apex stays wide and the QB keeps. Jump to the keep at **0.60 s**, then step forward to follow the QB.
+- In **rep 3**, the apex steps down as well. Jump from the pull at **0.60 s** to the bubble release at **0.73 s**. Watch the ball travel behind the line to the slot. The blocking plan and scout card name both read defenders.
+
+The rep changes the defensive fit to isolate each read. Evaluate the observed movement and the QB’s decision separately from the gain. Independent coach grades are pending. [Zone Read Bubble regressions](tests/rpo-zone-read.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

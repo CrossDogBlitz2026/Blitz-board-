@@ -63,6 +63,13 @@ const tripsBubbleRpo = rush("Inside Zone Bubble RPO",
   { ...inside.routes, QB: at([-.8, -4]), Y: at([14.4, -2.95], [22.2, -2.65], [25.1, -2.4]),
     Z: x => [[x, .9], [x + .85, 2.1]] },
   { rpo: { target: "Y" }, reference: source.bubbleRpo });
+const tripsReadBubble = rush("Zone Read Bubble RPO",
+  "Leave the trips-side edge and apex unblocked. Give inside zone away from trips if the edge holds. If he closes on RB, read the apex for the QB keeper or the bubble.",
+  { ...tripsBubbleRpo.run, shift: -.74, cut: [-2.42, .8, -4.55], read: "RE" },
+  { ...tripsBubbleRpo.routes, QB: at([3.8, -4.25], [6.8, -2.9], [8.6, 1.7], [10.15, 10.5], [11.4, 29]),
+    RB: at([1.35, -4.85], [-1.35, -4.3], [-2.7, -.65], [-3.6, 7.1], [-4.65, 28.5]) },
+  { rpo: { target: "Y" }, reference: source.bubbleRpo });
+const readBubbleSpots = { RB: [2.35, -5.1] };
 
 const bunchSpot = pass("Bunch Spot", "quick", 1.22, ["H", "Y", "Z", "X", "RB"],
   "The middle receiver sits at the spot, the inside receiver runs to the flat and the point takes the corner.",
@@ -232,8 +239,9 @@ function formationCalls(prefix, formation, calls, options = {}) {
       downBlocks: keyed(call.run.downBlocks, point)
     };
     const screen = call.screen && { ...call.screen, target: slot(call.screen.target), escorts: call.screen.escorts.map(slot) };
+    const rpo = call.rpo && { ...call.rpo, target: slot(call.rpo.target) };
     return [prefix + id, {
-      ...call, formation, personnel, installSpots: keyed(spots, point), run, screen,
+      ...call, formation, personnel, installSpots: keyed(spots, point), run, screen, rpo,
       fake: call.fake && call.fake * direction, reads: call.reads?.map(slot),
       chips: keyed(call.chips), releaseDelays: keyed(call.releaseDelays), runBlocks: keyed(call.runBlocks),
       routes: keyed(call.routes, path => x => path(x * direction).map(point))
@@ -262,5 +270,7 @@ export const FORMATION_OFFENSE = {
   ...formationCalls("emptyL", "emptyLeft", empty, { personnel: "00", mirrored: true }),
   ...formationCalls("emptyBunchR", "emptyBunchRight", emptyBunch, { personnel: "00" }),
   ...formationCalls("emptyBunchL", "emptyBunchLeft", emptyBunch, { personnel: "00", mirrored: true }),
-  ...formationCalls("tripsR", "tripsRight", { BubbleRPO: tripsBubbleRpo })
+  ...formationCalls("tripsR", "tripsRight", { BubbleRPO: tripsBubbleRpo }),
+  ...formationCalls("tripsR", "tripsRight", { ReadBubbleRPO: tripsReadBubble }, { spots: readBubbleSpots }),
+  ...formationCalls("tripsL", "tripsLeft", { ReadBubbleRPO: tripsReadBubble }, { mirrored: true, swaps: tripsMirror, spots: readBubbleSpots })
 };

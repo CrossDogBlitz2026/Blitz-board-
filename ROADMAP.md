@@ -64,8 +64,10 @@ Play v3 checks the throwing lane on hot reads and links the triggering rusher in
 
 Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)
 
+Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble ball flight. Tested give, keep, throw, a held edge with a crashing apex, and a covered bubble. The scout card names both keys and batch review counts the three decisions separately. Independent coach grades are pending. [Zone Read Bubble review](README.md#review-the-zone-read-bubble)
+
 - Extend late-turn reads across the other match calls. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
-- Next for QB reads, extend the RPO mesh with a coach-observable give or keep key while retaining the live bubble read. Use seed-matched positive and negative reads with an explicit assignment for the unblocked defender.
+- Extend RPOs with additional coach-observable keys after reviewing the installed give, keep and throw rules. Pair seed-matched positive and negative reads with explicit assignments for any defender left unblocked.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
@@ -73,6 +75,7 @@ Play v4 distinguishes a third-down conversion opportunity from a short outlet. T
 
 **Priority 1 · Partially implemented.** Build on front-aware protection, half-slide and full-slide calls, combo blocks, puller timing and run-fit cues. Improve pressure recognition after motion and late overloads, 5/6/7-man pickups, slide handoffs and second-level assignments.
 
+- Next, compare five- and six-man rules against a delayed overload after a set shift. Show who owns the late threat, when help can take it and what the QB sees when it comes free.
 - Test Duo against Even, Odd and Tite fronts. Check double-team ownership, help from free linemen, stunts, check-release, and combo exits when the first blocker has leverage and the linebacker becomes reachable.
 - Validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.

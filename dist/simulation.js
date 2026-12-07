@@ -1,20 +1,20 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=55";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=55";
-import { FORMATION_OFFENSE } from "./formation-offense.js?rev=36";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=56";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=56";
+import { FORMATION_OFFENSE } from "./formation-offense.js?rev=56";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=55";
-import { fitsDuringMesh, observeRpo, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=55";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=56";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=56";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=55";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=56";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=55";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=56";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=36";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=56";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=55";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=56";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -972,20 +972,23 @@ function finishRun(carrier, defender, outOfBounds, situation) {
   }, carrier.pos[1], situation);
 }
 
+function keepOptionBall(context, time) {
+  const { quarterback, snapped } = context;
+  context.carrier = quarterback;
+  const [x, y] = quarterback.pos;
+  snapped.set("QB", makeSampler({ x, y }, quarterback.player.path, 7.42, time));
+}
+
 function readOption(context, time) {
-  const { read, quarterback, snapped, events, runFits } = context;
-  if (!read || read.decided || time < .56) return;
+  const { read, quarterback, events, runFits } = context;
+  if (!read || read.decided || context.rpo || time < .56) return;
   read.decided = true;
   const defensiveEnd = read.defender;
   const endJob = runFits?.jobs.get(defensiveEnd.player.id);
   const edgeX = runFits?.gaps[runFits.edgeGaps[endJob.side]];
   const kept = runFits ? (defensiveEnd.pos[0] - edgeX) * endJob.side < (runFits.version >= 2 ? -.37 : .38)
     : defensiveEnd.pos[0] - quarterback.pos[0] < 5.9;
-  if (kept) {
-    context.carrier = quarterback;
-    const [x, y] = quarterback.pos;
-    snapped.set("QB", makeSampler({ x, y }, quarterback.player.path, 7.42, time));
-  }
+  if (kept) keepOptionBall(context, time);
   const action = kept ? "QB kept it" : "Handoff to RB";
   const readText = label(defensiveEnd.player) + (kept ? " closed inside." : " held width.");
   const swap = runFits && [...runFits.jobs.values()].find(job => job.role === "keeper");
@@ -1160,14 +1163,14 @@ export function simulate(setup, {
   const movers = offense.filter(athlete => !athlete.isBlocking);
   const readID = optionReadDefender(play, run?.read);
   const read = readID ? { defender: defense.find(athlete => athlete.player.id === readID), decided: false } : null;
-  const rpo = playVersion >= RPO_PLAY_VERSION && preset.rpo ? startRpo(play, defense, preset.rpo.target) : null;
+  const rpo = rpoEnabled(preset, playVersion) ? startRpo(play, defense, preset, readID) : null;
   const hasCut = run && (run.cut || !legacyRun) && !play.customOffense;
   const snapped = new Map();
   let runnerRoute;
   for (const { player, speed } of offense) {
     let route = player.path;
     if (player.id === "QB") {
-      if (read) route = [[player.x + .43, player.y + .24]];
+      if (read) route = [[player.x + (rpo?.side ?? 1) * .43, player.y + .24]];
       else if (!route.length) route = [[player.x, player.y - (isRun ? .38 : preset.group === "quick" ? 1.10 : 2.35)]];
     }
     const wait = player.id === "QB" && qbRun ? (run.direct ? .11 : .54)
@@ -1181,7 +1184,9 @@ export function simulate(setup, {
   const routes = new Map(play.defense.map(player => [player.id, rushEntry(player, snap.pos[0])]));
   const frames = [];
   const events = [...(motion?.calls || []), { time: 0, text: "Snap" }];
-  if (rpo?.key) events.push({ time: 0, text: "RPO assignment · QB reads " + label(rpo.key.player) + " at the mesh.",
+  if (rpo && read) events.push({ time: 0, text: "RPO assignment · QB reads " + label(read.defender.player) + " for the give or keep.",
+    fit: { id: read.defender.player.id, point: [...read.defender.pos] } });
+  if (rpo?.key) events.push({ time: 0, text: "RPO assignment · QB reads " + label(rpo.key.player) + (read ? " on the pull." : " at the mesh."),
     fit: { id: rpo.key.player.id, point: [...rpo.key.pos] } });
   const hasPassRoutes = !isRun || Boolean(rpo);
   const liveCoverageReads = hasPassRoutes && !legacyCoverage && coverageVersion >= 2;
@@ -1387,7 +1392,10 @@ export function simulate(setup, {
     }
 
     readOption(context, time);
-    observeRpo(context, defense, time);
+    if (observeRpo(context, defense, time) === "keep") {
+      keepOptionBall(context, time);
+      if (context.cut) context.cut.decided = true;
+    }
     if (context.isRun) cutRunner(context, defense, time);
     if (time < .16) {
       ball = mix(origin(snap.player), quarterback.pos, time / .16);
@@ -1398,7 +1406,8 @@ export function simulate(setup, {
     } else if (isRun && time < exchange.end && context.carrier === carrier) {
       const duration = exchange.pitch ? .23 : .31;
       ball = mix(quarterback.pos, carrier.pos, clamp((time - exchange.end + duration) / duration, 0, 1));
-    } else if (isRun) {
+    } else if (context.isRun || isRun && playVersion < RPO_KEEP_PLAY_VERSION) {
+      // Play v4 and older drew the run carrier through the bubble flight.
       ball = [...context.carrier.pos];
     } else {
       ball = context.takeaway ? [...context.takeaway.runner.pos] : context.catchRun ? [...context.catchRun.runner.pos] : flightPoint || [...quarterback.pos];
