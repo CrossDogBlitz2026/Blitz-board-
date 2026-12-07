@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An attached helper can take over a pass-protection double so the lineman can meet a delayed rusher. Film shows the handoff and the actual pickup. Added a six-rep review on both high school hashes.
 - Added Zone Read Bubble RPO in Gun Trips Right and Left. Film shows the edge and apex reads, the QB can give, keep or throw, and the ball follows the bubble pass. Staff cards and batch review show the two keys and three decisions.
 - On third down the QB favors a viable conversion and checks down when the catch can reach the marker or time runs out. Film explains the choice. Added paired distance reviews on both high school hashes.
 - QB hot reads account for defenders in the throwing lane. Film identifies the rusher who triggered the read. Added paired five- and six-man protection reps on both high school hashes and preserved existing pinned film.

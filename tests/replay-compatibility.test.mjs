@@ -99,3 +99,11 @@ for (const { name, setup, replay, digest } of bubbleReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const protectionReplays = JSON.parse(readFileSync(new URL("fixtures/v1-late-pressure-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of protectionReplays.cases) {
+  test(`saved blocking v1 overload keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 1);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

@@ -1,3 +1,5 @@
+import { LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=57";
+
 export const PROTECTIONS = {
   five: { name: "Auto half-slide (5)", slide: "half" },
   back: { name: "Half-slide + RB scan (6)", slide: "half", back: "block" },
@@ -18,6 +20,8 @@ export const PASS_HELP_RULES = {
 const flank = value => value < 0 ? -1 : 1;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const LATE_RUSH_DELAY = .35;
+const CONTACT_REACH = 1.35;
 
 export function rushActive(athlete, time) {
   return Boolean(athlete.greenDog) || athlete.player.kind === "blitz" && !athlete.chuck && time >= (athlete.player.delay || 0);
@@ -303,7 +307,65 @@ function takeBlock(blocker, threat, time, context, engage) {
   blocker.marked = rusher;
   blocker.nextThreat = rusher;
   blocker.fit = threat.fit;
-  if (distance(blocker.pos, rusher.pos) <= 1.35) engage(blocker, rusher, time, context);
+  if (distance(blocker.pos, rusher.pos) <= CONTACT_REACH) {
+    const latePickup = context.blockingVersion >= LATE_PICKUP_BLOCKING_VERSION && rusher.player.delay >= LATE_RUSH_DELAY;
+    engage(blocker, rusher, time, context, latePickup ? "pickup" : undefined);
+  }
+}
+
+function meetLateRush(blocker, rusher, passer) {
+  const [x, y] = rusher.pos;
+  if (y < blocker.pos[1] - .7) return null;
+  const timeToQb = distance(rusher.pos, passer) / rusher.speed;
+  // Set in the rush lane before chasing the defender's current position.
+  for (const share of [.30, .45, .60, .75, .82]) {
+    const point = [x + (passer[0] - x) * share, y + (passer[1] - y) * share];
+    if (point[1] < passer[1] + 1.15) break;
+    const arrival = Math.max(0, distance(blocker.pos, point) - .85) / (blocker.speed * 1.1);
+    if (arrival + .05 < timeToQb * share) return point;
+  }
+  return null;
+}
+
+function redirectDouble(blockers, threat, context, time) {
+  const late = threat.defender;
+  if (context.blockingVersion < LATE_PICKUP_BLOCKING_VERSION || (late.player.delay || 0) < LATE_RUSH_DELAY
+      || context.scramble || context.front.scheme.slide === "man" || context.play.passHelp === "off") return null;
+  let post = null;
+  let fit = null;
+  let best = Infinity;
+  for (const blocker of blockers) {
+    const hold = blocker.opponent?.blocked;
+    const helper = hold?.helper;
+    if (!helper || hold.passed || hold.until - time < .25 || !blockers.includes(helper)
+        || helper.opponent || helper.nextThreat || blocker.drawnSet || helper.drawnSet || !adjacentLine(blocker, helper)
+        || blocker.opponent.pos[1] < helper.pos[1] - .45
+        || distance(helper.pos, blocker.opponent.pos) > 1.56) continue;
+    const cost = fitCost(blocker, threat, context, time);
+    if (cost >= best) continue;
+    const meet = meetLateRush(blocker, late, context.quarterback.pos);
+    if (!meet) continue;
+    best = cost;
+    post = blocker;
+    fit = meet;
+  }
+  if (!post) return null;
+
+  const original = post.opponent;
+  const hold = original.blocked;
+  const helper = hold.helper;
+  releasePassHelp(helper, context, time);
+  post.opponent = null;
+  helper.opponent = original;
+  helper.tookBlock = true;
+  hold.blocker = helper;
+  hold.passed = true;
+  post.redirecting = late;
+  context.events.push({ time,
+    text: helper.player.label + " took " + context.label(original.player) + " so " + post.player.label
+      + " could pick up " + context.label(late.player) + ".",
+    lineAction: "exchange", links: [[helper.player.id, original.player.id], [post.player.id, late.player.id, true]] });
+  return { post, fit };
 }
 
 function buildSlideJobs(blockers, threats, context) {
@@ -377,9 +439,19 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
   }
   const twist = current && sortTwists(blockers, threats, context, time);
   if (twist && !twist.post.opponent) takeBlock(twist.post, twist.loop, time, context, engage);
+  // Keep the redirected guard on this rush while he still has an angle.
+  for (const blocker of blockers) {
+    const rusher = blocker.redirecting;
+    if (!rusher) continue;
+    const fit = !blocker.opponent && !rusher.blocked && !context.scramble && threats.some(threat => threat.defender === rusher)
+      && meetLateRush(blocker, rusher, context.quarterback.pos);
+    if (fit) takeBlock(blocker, { defender: rusher, fit }, time, context, engage);
+    if (!fit || blocker.opponent) blocker.redirecting = null;
+  }
   passOff(blockers, threats, context, time);
   const slide = slideAssignments(blockers, threats, context, time, engage);
   if (twist) slide.add(twist.loop.defender);
+  for (const blocker of blockers) if (blocker.redirecting) slide.add(blocker.redirecting);
 
   for (const threat of threats) {
     const rusher = threat.defender;
@@ -393,8 +465,11 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
       best = cost;
       choice = blocker;
     }
-    if (!choice) continue;
-    takeBlock(choice, threat, time, context, engage);
+    if (choice) takeBlock(choice, threat, time, context, engage);
+    else {
+      const redirect = redirectDouble(blockers, threat, context, time);
+      if (redirect) takeBlock(redirect.post, { ...threat, fit: redirect.fit }, time, context, engage);
+    }
   }
   if (current && !context.scramble) scanForHelp(blockers, threats, defense, context, time);
   else if (!current) lendHelp(blockers, threats, context, time);

@@ -89,6 +89,16 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 The rep changes the defensive fit to isolate each read. Evaluate the observed movement and the QB’s decision separately from the gain. Independent coach grades are pending. [Zone Read Bubble regressions](tests/rpo-zone-read.test.mjs)
 
+## Review delayed pressure pickups
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. All six reps use Four Verticals, a set shift and the same six rushers from a custom 3–4 Under look. [Delayed pressure practice script](docs/examples/late-pressure-coach-review.json)
+
+- In **rep 1**, run five-man half slide. Open **Film → Play breakdown** and jump to the front reset at **−1.00 s** and the hot read on Mike at **1.33 s**.
+- In **rep 2**, the back takes Mike. Tap **LT took Left end so LG could pick up Will** at **0.95 s**, then **LG picked up Will** at **1.78 s**. The center takes Will at **1.97 s** as the QB gets ready to throw.
+- In **rep 3**, the same six blockers use single blocks. Watch Will come free. Reps 4–6 repeat the three protections on the right high school hash.
+
+Compare who has each rush before and after the exchange. Grade the timing and who is in position separately from the outcome. Independent coach grades are pending. [Delayed-pressure regressions](tests/late-pressure.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
