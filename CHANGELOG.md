@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Duplicate a practice script with a new scout defense for one period or all linked reps, then preview the cards for the new week.
 - Field view shows one scout card at a time in Staff install and in downloaded staff files. Coaches can step through the script or jump to any card.
 - Practice import can fill empty opponent looks with a shared defense, link repeated call names together, and open scout cards directly from review.
 - Coverage v6 is available alongside the expanded board and coaching tools. Trips Poach, Rip/Liz and Bunch Box safeties maintain the inside cap until the assigned teammate has leverage. Film marks the handoff and restores the current assignments when playback moves. [Exchange matrix and pinned practice rep](docs/TRIPS_BUNCH_COVERAGE.md)

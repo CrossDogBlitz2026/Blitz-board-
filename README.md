@@ -84,6 +84,8 @@ After the rep, open **Film** and tap the RPO decision to locate the read defende
 
 In **Practice**, select a previous install and choose **Duplicate script**. Name the new install and choose **Create copy**. The copy carries the rep order, coaching cues, diagrams, wristband codes and pinned film. Use the script picker to switch between installs.
 
+To prepare for a different opponent, pick a **Scout defense for this copy** and apply it to a practice period or all linked reps. Set a period in **Edit practice rep** or bring it in from the import file. The review counts the matchup changes and any replay pins that the copy will clear. The original script retains its exact film. Use **Create & preview cards** to check the new scout cards.
+
 The board’s **Practice** button opens the selected script. The **Script** button beside a practice replay returns to the script that owns that rep.
 
 ## Import a practice script

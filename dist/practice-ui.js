@@ -6,6 +6,8 @@ import {
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
 } from "./practice.js?rev=44";
 import { mountPracticeImport } from "./practice-import-ui.js?rev=44";
+import { practiceImportChoices } from "./practice-import.js?rev=44";
+import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=46";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=43";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=44";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=45";
@@ -249,6 +251,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const editForm = $("practice-rep-form");
     editForm.reset();
     $("practice-rep-name").value = rep.title;
+    $("practice-rep-period").value = rep.details?.period || "";
     $("practice-rep-wristband").value = rep.details?.wristband || "";
     $("practice-rep-cue").value = rep.cue;
     const unspecified = rep.play ? [] : [["", "Unspecified"]];
@@ -278,8 +281,11 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     title.setCustomValidity(title.value.trim() ? "" : "Enter a call name.");
     if (!rep || !form.reportValidity()) return null;
     const numeric = id => $(id).value ? Number($(id).value) : null;
+    const period = $("practice-rep-period").value.trim();
     const wristband = $("practice-rep-wristband").value.trim();
     const details = { ...rep.details };
+    if (period) details.period = period;
+    else delete details.period;
     if (wristband) details.wristband = wristband;
     else delete details.wristband;
     return changePracticeRep(rep, { title: title.value.trim(), cue: $("practice-rep-cue").value.trim(),
@@ -495,6 +501,27 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     $("practice-name").select();
   });
   const copyName = $("practice-copy-name");
+  const copyDefense = $("practice-copy-defense");
+  const copyPeriod = $("practice-copy-period");
+  let copyDefenses = [];
+
+  function copyPlan() {
+    const choice = copyDefenses.find(item => item.key === copyDefense.value);
+    return planPracticeDefense(current(), choice, copyPeriod.value);
+  }
+
+  function updateCopyLook() {
+    $("practice-copy-period-field").hidden = !copyDefense.value || copyPeriod.options.length <= 1;
+    const impact = $("practice-copy-impact");
+    impact.hidden = !copyDefense.value;
+    if (impact.hidden) return;
+    const { changes, releasedPins } = copyPlan();
+    const changeNote = changes ? `${changes} ${changes === 1 ? "rep will" : "reps will"} use this defense.`
+      : "The selected matchups already use this defense.";
+    const pinNote = releasedPins ? ` The copy will clear ${releasedPins} ${releasedPins === 1 ? "replay pin" : "replay pins"}.` : "";
+    impact.textContent = changeNote + pinNote;
+  }
+
   $("practice-copy").addEventListener("click", () => {
     const source = current();
     const count = source.reps.length;
@@ -503,6 +530,13 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     copyName.value = prefix + suffix;
     copyName.setCustomValidity("");
     $("practice-copy-source").textContent = source.name + " · " + count + (count === 1 ? " rep" : " reps");
+    const hasMatchups = source.reps.some(rep => rep.play);
+    $("practice-copy-look").hidden = !hasMatchups;
+    $("practice-copy-cards").hidden = !count;
+    copyDefenses = hasMatchups ? practiceImportChoices(board(), book()).defenses : [];
+    options(copyDefense, [["", "Keep existing defenses"], ...copyDefenses.map(({ key, name, group }) => [key, name + " · " + group])], "");
+    options(copyPeriod, [["", "All linked reps"], ...practiceCopyPeriods(source)], "");
+    updateCopyLook();
     show("practice-copy-dialog");
     copyName.select();
   });
@@ -516,15 +550,25 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     closeCopy();
   });
   copyName.addEventListener("input", () => copyName.setCustomValidity(""));
+  copyDefense.addEventListener("change", updateCopyLook);
+  copyPeriod.addEventListener("change", updateCopyLook);
   $("practice-copy-form").addEventListener("submit", event => {
     event.preventDefault();
     const name = copyName.value.trim();
     copyName.setCustomValidity(name ? "" : "Enter a name for the copy.");
     if (!copyName.reportValidity()) return;
-    const duplicate = duplicatePracticeScript(current(), name);
+    const source = current();
+    const { reps, changes } = copyPlan();
+    const duplicate = duplicatePracticeScript({ ...source, reps }, name);
     appendScript(duplicate);
+    const message = "Created " + duplicate.name + "." + (changes ? ` Updated the defense on ${changes} ${changes === 1 ? "rep" : "reps"}.` : "");
+    if (event.submitter === $("practice-copy-cards")) {
+      banner(message);
+      openCards();
+      return;
+    }
     open();
-    banner("Created " + duplicate.name + ".");
+    banner(message);
     if (savedLocally) $("practice-scripts").focus({ preventScroll: true });
     else status.scrollIntoView({ block: "nearest" });
   });

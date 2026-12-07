@@ -29,6 +29,8 @@ For a coach with a weekly script, open with their own file. Set the shared scout
 
 Have the assistant open the staff file in Field view, jump to a late-down card, and advance to the next look. Try the same handoff with the tablet offline at practice.
 
+For the next opponent, have the coach duplicate that script, pick the new defense for one period, and preview the updated cards. Time this using their actual practice routine as the baseline.
+
 For a coach evaluating the simulator, use two calls in a five-minute guided demo.
 
 1. Load Gun Wing Left Split Zone vs 3–4 Under Sam Fire Zone. Turn on Run fits, run a rep, and pause on the end and Sam setting the edge.

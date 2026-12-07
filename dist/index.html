@@ -7,7 +7,7 @@
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
   <link rel="stylesheet" href="./styles.css?rev=45">
-  <script type="module" src="./board.js?rev=45"></script>
+  <script type="module" src="./board.js?rev=46"></script>
 </head>
 <body>
   <header class="app-header">
@@ -652,7 +652,15 @@
     <form id="practice-copy-form" class="drawer-content">
       <p id="practice-copy-source" class="dialog-help"></p>
       <label class="input-label"><span>New script name</span><input id="practice-copy-name" maxlength="70" required autocomplete="off" autofocus></label>
-      <div class="practice-actions"><button type="submit" class="button primary">Create copy</button></div>
+      <div id="practice-copy-look" class="practice-editor" hidden>
+        <label class="input-label"><span>Scout defense for this copy</span><select id="practice-copy-defense"></select></label>
+        <label id="practice-copy-period-field" class="input-label" hidden><span>Apply to</span><select id="practice-copy-period"></select></label>
+        <p id="practice-copy-impact" class="dialog-help practice-status" role="status" hidden></p>
+      </div>
+      <div class="practice-actions">
+        <button type="submit" class="button primary">Create copy</button>
+        <button id="practice-copy-cards" type="submit" class="button outline">Create &amp; preview cards</button>
+      </div>
     </form>
   </dialog>
 
@@ -718,7 +726,10 @@
     <form id="practice-rep-form">
       <div class="practice-editor">
         <label class="input-label"><span>Call name</span><input id="practice-rep-name" maxlength="70" required autocomplete="off"></label>
-        <label class="input-label"><span>Wristband code</span><input id="practice-rep-wristband" maxlength="70" autocomplete="off"></label>
+        <div class="practice-settings-grid">
+          <label class="input-label"><span>Practice period</span><input id="practice-rep-period" maxlength="70" autocomplete="off"></label>
+          <label class="input-label"><span>Wristband code</span><input id="practice-rep-wristband" maxlength="70" autocomplete="off"></label>
+        </div>
         <div class="practice-settings-grid">
           <label class="input-label"><span>Ball position</span><select id="practice-rep-spot"></select></label>
           <label class="input-label"><span>Hash mark</span><select id="practice-rep-hash"></select></label>
