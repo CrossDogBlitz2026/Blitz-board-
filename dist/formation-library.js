@@ -1,7 +1,7 @@
-import { FORMATIONS } from "./simulation.js?rev=51";
+import { FORMATIONS } from "./simulation.js?rev=52";
 import { DEFENSE_INSTALLS } from "./formation-defense.js?rev=36";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
-import { runFitSettings } from "./run-fits.js?rev=51";
+import { runFitSettings } from "./run-fits.js?rev=52";
 
 export { DEFENSE_INSTALLS };
 

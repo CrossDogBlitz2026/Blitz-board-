@@ -56,7 +56,9 @@ Coverage v8 keeps stock Empty and Empty Bunch distinct on both high school hashe
 
 Coverage v9 handles two live verticals in Trips Poach when No. 3 breaks out and wheels. Tested late recognition, a plain out, the overlap while the helper closes and the control with a separate man lock on both high school hashes. Independent coach timing grades are pending. [Late wheel review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-late-wheel)
 
-- Extend late-turn reads across the other match calls, crossing traffic and zero-post cases. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
+Coverage v10 corrects the early Rip/Liz hook exchange in Empty Mesh on both high school hashes. Tested reachable, distant, blocked and occupied helpers. The four-rep review pairs a closer hook landmark with stock spacing. Independent coach grades are pending. [Hook handoff review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-hook-handoff)
+
+- Extend late-turn reads across the other match calls and test zero-post cases. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
 - Build on QB progressions, conversion windows and checkdowns. Add pressure-aware hot answers and more RPO give, pull, throw and keep variants with observed pre- and post-mesh cues. Use seed-matched positive and negative reads.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.

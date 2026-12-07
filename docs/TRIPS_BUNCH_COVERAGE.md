@@ -30,6 +30,15 @@ Import **Trips Poach · Late wheel review** through **Practice → Script settin
 
 The automated tests include the same early out continuing flat. Record when you would free the trips safety under your call's rules and how much leverage you require from the helper. Independent coach grades are pending. [Coverage regression tests](../tests/trips-bunch-coverage.test.mjs)
 
+## Review the hook handoff
+
+Import **Rip/Liz · Mesh hook handoff** through **Practice → Script settings and sharing → Import script**, then tap **Open on field**. Each rep runs Empty Mesh Return against Cover 3 Match on a high school hash at the offense’s 30-yard line. The same H route crosses at about four yards of depth. All four reps use seed 27 and coverage v10. [Four-rep hook handoff script](examples/rip-crossing-coach-review.json)
+
+- **Reps 1 and 3** draw the receiving hook shallower and closer to the middle. Run the play and open **Coverage → Film events**. Jump to **stayed with crosser H** at **0.88 s**, then **passed the crosser H** at **1.47 s**. Check the new defender's position when the link changes.
+- **Reps 2 and 4** use stock spacing. The first hook stays with H while the other hook is too far away and then takes another receiver. In the earlier model H switched hooks at **1.13 s** while the receiving hook was about **7.9 yards** away laterally.
+
+The model uses 3.8 yards of lateral reach and 3.6 yards of depth for a hook handoff. The receiving hook must be unblocked and free of another route. Check those conditions against your call and grade the transfer separately from the pass result. [Crossing-route regression tests](../tests/rip-crossing.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |

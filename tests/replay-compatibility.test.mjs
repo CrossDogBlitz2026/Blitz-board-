@@ -59,3 +59,11 @@ for (const { name, setup, replay, digest } of wheelReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const crossingReplays = JSON.parse(readFileSync(new URL("fixtures/v9-rip-crossing-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of crossingReplays.cases) {
+  test(`saved coverage v9 crossing film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.coverageVersion, 9);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=36";
-import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=51";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=51";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=51";
+import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=52";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=52";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=52";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -138,7 +138,7 @@ export function coveragePlan(play) {
 
 export function startCoverage(play, offense, defense, events, label,
   { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads,
-    boxCarryNeedsLeverage = matchExchanges, readPoachWheels = matchExchanges } = {}) {
+    boxCarryNeedsLeverage = matchExchanges, readPoachWheels = matchExchanges, holdRipCrossers = matchExchanges } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
@@ -152,7 +152,8 @@ export function startCoverage(play, offense, defense, events, label,
   const { front, goal } = gameSituation(play);
   const poachWheel = readPoachWheels && read.pattern === "poach" && read.checks ? read[read.strong][2].id : null;
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, poachWheel, releases: new Set() };
+    front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, poachWheel,
+    holdRipCrossers: holdRipCrossers && read.pattern === "ripLiz", releases: new Set() };
 }
 
 function emit(unit, time, text, links) {

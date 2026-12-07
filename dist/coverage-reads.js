@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=36";
-import { FIELD } from "./situation.js?rev=51";
+import { FIELD } from "./situation.js?rev=52";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -255,15 +255,17 @@ export function canCarryBoxVertical(defender, track) {
 
 function assignWalls(unit, walls, threats, decisions) {
   const claimed = new Set();
-  const take = (wall, threat, base) => {
+  const matchedInReach = threat => unit.defense.some(other => trueMatch(other) === threat.id && wallCanTake(other, threat));
+  const take = (wall, threat, base, waitingForHook = false) => {
     if (!threat) {
       decisions.set(wall, { goal: base });
       return;
     }
     claimed.add(threat.id);
     const hip = Math.sign(unit.read.center - threat.x) * .58;
-    decisions.set(wall, { focus: threat, goal: [
-      clamp(threat.aheadX + hip, base[0] - 7.15, base[0] + 7.15),
+    const width = waitingForHook ? 10.75 : 7.15;
+    decisions.set(wall, { focus: threat, waitingForHook, goal: [
+      clamp(threat.aheadX + hip, base[0] - width, base[0] + width),
       Math.max(3.45, Math.min(12.25, threat.y + (threat.vertical ? -.65 : .43)))
     ] });
   };
@@ -273,14 +275,22 @@ function assignWalls(unit, walls, threats, decisions) {
     if (!previous || claimed.has(previous.id)) continue;
     const base = zoneAnchor(wall.player, wall.coverage.zone);
     const dx = previous.x - base[0];
-    if (Math.abs(dx) <= 5.7 || dx * previous.vx <= 1.8 || previous.y > 11.8 || !crossing(previous)) continue;
-    const handoff = walls.find(other => {
+    if (previous.y > 11.8 || !crossing(previous)) continue;
+    const ripHook = unit.holdRipCrossers && wall.coverage.key === "ripHook";
+    if (ripHook && matchedInReach(previous)) continue;
+    const leaving = Math.abs(dx) > 5.7 && dx * previous.vx > 1.8;
+    const handoff = leaving && walls.find(other => {
       if (other === wall || decisions.has(other) || !wallCanTake(other, previous)) return false;
       const home = zoneAnchor(other.player, other.coverage.zone);
       const busy = other.coverage.focus && other.coverage.focus !== previous.id;
       return !busy && Math.abs(previous.aheadX - home[0]) < 4.6 && Math.abs(previous.aheadX - home[0]) < Math.abs(dx);
     });
     if (handoff) take(handoff, previous, zoneAnchor(handoff.player, handoff.coverage.zone));
+    else if (ripHook && previous.y >= 1.9 && Math.abs(dx) <= 13.2
+      && previous.vx * (wall.coverage.side === "left" ? 1 : -1) > 0) {
+      // Keep ownership through the overlap while the receiving hook is occupied or out of reach.
+      take(wall, previous, base, leaving);
+    }
   }
   for (const wall of walls) {
     if (decisions.has(wall)) continue;
@@ -291,7 +301,7 @@ function assignWalls(unit, walls, threats, decisions) {
       const ceiling = staying ? 12.1 : 10.3;
       const lateral = Math.abs((staying ? threat.x : threat.aheadX) - base[0]);
       return !claimed.has(threat.id) && threat.y >= 1.9 && threat.y < ceiling && lateral <= (staying ? 7.85 : 5.65)
-        && !unit.defense.some(other => trueMatch(other) === threat.id && wallCanTake(other, threat));
+        && !matchedInReach(threat);
     });
     const score = threat => Math.abs(threat.aheadX - base[0]) + Math.abs(threat.y - base[1]) * .36 - (job.focus === threat.id ? 1.35 : 0);
     candidates.sort((a, b) => score(a) - score(b));
@@ -314,6 +324,14 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   job.focus = focus?.id || null;
   job.split = split?.id || null;
   job.goal = decision.goal;
+  if (decision.waitingForHook) {
+    const note = defender.player.id + ":wall:" + focus.id;
+    if (!unit.releases.has(note)) {
+      unit.releases.add(note);
+      emit(unit, time, unit.label(defender.player) + " stayed with crosser " + focus.label + " while waiting for hook help.",
+        [[defender.player.id, focus.id]]);
+    }
+  }
   if (decision.carry) {
     job.last = "Underneath carry · " + focus.label;
     const key = defender.player.id + ":underneath:" + focus.id;
