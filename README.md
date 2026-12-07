@@ -53,6 +53,10 @@ Choose the two calls above the field, then use **Defense** or **Offense** to cho
 
 Tap the selected player’s assignment, **Setup**, or **Film** to open the corresponding inspector. On wide screens, close the inspector to reclaim field width. **Focus** gives the field more room. **Tools** holds zoom, pan, undo and redo, path visibility, snap grid, run fits, and offensive line review. Practice and Game Plan sit below the field.
 
+On passing looks, **Defense** shows every called zone landmark in blue and links each man defender to their receiver with a dotted line. The selected assignment is brighter. In film, the blue outlines show the called landmarks, and the dotted lines follow the recorded matchups as they develop. Use **Tools → Show paths** to see both sides, isolate one player, or hide the assignments.
+
+Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners connect to X and Z, the nickel to H, Mike to Y, and Will to RB. The two safeties show the deep post and the middle hook.
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

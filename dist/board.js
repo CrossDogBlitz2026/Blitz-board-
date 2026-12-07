@@ -13,7 +13,7 @@ import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, r
 import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=36";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
 import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=38";
-import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor } from "./defense-book.js?rev=36";
+import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES } from "./defense-book.js?rev=36";
 import { alignCoverage, coveragePlan } from "./coverage.js?rev=36";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
   checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=36";
@@ -30,6 +30,7 @@ import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=40";
 import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=38";
 import { mountCallLibrary } from "./call-library-ui.js?rev=38";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=36";
+import { coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=42";
 import { mountGamePlan } from "./game-plan-ui.js?rev=39";
 import { analyzeMatchups } from "./analysis.js?rev=39";
 import { readOrder } from "./quarterback.js?rev=36";
@@ -128,6 +129,7 @@ let previewPractice = null;
 let practiceDrawing = null;
 let motionPreview = null;
 let coveragePreview = null;
+let filmCoverage = null;
 let coverageFocus = [];
 let lineFocus = [];
 let fieldSetup = play;
@@ -242,6 +244,7 @@ function invalidatePlayback() {
   preview = null;
   previewSetup = null;
   previewSituation = null;
+  filmCoverage = null;
   previewSnap = 0;
   previewLabPlan = "";
   previewGamePlan = false;
@@ -1109,6 +1112,8 @@ function startFilm(setup, rep, snapNumber = 0, labPlan = "", practiceRep = null)
   previewLabPlan = labPlan;
   previewPractice = practiceRep;
   preview = rep;
+  const motion = rep.motion;
+  filmCoverage = coveragePlan(motion ? { ...setup, offense: motion.offense, defense: motion.defense } : setup);
   replayRep();
   if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "nearest" });
 }
@@ -1288,45 +1293,121 @@ function arrow(points, color, opts = {}) {
   ctx.restore();
 }
 
-function drawZones(setup, jobs) {
-  if (paths !== "all" && side !== "defense") return;
-  const upper = pointOnScreen([0, view.situation.front])[1];
-  const lower = pointOnScreen([0, view.situation.back])[1];
+function drawZones(defense, jobs, display, live) {
+  const landmarks = coverageLandmarks(defense, jobs, display).map(({ point, label, active }) => {
+    const [x, y] = pointOnScreen(displayPoint(point));
+    const deep = point[1] > 13;
+    return { x, y, rx: (deep ? 5.65 : 4.2) * view.scaleX, ry: (deep ? 4.4 : 2.9) * view.scaleY, label, active };
+  });
+  if (!landmarks.length) return;
+  const upper = Math.max(view.insetY, pointOnScreen([0, view.situation.front])[1]);
+  const lower = Math.min(view.height - view.insetY, pointOnScreen([0, view.situation.back])[1]);
   ctx.save();
   ctx.beginPath();
   ctx.rect(view.insetX, upper, view.width - 2 * view.insetX, lower - upper);
   ctx.clip();
-  for (const player of setup.defense) {
-    if (player.kind !== "zone") continue;
-    const active = side === "defense" && selected.defense === player.id;
-    if (paths !== "all" && !active) continue;
-    const point = zoneAnchor(player, jobs?.get(player.id)?.zone);
-    const [x, y] = pointOnScreen(displayPoint(point));
-    const isDeep = point[1] > 13;
+  ctx.setLineDash([4, 4]);
+  ctx.globalAlpha = live ? .48 : 1;
+  for (const { x, y, rx, ry, active } of landmarks) {
     ctx.beginPath();
-    ctx.ellipse(x, y, (isDeep ? 5.65 : 4.2) * view.scaleX, (isDeep ? 4.4 : 2.9) * view.scaleY, 0, 0, Math.PI * 2);
-    ctx.fillStyle = active ? "#a6bcfa2c" : "#a6bcfa19";
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = active ? "#a6bcfa37" : "#a6bcfa21";
     ctx.fill();
-    ctx.strokeStyle = active ? "#b2c8faa8" : "#9db9f653";
-    ctx.lineWidth = active ? 1.35 : .85;
-    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = active ? "#c6d8ffc9" : "#afc7ff87";
+    ctx.lineWidth = active ? 1.6 : 1.05;
     ctx.stroke();
+  }
+  if (!live) {
     ctx.setLineDash([]);
+    ctx.font = "650 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#173c32";
+    for (const { x, y, rx, ry, label, active } of landmarks) {
+      const labelY = y - Math.min(14, ry * .55);
+      const maxWidth = Math.max(28, 1.6 * rx);
+      ctx.fillStyle = active ? "#edf3ff" : "#cadbfc";
+      ctx.strokeText(label, x, labelY, maxWidth);
+      ctx.fillText(label, x, labelY, maxWidth);
+    }
   }
   ctx.restore();
 }
 
-function fieldPaths(setup) {
+function drawManLink(from, to, label, radius, active) {
+  const color = active ? "#c4ffef" : "#93dfc6c2";
+  const width = active ? 2 : 1.4;
+  const dash = [2, 3];
+  if (distance(from, to) > radius * 2 + 3) {
+    line(from, to, color, width, dash);
+    return;
+  }
+  // Offset close matchups to keep the receiver readable beside overlapping markers.
+  const direction = to[0] < view.width / 2 ? 1 : -1;
+  const x = (direction > 0 ? Math.max(from[0], to[0]) : Math.min(from[0], to[0])) + direction * (radius + 5);
+  const y = (from[1] + to[1]) / 2;
+  const bend = [x, y];
+  line(from, bend, color, width, dash);
+  line(bend, to, color, width, dash);
+  ctx.save();
+  ctx.font = "750 10px ui-monospace, monospace";
+  ctx.textAlign = direction > 0 ? "left" : "right";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 2.7;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#173c32";
+  ctx.fillStyle = "#ffebc3";
+  ctx.strokeText(label, x + direction * 3, y);
+  ctx.fillText(label, x + direction * 3, y);
+  ctx.restore();
+}
+
+function fieldPlayerPosition(player, team) {
+  return gesture?.tool === "move" && gesture.team === team && gesture.id === player.id ? gesture.point : playerOrigin(player);
+}
+
+function drawCoverageLinks(setup, frame, display, radius, passCoverage) {
+  const { paths, side, selected } = display;
+  const focused = Boolean(frame && coverageFocus.length);
+  const recorded = time >= 0 ? frame : null;
+  const matchups = focused ? coverageFocus : passCoverage || recorded && paths === "all"
+    ? coverageMatchups(setup, recorded, display) : [];
+  const reads = !focused && paths === "all" ? frame?.zones || [] : [];
+  const contacts = paths !== "none" || focused ? frame?.contacts || [] : [];
+  const links = [...matchups, ...reads].filter(([d, r]) => !contacts.some(([defender, receiver]) => d === defender && r === receiver));
+  links.push(...contacts);
+  for (const [defender, receiver, technique] of links) {
+    const d = setup.defense.findIndex(player => player.id === defender);
+    const r = setup.offense.findIndex(player => player.id === receiver);
+    if (d < 0 || r < 0) continue;
+    const from = frame ? frame.defense[d] : displayPoint(fieldPlayerPosition(setup.defense[d], "defense"));
+    const to = frame ? frame.offense[r] : displayPoint(fieldPlayerPosition(setup.offense[r], "offense"));
+    if (!from || !to) continue;
+    const a = pointOnScreen(from);
+    const b = pointOnScreen(to);
+    const matchup = !technique && !focused;
+    const closePress = technique === "press" && distance(a, b) <= radius * 2 + 3
+      && matchups.some(([d, r]) => d === defender && r === receiver);
+    if (matchup || closePress) drawManLink(a, b, setup.offense[r].label, radius, side === "defense" && selected === defender);
+    if (matchup) continue;
+    const contact = ["chip", "chuck", "press"].includes(technique);
+    const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff" : technique === "press" ? "#ffbbab"
+      : focused ? "#b9eaff" : "#a4dcc976";
+    line(a, b, color, contact || focused ? 2.4 : 1.3, [4, 4]);
+  }
+}
+
+function fieldPaths(setup, jobs) {
   const live = !atEdit && time >= 0;
   if (paths === "none" || live && paths !== "all") return;
   if (showFitPaths && atEdit && (!isRunPlay(setup) || paths !== "all")) return;
   const players = atEdit || !preview?.motion ? setup : preview.motion;
   const motion = atEdit ? motionPreview : preview?.motion;
-  const jobs = setup === fieldSetup ? coveragePreview?.jobs : null;
   const activeRun = isRunPlay(setup);
   const call = OFFENSIVE_CALLS[setup.offenseCall];
   const contactLook = !live && !activeRun ? { ...setup, offense: players.offense, defense: players.defense } : null;
-  if (!live && !activeRun) drawZones(setup, jobs);
   for (const team of ["offense", "defense"]) {
     if (activeRun && team === "defense") continue;
     for (const placed of players[team]) {
@@ -1369,10 +1450,6 @@ function fieldPaths(setup) {
         if (target && distance(playerOrigin(player), playerOrigin(target)) < 2.25) {
           arrow([playerOrigin(player), playerOrigin(target)], "#ffbbab", { head: false, alpha: .88, width: 2.2 });
         }
-      }
-      if (active && !live && team === "defense" && player.kind === "man") {
-        const receiver = players.offense.find(offense => offense.id === player.target);
-        if (receiver) arrow([path.at(-1) || playerOrigin(player), playerOrigin(receiver)], colors.defense, { dash: [4, 5], head: false, alpha: .76 });
       }
       if (active && !live && team === "defense" && player.match) {
         const effective = motion?.offense || players.offense;
@@ -1670,7 +1747,12 @@ function drawField() {
   }
   ctx.clearRect(0, 0, view.width, view.height);
   const radius = playerMarkerRadius(view.width);
-  fieldPaths(setup);
+  const live = Boolean(frame && time >= 0);
+  const passCoverage = !isRunPlay(setup) && !(showFitPaths && atEdit);
+  const display = { paths, side, selected: selected.defense };
+  const jobs = (historical ? filmCoverage : coveragePreview)?.jobs;
+  if (passCoverage) drawZones(playback && preview.motion ? preview.motion.defense : setup.defense, jobs, display, live);
+  fieldPaths(setup, jobs);
   if (frame && preview.pass && time >= preview.pass.start) {
     arrow([preview.pass.origin, preview.pass.targetPoint], "#dfebfc", { dash: [4, 7], width: 1.6, alpha: .75, head: false });
     const [x, y] = pointOnScreen(displayPoint(preview.pass.targetPoint));
@@ -1688,25 +1770,12 @@ function drawField() {
       ctx.stroke();
     }
   }
-  if (frame) {
-    if (paths !== "none") {
-      for (const [blocker, defender] of frame.blocks) {
-        line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), paths === "all" ? "#eff8ffb0" : "#eff8ff4e", 1.6);
-      }
-    }
-    const matches = coverageFocus.length ? coverageFocus : paths === "all" ? [...(frame.matches || []), ...(frame.zones || [])] : [];
-    const contacts = paths !== "none" || coverageFocus.length ? frame.contacts || [] : [];
-    const links = [...matches.filter(([defender, receiver]) => !contacts.some(([d, r]) => d === defender && r === receiver)), ...contacts];
-    for (const [defender, receiver, technique] of links) {
-      const from = frame.defense[setup.defense.findIndex(player => player.id === defender)];
-      const to = frame.offense[setup.offense.findIndex(player => player.id === receiver)];
-      if (!from || !to) continue;
-      const contact = ["chip", "chuck", "press"].includes(technique);
-      const color = technique === "chip" ? "#ffd394" : technique === "chuck" ? "#deb9ff" : technique === "press" ? "#ffbbab"
-        : coverageFocus.length ? "#b9eaff" : technique ? "#a4dcc976" : "#b9eaff9d";
-      line(pointOnScreen(from), pointOnScreen(to), color, contact || coverageFocus.length ? 2.4 : 1.3, [4, 4]);
+  if (frame && paths !== "none") {
+    for (const [blocker, defender] of frame.blocks) {
+      line(pointOnScreen(frame.offense[blocker]), pointOnScreen(frame.defense[defender]), paths === "all" ? "#eff8ffb0" : "#eff8ff4e", 1.6);
     }
   }
+  drawCoverageLinks(setup, frame, display, radius, passCoverage);
   for (const [blocker, defender, read] of lineFocus) {
     const from = setup.offense.findIndex(player => player.id === blocker);
     const to = setup.defense.findIndex(player => player.id === defender);
@@ -1724,8 +1793,7 @@ function drawField() {
   const queued = [];
   for (const team of [side === "defense" ? "offense" : "defense", side]) {
     setup[team].forEach((player, index) => {
-      const moving = gesture && gesture.tool === "move" && gesture.team === team && gesture.id === player.id;
-      const position = moving ? gesture.point : frame ? frame[team][index] : playerOrigin(player);
+      const position = frame ? frame[team][index] : fieldPlayerPosition(player, team);
       if (side === team && selected[team] === player.id) queued.push([player, team, position, radius]);
       else drawPlayer(player, team, position, radius);
     });
