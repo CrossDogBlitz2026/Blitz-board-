@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { readCoverage, startCoverage } from "../dist/coverage.js";
+import { importPractice, setupPracticeRep } from "../dist/practice.js";
 import { createPlay, simulate, STEP } from "../dist/simulation.js";
 import { applyHash } from "../dist/situation.js";
 
@@ -37,6 +39,46 @@ function assertOverTop(setup, frame, defender, receiver) {
   assert.ok(Math.abs(x - keyX) <= 4.4, `${defender} must be within reach of ${receiver}`);
   assert.ok(y > keyY, `${defender} must be over the top of ${receiver}`);
 }
+
+test("the coach review import preserves the helper lock controls in playable film", async () => {
+  const file = new URL("../docs/examples/trips-bunch-coach-review.json", import.meta.url);
+  const script = importPractice(JSON.parse(await readFile(file, "utf8")));
+  const pairs = [
+    { hash: "left", defense: "poach", safety: "SS", helper: "FS", route: "H", lock: "left1", other: "X" },
+    { hash: "left", defense: "box", safety: "FS", helper: "LCB", route: "X", lock: "left3", other: "H" },
+    { hash: "right", defense: "poach", safety: "FS", helper: "SS", route: "Y", lock: "right1", other: "Z" },
+    { hash: "right", defense: "box", safety: "SS", helper: "RCB", route: "Z", lock: "right3", other: "Y" },
+  ];
+  assert.equal(script?.reps.length, pairs.length * 2);
+  for (const [index, { hash, defense, safety, helper, route, lock, other }] of pairs.entries()) {
+    const [stock, control] = script.reps.slice(index * 2, index * 2 + 2);
+    assert.deepEqual(control.replay, stock.replay);
+    assert.equal(stock.replay.seed, 27);
+    assert.equal(stock.replay.coverageVersion, 6);
+    const setup = setupPracticeRep(script, stock);
+    const locked = setupPracticeRep(script, control);
+    assert.deepEqual([setup.ballOn, setup.down, setup.toGo, setup.hash], [30, 1, 10, hash]);
+    assert.equal(setup.defenseCall, defense);
+    const expected = structuredClone(setup);
+    Object.assign(expected.defense.find(player => player.id === helper), { matchRule: "lock", match: lock });
+    assert.deepEqual(locked, expected);
+
+    const passesToHelper = note => note.text.startsWith(safety + " passed " + route + " ") && hasLink(note.links, helper, route);
+    const calledFilm = simulate(setup, stock.replay);
+    const exchange = calledFilm.coverage.notes.find(passesToHelper);
+    assert.ok(exchange, hash + " " + defense + " stock handoff");
+    const at = Math.round(exchange.time / STEP);
+    assert.ok(hasLink(calledFilm.frames[at - 1].zones, safety, route));
+    assert.ok(hasLink(calledFilm.frames[at].matches, helper, route));
+    assertOverTop(setup, calledFilm.frames[at], helper, route);
+
+    const controlFilm = simulate(locked, control.replay);
+    assert.ok(!controlFilm.coverage.notes.some(passesToHelper));
+    const sameMoment = controlFilm.frames[at];
+    assert.ok(hasLink(sameMoment.matches, helper, other));
+    assert.ok(hasLink(sameMoment.matches, safety, route) || hasLink(sameMoment.zones, safety, route));
+  }
+});
 
 for (const hash of ["left", "right"]) {
   test(`Trips Poach keeps No. 3 capped until the backside safety is in phase (${hash} HS hash)`, () => {

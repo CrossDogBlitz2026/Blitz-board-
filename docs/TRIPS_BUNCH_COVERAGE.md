@@ -20,3 +20,32 @@ The model checks that the helper has the call’s match on that receiver, is fre
 3. Open **Coverage → Film events**. Tap **SS stayed over H and Y** around **0.63 s**, then **SS passed H over the top to FS** around **1.47 s**. The first frame shows SS protecting H, the trips No. 3. At the exchange FS is over H and SS can turn to Y, the trips No. 2.
 
 The file pins Gun Trips Right against Trips Poach · Solo on the left high school hash with seed 27 and coverage version 6. You can also select the stock calls and hash on the board and tap **Run play**.
+
+## Review both hashes with a coach
+
+The review script has four pairs of pinned plays. Within each pair the formation, releases, field position and seed are identical. The second rep gives the potential helper a man lock on another receiver. Every rep starts at the offense's 30-yard line on first-and-10 and uses seed 27 and coverage v6. [Eight-rep coach review script](examples/trips-bunch-coach-review.json)
+
+1. Import the script through **Practice → Script settings and sharing → Import script**. Tap **Watch** on rep 1. Pause the film, open **Coverage → Film events**, then step through the safety's first cap and the helper's arrival. Repeat for the next rep in the pair.
+2. Record what your call asks each defender to do before reading the model checkpoints below. Identify the receiver the safety protects, who can take that route, and what leverage or timing would let the safety move. Use the same questions on the other high school hash.
+3. Mark each pair **matches my rule**, **call variant**, **assignment or timing error**, or **unclear**. Record the rep number, the frame time, the expected job and the job you saw. Have coaches complete their reviews independently before comparing notes. Grade the assignment and timing on the film. Record the pass result separately.
+
+| Reps | Call | Assignment change in the second rep | Review notes |
+| --- | --- | --- | --- |
+| 1–2 | Left hash Trips Poach | FS locks X, the single receiver | |
+| 3–4 | Left hash Bunch Box | Left CB locks H, the inside receiver | |
+| 5–6 | Right hash Trips Poach | SS locks Z, the single receiver | |
+| 7–8 | Right hash Bunch Box | Right CB locks Y, the inside receiver | |
+
+<details>
+<summary>Model checkpoints to compare after grading</summary>
+
+| Stock rep | Observable film event | Same moment in the helper-lock rep |
+| --- | --- | --- |
+| 1 | Around 1.47 s, SS passes H to FS and carries Y. | SS stays over H while FS is locked on X. |
+| 3 | Around 0.97 s, FS passes X to the left CB and caps H. | FS carries X while the left CB is locked on H. |
+| 5 | Around 1.47 s, FS passes Y to SS and carries H. | FS stays over Y while SS is locked on Z. |
+| 7 | Around 0.97 s, SS passes Z to the right CB and caps Y. | SS carries Z while the right CB is locked on Y. |
+
+The import regression verifies that the two plays in each pair differ only in the helper's assignment. It checks the stock handoff and the safety's hold at the same point in the locked replay. These checkpoints describe the model's behavior. Independent coach grades are pending. [Import and film regression](../tests/trips-bunch-coverage.test.mjs)
+
+</details>

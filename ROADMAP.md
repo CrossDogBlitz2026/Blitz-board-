@@ -36,6 +36,8 @@ The combined branch `codex/practice-period-packs` includes all completed coachin
 2. Keep the integration branch and coverage draft as reviewable checkpoints. Apply any validated corrections on the combined branch. Use `npm run verify` and compare the saved-play, replay and workspace backups before proposing an integration.
 3. Refresh `blitz-board-v27` before the integration review. If it advances, reconcile it with the combined branch in a separate worktree and rerun automated and affected manual checks. Present one combined change against the current base, with PR #1 as coverage history. Merge after compatibility and release checks pass and the owner approves the integration.
 
+The owner deferred the hands-on checks and asked to continue development. Coach review preparation can proceed while the device and paper results are pending for release.
+
 ## 1. Football simulation accuracy
 
 **Priority 1 · Partially implemented.** Build a coach-reviewed catalog for representative high school fronts, coverages, runs and game situations. Keep field geometry and rules explicit. HS and NFL hashes exist. Broader college and high school rules belong in separate tested profiles. Add timing distributions from licensed or coach-provided examples when available.
@@ -153,6 +155,6 @@ The commercial plan proposes first-install, repeat-use and priced-intent thresho
 ## Next development queue
 
 1. Finish the device and paper validation for the current period pack. Reproduce and retest any reported failures. Keep the combined branch reviewable.
-2. Bring the existing Trips and Bunch exchange fixtures to independent high school coaches. Use the findings to select one follow-up scenario in milestones 1–3.
+2. Have independent high school coaches grade the eight mirrored Trips and Bunch practice replays. Use their findings to select one follow-up scenario in milestones 1–3. [Coach review pack and grading guide](docs/TRIPS_BUNCH_COVERAGE.md#review-both-hashes-with-a-coach)
 3. Rehearse weekly import, comparison and staff handoff on a coach’s next opponent. Use actual prep time and errors to choose the first narrow Scheme Lab, Analyze Play or usability slice.
 4. Prototype shared record and permission boundaries after the local schema and pilot data rules are stable.

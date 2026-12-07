@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added eight pinned Trips Poach and Bunch Box replays for independent coach review. Each stock rep has a helper-lock control on the same high school hash.
 - Consolidated development priorities and competitor evidence. Added a reproducible iPad and paper validation checklist for practice-period staff packs.
 - Staff install can print or share one practice period with its original rep numbers, scout cards, call sheet and QB wristbands.
 - Duplicate a practice script with a new scout defense for one period or all linked reps, then preview the cards for the new week.
