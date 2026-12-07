@@ -57,6 +57,8 @@ On passing looks, **Defense** shows every called zone landmark in blue and links
 
 Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners connect to X and Z, the nickel to H, Mike to Y, and Will to RB. The two safeties show the deep post and the middle hook.
 
+To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

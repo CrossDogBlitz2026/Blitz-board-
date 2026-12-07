@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=36";
-import { FIELD } from "./situation.js?rev=36";
+import { FIELD } from "./situation.js?rev=43";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -31,7 +31,7 @@ function readThreats(unit, time) {
     const vertical = y >= -.95 && aheadY >= Math.min(4.35, Math.max(1.7, unit.goal * .5 + 1)) && rising;
     const carrying = unit.coordinatedCaps && branch === "up" && vy >= -1.25 && y >= Math.min(5.25, unit.goal + 1.25);
     const deep = vertical || carrying || y >= Math.min(10.4, unit.goal + 4.75);
-    threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical,
+    threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical, carrying,
       aheadX: stepAhead(x, vx), aheadY });
   }
   return threats;
@@ -95,6 +95,81 @@ function capRead(unit, defender, threats, decisions) {
   const x = clamp(center + (midpoint - center) * shade,
     Math.max(FIELD.left + .55, left - 1.25), Math.min(FIELD.right - .55, right + 1.25));
   return { goal: [x, y], focus, split };
+}
+
+function matchCap(unit, defender, focus, next) {
+  const base = zoneAnchor(defender.player, defender.coverage.zone);
+  const split = next && Math.abs(next.aheadX - focus.aheadX) >= 3.1 ? next : undefined;
+  const x = focus.aheadX + (split ? clamp((split.aheadX - focus.aheadX) * .30, -2.65, 2.65) : 0);
+  const margin = .9 + Math.min(1.9, Math.max(0, focus.vy * .19));
+  const y = Math.min(unit.front, Math.max(base[1] - 1.35, defender.pos[1] - .16,
+    Math.max(focus.y, split?.y ?? focus.y) + margin));
+  return { focus, split, goal: [clamp(x, FIELD.left + .55, FIELD.right - .55), y] };
+}
+
+const takingVertical = (defender, threat) => defender?.matched === threat.id && inPhase(defender, threat);
+
+function readPoach(unit, safety, two, three, threats) {
+  const helper = unit.units.find(other => other.coverage.key === "poach");
+  if (three && !takingVertical(helper, three)) return matchCap(unit, safety, three, two);
+  if (!two && !three) return;
+  let decision;
+  if (two?.branch === "up") decision = { match: two, reason: "No. 2 vertical carry" };
+  else if (two) decision = matchCap(unit, safety, two);
+  else decision = capRead(unit, safety, threats.filter(threat => threat !== three));
+  if (three && safety.coverage.focus === three.id) decision.handoff = { helper, threat: three };
+  return decision;
+}
+
+function readBoxSafety(unit, safety, verticals, threats) {
+  if (!verticals.length) return;
+  const corner = unit.units.find(other => other.coverage.key === "boxOutside" && other.coverage.side === safety.coverage.side);
+  const sign = safety.coverage.side === "left" ? -1 : 1;
+  const inside = verticals.filter(threat => threat.id !== corner?.matched)
+    .sort((a, b) => sign * (a.aheadX - b.aheadX))[0];
+  const previous = verticals.find(threat => threat.id === safety.coverage.focus);
+  const exchanged = previous && takingVertical(corner, previous);
+  // A corner can declare the route before reaching it. Keep the safety on top during that overlap.
+  const focus = previous && !exchanged ? previous : inside || verticals.find(threat => !takingVertical(corner, threat));
+  let decision;
+  if (focus?.branch === "up" && focus === inside && (!corner || corner.matched)) {
+    decision = { match: focus, reason: "Box inside vertical" };
+  } else if (focus) decision = matchCap(unit, safety, focus, inside);
+  else decision = capRead(unit, safety, threats.filter(threat => !takingVertical(corner, threat)));
+  if (exchanged) decision.handoff = { helper: corner, threat: previous };
+  return decision;
+}
+
+function readRipPost(unit, safety, keys, threats) {
+  if (!keys.length) return;
+  const carrier = threat => unit.units.find(other => ["ripCorner", "ripSeam", "ripHook"].includes(other.coverage.key)
+    && takingVertical(other, threat));
+  const previous = keys.find(threat => threat.id === safety.coverage.focus);
+  const help = previous && carrier(previous);
+  const open = keys.filter(threat => !carrier(threat));
+  const focus = previous && !help ? previous : open[0];
+  const decision = focus ? matchCap(unit, safety, focus, open.find(threat => threat !== focus))
+    : capRead(unit, safety, threats.filter(threat => !keys.includes(threat)));
+  if (help) decision.handoff = { helper: help, threat: previous };
+  return decision;
+}
+
+function readMatchCap(unit, defender, threats) {
+  const { pattern, checks, strong } = unit.read;
+  const { key, side } = defender.coverage;
+  // These are the trips and bunch checks. Other formations retain their normal zone landmarks.
+  const group = unit.read[strong];
+  if (group.length !== 3 || !["poach", "stubbie", "box", "ripLiz", "palms"].includes(pattern)
+    || side !== strong && !["poach", "ripPost"].includes(key)) return;
+  const verticals = threats.filter(threat => (threat.vertical || threat.carrying) && group.some(player => player.id === threat.id));
+  const two = verticals.find(threat => threat.id === group[1].id);
+  const three = verticals.find(threat => threat.id === group[2].id);
+  if (key === "poach" && three) return matchCap(unit, defender, three);
+  if (key === "quarterSafety" && pattern === "poach" && checks) return readPoach(unit, defender, two, three, threats);
+  if (key === "boxInside") return readBoxSafety(unit, defender, verticals, threats);
+  if (key === "ripPost") return readRipPost(unit, defender, [three, two].filter(Boolean), threats);
+  if (key === "specialSafety" && (three || two)) return matchCap(unit, defender, three || two, two);
+  if (key === "palmsSafety" && two) return matchCap(unit, defender, two);
 }
 
 function zoneSide(job) {
@@ -207,6 +282,14 @@ function assignWalls(unit, walls, threats, decisions) {
   }
 }
 
+function recordPass(unit, defender, support, released, time, emit, deep) {
+  const key = defender.player.id + ":" + support.player.id + ":" + released.id;
+  if (unit.releases.has(key)) return;
+  unit.releases.add(key);
+  emit(unit, time, unit.label(defender.player) + " passed " + (deep ? released.label + " over the top" : "the crosser " + released.label)
+    + " to " + unit.label(support.player) + ".", [[support.player.id, released.id]]);
+}
+
 function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   const job = defender.coverage;
   const focus = decision.focus;
@@ -221,7 +304,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
       emit(unit, time, unit.label(defender.player) + " carried " + focus.label + " underneath.", [[defender.player.id, focus.id]]);
     }
   } else if (job.technique === "seamCarry") job.last = "";
-  if (previous && previous !== job.focus) {
+  if (!decision.calledMatch && previous && previous !== job.focus) {
     const released = threats.find(threat => threat.id === previous);
     const support = released && unit.defense.find(other => {
       if (other === defender) return false;
@@ -232,13 +315,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
       }
       return job.technique === "wall" && other.coverage?.technique === "wall" && crossing(released) && wallCanTake(other, released);
     });
-    const key = defender.player.id + ":" + support?.player.id + ":" + previous;
-    if (support && !unit.releases.has(key)) {
-      unit.releases.add(key);
-      const deep = deepJob(support.coverage) || deepJob(job);
-      emit(unit, time, unit.label(defender.player) + " passed " + (deep ? released.label + " over the top" : "the crosser " + released.label)
-        + " to " + unit.label(support.player) + ".", [[support.player.id, previous]]);
-    }
+    if (support) recordPass(unit, defender, support, released, time, emit, deepJob(support.coverage) || deepJob(job));
   }
   if (!deepJob(job) || !focus) return;
   const label = unit.label(defender.player);
@@ -258,7 +335,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   emit(unit, time, text, links);
 }
 
-export function readZoneAssignments(unit, time, emit) {
+export function readZoneAssignments(unit, time, emit, commit) {
   const threats = readThreats(unit, time);
   const decisions = new Map();
   const walls = [];
@@ -267,7 +344,14 @@ export function readZoneAssignments(unit, time, emit) {
   for (const defender of unit.units) {
     if (defender.matched) continue;
     const job = defender.coverage;
-    if (unit.coordinatedCaps && (job.technique === "pole" || job.technique === "cap" && job.zone === "deep")) middle.push(defender);
+    const exchange = unit.matchExchanges && job.technique === "cap" && readMatchCap(unit, defender, threats);
+    if (exchange?.handoff) recordPass(unit, defender, exchange.handoff.helper, exchange.handoff.threat, time, emit, true);
+    if (exchange?.match) {
+      commit(unit, defender, unit.tracks.get(exchange.match.id), time, exchange.reason);
+      continue;
+    }
+    if (exchange) decisions.set(defender, { ...exchange, calledMatch: true });
+    else if (unit.coordinatedCaps && (job.technique === "pole" || job.technique === "cap" && job.zone === "deep")) middle.push(defender);
     else if (deepJob(job)) decisions.set(defender, capRead(unit, defender, threats));
     else if (job.technique === "wall") walls.push(defender);
     else if (job.technique === "seamCarry") seams.push(defender);

@@ -70,12 +70,14 @@ The engine uses a deterministic random stream by seed and decision key with plat
 
 | Mechanic version | Current | Replay consequence |
 | --- | --- | --- |
-| Coverage | 5 | Version 4 retains its existing deep-cap and back-read coordination. Version 5 adds live man release tracking and formation-relative inside leverage. |
+| Coverage | 6 | Version 5 retains live man release tracking and formation-relative inside leverage. Version 6 keeps the safety over live Trips and Bunch verticals until a helper assigned by the call has leverage. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
 | Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |
 
 The replay stores the exact configuration, including legacy flags. Capture a fixed seed and a serialized setup before a football change. In tests, assert the expected job, match link, event, position or leverage at a meaningful point. Use a result assertion when the situational result is the case under test. Keep tests for both mirrored hashes, different personnel and historical film. Figures such as high school reaction delays or team-level outcomes need field validation.
+
+The Trips and Bunch matrix pairs each positive exchange with a control that holds the safety on the route. [Exchange matrix and pinned practice rep](docs/TRIPS_BUNCH_COVERAGE.md)
 
 ## Coaching references
 

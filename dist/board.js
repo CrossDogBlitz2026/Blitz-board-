@@ -5,41 +5,41 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=36";
+} from "./simulation.js?rev=43";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=36";
-import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=36";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=36";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=43";
+import { MOTION_SPOTS, MATCH_KEYS, buildMotion, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=43";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=43";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=38";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=43";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES } from "./defense-book.js?rev=36";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=36";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=43";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=36";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=38";
+  checkMotionFront, runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=43";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=43";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=36";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=40";
-import { rpoApex } from "./rpo.js?rev=36";
-import { readPracticeLibrary } from "./practice.js?rev=40";
-import { readGamePlans } from "./game-plan.js?rev=39";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=40";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=40";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=38";
-import { mountCallLibrary } from "./call-library-ui.js?rev=38";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=36";
+import { mountPractice } from "./practice-ui.js?rev=43";
+import { rpoApex } from "./rpo.js?rev=43";
+import { readPracticeLibrary } from "./practice.js?rev=43";
+import { readGamePlans } from "./game-plan.js?rev=43";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=43";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=43";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=43";
+import { mountCallLibrary } from "./call-library-ui.js?rev=43";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=43";
 import { coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=42";
-import { mountGamePlan } from "./game-plan-ui.js?rev=39";
-import { analyzeMatchups } from "./analysis.js?rev=39";
-import { readOrder } from "./quarterback.js?rev=36";
+import { mountGamePlan } from "./game-plan-ui.js?rev=43";
+import { analyzeMatchups } from "./analysis.js?rev=43";
+import { readOrder } from "./quarterback.js?rev=43";
 import { mountBoardShell } from "./board-shell.js?rev=41";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, alignPress, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=36";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=43";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -920,10 +920,8 @@ function showPlayBreakdown() {
     clock.textContent = formatTime(event.time);
     const button = makeButton("", "button plain", () => {
       boardShell.closeModal("film-dialog");
-      coverageFocus = event.lineAction ? [] : event.links || [];
-      lineFocus = event.lineAction ? event.links || [] : [];
       fitFocus = event.fit || null;
-      seek(event.time);
+      seek(event.time, event.lineAction ? { lineLinks: event.links } : { coverageLinks: event.links });
       if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "center" });
     });
     button.append(clock, document.createTextNode(event.text));
@@ -1047,6 +1045,7 @@ function advance(timestamp) {
 
 function startPlayback() {
   stopPlayback();
+  coverageFocus = [];
   lineFocus = [];
   atEdit = false;
   playing = true;
@@ -1077,9 +1076,11 @@ function replayRep() {
   startPlayback();
 }
 
-function seek(seconds) {
+function seek(seconds, { coverageLinks = [], lineLinks = [] } = {}) {
   if (!preview) return;
   stopPlayback();
+  coverageFocus = coverageLinks;
+  lineFocus = lineLinks;
   atEdit = false;
   time = clamp(seconds, -(preview.motion?.duration || 0), preview.duration);
   if (preview.duration - time <= .011) time = preview.duration;
@@ -1089,13 +1090,13 @@ function seek(seconds) {
 
 function stepFilm(direction) {
   if (!preview || atEdit || gesture || seriesRun) return;
-  lineFocus = [];
   seek(stepFilmTime(time, direction, { step: STEP, duration: preview.duration, preroll: preview.motion?.duration }));
 }
 
 function resetToEdit() {
   if (previewSetup) invalidatePlayback();
   stopPlayback();
+  coverageFocus = [];
   lineFocus = [];
   atEdit = true;
   time = 0;
@@ -2533,8 +2534,7 @@ function showCoverage() {
     clock.textContent = formatTime(event.time);
     const button = makeButton("", "button plain", () => {
       $("coverage-dialog").close();
-      coverageFocus = event.links;
-      seek(event.time);
+      seek(event.time, { coverageLinks: event.links });
       $("pitch").scrollIntoView({ block: "nearest" });
     });
     button.append(clock, document.createTextNode(event.text));
@@ -2712,11 +2712,12 @@ function showLinePlan(open = true) {
 }
 
 function showLineLinks(links, seconds) {
-  coverageFocus = [];
   fitFocus = null;
-  lineFocus = links;
-  if (seconds === null) drawField();
-  else seek(seconds);
+  if (seconds === null) {
+    coverageFocus = [];
+    lineFocus = links;
+    drawField();
+  } else seek(seconds, { lineLinks: links });
   $("pitch").scrollIntoView({ block: "nearest" });
 }
 
@@ -2781,7 +2782,6 @@ function showRunFits(open = true) {
     clock.textContent = formatTime(event.time);
     const button = makeButton("", "button plain", () => {
       $("run-fits-dialog").close();
-      coverageFocus = [];
       fitFocus = event.fit || null;
       seek(event.time);
       $("pitch").scrollIntoView({ block: "nearest" });
@@ -3304,7 +3304,7 @@ $("undo").addEventListener("click", undo);
 $("redo").addEventListener("click", redo);
 $("rewind").addEventListener("click", resetToEdit);
 $("run-play").addEventListener("click", togglePlayback);
-$("time-slider").addEventListener("input", event => { lineFocus = []; seek(Number(event.target.value)); });
+$("time-slider").addEventListener("input", event => seek(Number(event.target.value)));
 $("time-slider").addEventListener("keydown", event => {
   if (atEdit || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
   event.preventDefault();

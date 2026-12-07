@@ -1,4 +1,4 @@
-import { FORMATIONS } from "./simulation.js?rev=36";
+import { FORMATIONS } from "./simulation.js?rev=43";
 
 export function wristbandCalls(reps) {
   const byCode = new Map();

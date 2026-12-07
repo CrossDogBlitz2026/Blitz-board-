@@ -1,5 +1,5 @@
-import { STEP } from "./simulation.js?rev=36";
-import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=36";
+import { STEP } from "./simulation.js?rev=43";
+import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=43";
 
 const round = value => Math.round(value * 100) / 100;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, mark =>

@@ -16,7 +16,8 @@ Use the current app as the starting point. Run local pilot installs while improv
 - Deliverables. Declare quarterback and receiver keys, defensive help, and switch or override rules in a state machine. Add Trips, Bunch, Empty and motion checks, including a first true run-pass option conflict read. Show assignment, observation and decision separately in Film.
 - Dependencies. Milestone 1 fixture taxonomy and imported record validation. Agree which cues a player can perceive at each phase.
 - Acceptance. Coach can identify the player’s key, why it changed and what teammate took the exchange. Track inside seams until defended on both hashes. Respect manual locks, fixed alignment and run-role overrides.
-- Automated verification. Pair Palm/Poach/Rip-Liz positive and negative releases, Bunch switch cases, hold/shift motion, zero-post safety and DE/OLB man-on-back through release. Verify that the RPO give, pull and throw branches use observed leverage after the mesh rather than a forced outcome.
+- Progress. The [Trips and Bunch exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md) covers both high school hashes. Coverage v6 marks the handoff in Film and retains versioned playback.
+- Automated verification. Pair Palms, Poach and Rip/Liz positive and negative releases, Bunch switch cases, hold/shift motion, zero-post safety and DE/OLB man-on-back through release. Verify that the RPO give, pull and throw branches use observed leverage after the mesh rather than a forced outcome.
 
 ## 3. Blocking, coverage and run-fit mechanics
 
@@ -79,7 +80,7 @@ Use the current app as the starting point. Run local pilot installs while improv
 
 ## Next development queue
 
-1. Build the annotated Trips/Bunch exchange matrix and add fixture assertions across both hashes.
+1. Review the annotated Trips and Bunch fixtures with independent high school coaches and use their feedback to prioritize additional release combinations.
 2. Validated active draft and drive transfer with rollback is complete in workspace backup v2.
 3. The Gun Trips Right inside-zone bubble RPO is complete with a post-snap apex read, film cues and replay, blocking and run-fit regression tests.
 4. The internal staff workflow rehearsal moved script selection and coaching cues into Film pinning and added direct access to staff cards. Run the five-minute workflow and touch test with high school coordinators on physical iPads, then revise based on observed use.

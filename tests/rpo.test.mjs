@@ -148,11 +148,17 @@ test("the play version gate preserves v27 run and pass film", () => {
   for (const [offense, defense, hash, seed, digest] of cases) {
     const play = createPlay(offense, defense);
     applyHash(play, hash, "hs");
-    assert.equal(filmDigest(simulate(play, { seed, playVersion: 1 })), digest);
-    assert.equal(filmDigest(simulate(play, { seed })), digest);
+    assert.equal(filmDigest(simulate(play, { seed, coverageVersion: 5, playVersion: 1 })), digest);
+    assert.equal(filmDigest(simulate(play, { seed, coverageVersion: 5 })), digest);
   }
   const previous = simulate(practiceLook("overload", "left"), { playVersion: 1 });
   assert.equal(previous.rpo, undefined);
   assert.equal(previous.isRun, true);
   assert.equal(previous.pass, null);
+});
+
+test("saved bubble RPO film with coverage v5 keeps its original decision and frames", () => {
+  const play = practiceLook("overload", "left");
+  const film = simulate(play, { seed: 2, coverageVersion: 5, playVersion: 2 });
+  assert.equal(filmDigest(film), "a29272726c1b5b3bd17a94bfd6bb0218ddf0469dae562591f7740e9ba97efdbd");
 });
