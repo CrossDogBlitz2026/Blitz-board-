@@ -64,7 +64,7 @@ function nextPlayableRep(script, index, direction) {
     : script.reps.findIndex((rep, at) => at > index && rep.play);
 }
 
-export function mountPractice({ read, save, board, book, show, watch, loadDrawing }) {
+export function mountPractice({ read, save, board, book, show, openOnField, loadDrawing }) {
   const resetFieldCards = mountFieldCards($("practice-print-dialog"));
   const saved = read();
   let scripts = readPracticeLibrary(saved?.scripts);
@@ -195,7 +195,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       summary.append(element("p", repMatchup(rep) + (rep.replay ? " · Pinned replay" : "")));
       if (rep.cue) summary.append(element("p", rep.cue, "practice-note"));
       const actions = element("div", "", "practice-row-actions");
-      const view = button("Watch", "outline", () => watchRep(script, index));
+      const view = button("Watch", "outline", () => showRep(script, index, true));
       const edit = button("Edit", "plain", () => openRep(rep));
       view.setAttribute("aria-label", "Watch rep " + (index + 1) + " " + rep.title);
       edit.setAttribute("aria-label", "Edit rep " + (index + 1) + " " + rep.title);
@@ -213,18 +213,18 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     show("practice-dialog");
   }
 
-  function watchRep(script, index) {
+  function showRep(script, index, autoplay = false) {
     const rep = script.reps[index];
     if (!rep?.play) return;
-    watch(setupPracticeRep(script, rep), { scriptID: script.id, name: script.name, repID: rep.id,
+    openOnField(setupPracticeRep(script, rep), { scriptID: script.id, name: script.name, repID: rep.id,
       title: rep.title, index, count: script.reps.length, cue: rep.cue, replay: rep.replay,
-      hasPrevious: nextPlayableRep(script, index, -1) >= 0, hasNext: nextPlayableRep(script, index, 1) >= 0 });
+      hasPrevious: nextPlayableRep(script, index, -1) >= 0, hasNext: nextPlayableRep(script, index, 1) >= 0 }, autoplay);
   }
 
   function step(context, amount) {
     const script = scripts.find(item => item.id === context?.scriptID);
     const index = script?.reps.findIndex(rep => rep.id === context.repID) ?? -1;
-    if (index >= 0) watchRep(script, nextPlayableRep(script, index, amount));
+    if (index >= 0) showRep(script, nextPlayableRep(script, index, amount));
   }
 
   function add(play, title) {
@@ -629,7 +629,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const savedPlay = book().find(entry => entry.id === $("practice-saved-play").value);
     if (savedPlay) add(bookMatchup(board(), savedPlay), savedPlay.name);
   });
-  $("practice-run").addEventListener("click", () => watchRep(current(), nextPlayableRep(current(), -1, 1)));
+  $("practice-run").addEventListener("click", () => showRep(current(), nextPlayableRep(current(), -1, 1)));
   $("practice-rep-back").addEventListener("click", () => open());
   $("practice-rep-form").addEventListener("submit", event => {
     event.preventDefault();

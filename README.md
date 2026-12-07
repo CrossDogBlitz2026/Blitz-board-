@@ -90,13 +90,13 @@ In **Practice**, select a previous install and choose **Duplicate script**. Name
 
 To prepare for a different opponent, pick a **Scout defense for this copy** and apply it to a practice period or all linked reps. Set a period in **Edit practice rep** or bring it in from the import file. The review counts the matchup changes and any replay pins that the copy will clear. The original script retains its exact film. Use **Create & preview cards** to check the new scout cards.
 
-The board’s **Practice** button opens the selected script. The **Script** button beside a practice replay returns to the script that owns that rep.
+The board’s **Practice** button opens the selected script. Choose **Open on field** to bring up the first linked rep at pre-snap. **Previous** and **Next rep** load the adjacent linked drawing. Tap **Run play** when ready. **Reset** returns to the current rep’s starting formation, and **Script** opens its list of reps. Use **Watch** on a row to play it immediately.
 
 ## Import a practice script
 
 Open **Practice → Script settings and sharing** to download the CSV template or import a CSV, Excel `.xlsx` workbook, PDF, or photo. For Excel, select the worksheet. Map columns and review the source rows, then import the selected rows as a new script. **Call** is the only required column. Use the first populated row for spreadsheet headers and up to 64 reps per script.
 
-Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. Run script plays the linked matchups in order.
+Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. The field controls step through linked matchups in script order.
 
 In import review, choose **Defense for blank looks** to set one scout defense for rows without an opponent look. To link a staff call name that repeats, use **Edit row** to choose its playbook call, then **Apply to matching rows**. The option appears for included, unlinked rows with the same call, formation, and opponent look. Choose **Import & preview cards** to open the new script’s scout cards. Use the same Staff install to print the call sheet or QB wristbands.
 

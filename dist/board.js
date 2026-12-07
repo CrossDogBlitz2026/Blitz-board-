@@ -21,7 +21,7 @@ import { runLabCases, summarizeRuns } from "./run-lab.js?rev=44";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=36";
 import { PASS_HELP_RULES } from "./protection.js?rev=24";
-import { mountPractice } from "./practice-ui.js?rev=47";
+import { mountPractice } from "./practice-ui.js?rev=48";
 import { rpoApex } from "./rpo.js?rev=43";
 import { readPracticeLibrary } from "./practice.js?rev=44";
 import { readGamePlans } from "./game-plan.js?rev=44";
@@ -126,6 +126,7 @@ let previewSnap = 0;
 let previewLabPlan = "";
 let previewGamePlan = false;
 let previewPractice = null;
+let practiceReady = false;
 let practiceDrawing = null;
 let motionPreview = null;
 let coveragePreview = null;
@@ -164,6 +165,7 @@ let scoutChoices = [];
 const activeDrive = () => drive?.status === "active";
 const automaticDrive = () => Boolean(drive?.seed && drive.caller !== "manual");
 const film = () => !atEdit && previewSetup;
+const isPreSnap = () => atEdit || practiceReady;
 const newSeed = () => Math.floor(Math.random() * 0xffffffff) + 1;
 const isRunPlay = (setup = play) => OFFENSIVE_CALLS[setup.offenseCall].type === "run";
 
@@ -171,14 +173,24 @@ function makeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => new Option(label, key, false, String(key) === String(value))));
 }
 
-function updateCallCard(team, detail, edited) {
-  const name = callName(play, team);
+function updateCallCard(setup, team, detail, edited) {
+  const name = callName(setup, team);
   $(team + "-call").title = name;
   $(team + "-call-name").textContent = name;
   $(team + "-call-detail").textContent = detail;
   const badge = $(team + "-call-edited");
   badge.hidden = !edited;
   badge.textContent = edited ? "Edited" : "";
+}
+
+function updateFieldCalls(setup) {
+  const personnel = setup.personnel || "11";
+  const formation = pickFormation(personnel, setup.formation);
+  const install = DEFENSE_INSTALLS[defenseInstallKey(setup)];
+  const rushers = setup.defense.filter(player => player.kind === "blitz").length;
+  updateCallCard(setup, "offense", personnel + " personnel · " + FORMATIONS[formation].name, setup.customOffense);
+  updateCallCard(setup, "defense", install?.name || DEFENSE_PACKAGES[defensePackageID(setup)].name, setup.customDefense);
+  $("defense-rush-detail").textContent = " · " + rushers + " rushing";
 }
 
 function addSelect(text, options, value, onChange) {
@@ -249,6 +261,7 @@ function invalidatePlayback() {
   previewLabPlan = "";
   previewGamePlan = false;
   previewPractice = null;
+  practiceReady = false;
   coverageFocus = [];
   lineFocus = [];
   fitFocus = null;
@@ -357,11 +370,7 @@ function updateMatchup() {
   const formation = pickFormation(personnel, play.formation);
   const packageID = defensePackageID(play);
   const defensePackage = DEFENSE_PACKAGES[packageID];
-  const rushers = play.defense.filter(player => player.kind === "blitz").length;
-  updateCallCard("offense", personnel + " personnel · " + FORMATIONS[formation].name, play.customOffense);
   const install = DEFENSE_INSTALLS[defenseInstallKey(play)];
-  updateCallCard("defense", install?.name || defensePackage.name, play.customDefense);
-  $("defense-rush-detail").textContent = " · " + rushers + " rushing";
   const isRun = OFFENSIVE_CALLS[play.offenseCall].type === "run";
   makeOptions($("personnel"), optionPairs(PERSONNEL), personnel);
   makeOptions($("formation"), optionPairs(FORMATIONS).filter(([id]) => pickFormation(personnel, id) === id), formation);
@@ -712,7 +721,8 @@ const fieldToolTips = {
 function updateFieldToolTip() {
   const tip = $("field-tool-tip");
   const back = atEdit && side === "defense" && mode !== "move" && backCoverageTarget(selectedPlayer(), play.offense);
-  const message = panMode ? "Drag the field to pan." : !atEdit ? "Reset to edit the play."
+  const message = panMode ? "Drag the field to pan." : practiceReady ? "Review the play, then tap Run play."
+    : previewPractice ? "Reset to review the starting formation." : !atEdit ? "Reset to edit the play."
     : showFitPaths ? "Select a gap to trace its fit."
       : back ? "Man on " + back.label + " · Use Move to set alignment." : fieldToolTips[mode];
   if (tip.textContent !== message) tip.textContent = message;
@@ -886,20 +896,21 @@ function openQBOrder() {
 }
 
 function resultAtTime() {
-  const ended = preview && time >= preview.duration - .0001;
+  const preSnap = isPreSnap();
+  const ended = !preSnap && preview && time >= preview.duration - .0001;
   if (ended && reviewedPreview !== preview) showPlayBreakdown();
   const keyPressure = formatPressure(preview?.pressure && time >= preview.pressure.time ? preview.pressure : null);
   const keyPass = preview?.pass && time >= preview.pass.start ? formatTime(preview.pass.start) : "—";
-  const status = ended ? "Final" : playing ? (time < 0 ? "Pre-snap" : "Live") : atEdit ? "Ready" : "Paused";
-  const rushers = !atEdit && preview ? (ended ? preview.rush?.sent ?? preview.rushers : preview.rushers)
-    : play.defense.filter(player => player.kind === "blitz").length;
+  const status = ended ? "Final" : playing ? (time < 0 ? "Pre-snap" : "Live") : preSnap ? "Ready" : "Paused";
+  const rushers = !preSnap && preview ? (ended ? preview.rush?.sent ?? preview.rushers : preview.rushers)
+    : (film() || play).defense.filter(player => player.kind === "blitz").length;
   const key = [status, keyPressure, keyPass, preview?.result?.title, rushers].join("|");
   if (key === resultKey) return;
   resultKey = key;
   const state = $("result-state");
   state.textContent = status;
   state.dataset.kind = ended ? preview.result.kind : "";
-  $("result-outcome").textContent = ended ? preview.result.title : !atEdit || playing ? "Play in progress" : "Run a play to see the outcome.";
+  $("result-outcome").textContent = ended ? preview.result.title : preSnap ? "Run a play to see the outcome." : "Play in progress";
   $("result-outcome").dataset.complete = String(Boolean(ended));
   $("result-note").hidden = !ended;
   $("result-note").textContent = ended ? preview.result.note : "";
@@ -938,9 +949,10 @@ function formatPressure(pressure) {
 
 function updatePlaybackTime(ended, announce = false) {
   const slider = $("time-slider");
-  const value = atEdit ? slider.min : String(time);
+  const preSnap = isPreSnap();
+  const value = preSnap ? slider.min : String(time);
   if (slider.value !== value) slider.value = value;
-  const elapsed = formatTime(atEdit ? 0 : time);
+  const elapsed = formatTime(preSnap ? 0 : time);
   if (announce || document.activeElement === slider) {
     slider.setAttribute("aria-valuetext", elapsed + " of " + formatTime(preview?.duration ?? 1));
   }
@@ -948,7 +960,7 @@ function updatePlaybackTime(ended, announce = false) {
   if (clock.textContent !== elapsed) clock.textContent = elapsed;
   const status = $("field-status");
   const scrambling = playing && preview?.scramble && time >= preview.scramble.start;
-  const text = ended ? preview.result.title : atEdit ? "Pre-snap" : !playing ? "Paused"
+  const text = ended ? preview.result.title : preSnap ? "Pre-snap" : !playing ? "Paused"
     : time < 0 ? "Pre-snap motion" : scrambling ? "QB scrambling" : "Live";
   if (status.textContent !== text) status.textContent = text;
   resultAtTime();
@@ -956,10 +968,12 @@ function updatePlaybackTime(ended, announce = false) {
 
 function updateTransport() {
   const hasPlayback = Boolean(preview);
-  const ended = preview && time >= preview.duration - .0001;
-  const status = playing ? "running" : ended ? "final" : atEdit ? "pre-snap" : "paused";
+  const preSnap = isPreSnap();
+  const ended = !preSnap && preview && time >= preview.duration - .0001;
+  const status = playing ? "running" : ended ? "final" : preSnap ? "pre-snap" : "paused";
   const historical = film();
   const scripted = historical && previewPractice;
+  updateFieldCalls(scripted ? historical : play);
   $("field-selection").hidden = !atEdit;
   updateFieldToolTip();
   $("point-tools").hidden = !editingPoints();
@@ -994,20 +1008,20 @@ function updateTransport() {
   $("pitch").dataset.outcome = ended ? preview.result.kind : "";
   $("play-symbol").classList.toggle("is-paused-icon", playing);
   const repeatable = historical || play.repMode === "repeatable";
-  $("play-label").textContent = playing ? "Pause" : ended ? repeatable ? "Replay" : "New rep" : atEdit ? "Run play" : "Resume";
+  $("play-label").textContent = playing ? "Pause" : ended ? repeatable ? "Replay" : "New rep" : preSnap ? "Run play" : "Resume";
   $("run-play").disabled = Boolean(seriesRun);
   $("open-line").disabled = Boolean(seriesRun);
-  $("pin-practice-rep").hidden = atEdit || !hasPlayback;
-  $("rewind").disabled = !hasPlayback || atEdit;
-  $("frame-controls").hidden = !hasPlayback || atEdit || playing;
+  $("pin-practice-rep").hidden = preSnap || !hasPlayback;
+  $("rewind").disabled = !hasPlayback || preSnap;
+  $("frame-controls").hidden = !hasPlayback || preSnap || playing;
   $("frame-back").disabled = !hasPlayback || time <= -(preview.motion?.duration || 0) + .0001;
   $("frame-forward").disabled = !hasPlayback || ended;
   const slider = $("time-slider");
   const duration = hasPlayback ? preview.duration : 1;
-  slider.disabled = !hasPlayback;
+  slider.disabled = !hasPlayback || practiceReady;
   slider.min = String(-(preview?.motion?.duration || 0));
   slider.max = String(duration);
-  $("review-reads").hidden = atEdit || !preview?.reads?.reads.length || !(ended || reviewedPreview === preview);
+  $("review-reads").hidden = preSnap || !preview?.reads?.reads.length || !(ended || reviewedPreview === preview);
   updateDriveControls(ended);
   updatePlaybackTime(ended, true);
 }
@@ -1048,6 +1062,7 @@ function startPlayback() {
   coverageFocus = [];
   lineFocus = [];
   atEdit = false;
+  practiceReady = false;
   playing = true;
   boardShell.selectPane("film-dialog");
   updateTransport();
@@ -1066,7 +1081,7 @@ function togglePlayback() {
     const seed = play.repMode === "repeatable" ? 0 : newSeed();
     preview = simulate(play, { seed });
   }
-  if (atEdit || ended) time = -(preview.motion?.duration || 0);
+  if (isPreSnap() || ended) time = -(preview.motion?.duration || 0);
   startPlayback();
 }
 
@@ -1082,6 +1097,7 @@ function seek(seconds, { coverageLinks = [], lineLinks = [] } = {}) {
   coverageFocus = coverageLinks;
   lineFocus = lineLinks;
   atEdit = false;
+  practiceReady = false;
   time = clamp(seconds, -(preview.motion?.duration || 0), preview.duration);
   if (preview.duration - time <= .011) time = preview.duration;
   updateTransport();
@@ -1089,7 +1105,7 @@ function seek(seconds, { coverageLinks = [], lineLinks = [] } = {}) {
 }
 
 function stepFilm(direction) {
-  if (!preview || atEdit || gesture || seriesRun) return;
+  if (!preview || isPreSnap() || gesture || seriesRun) return;
   seek(stepFilmTime(time, direction, { step: STEP, duration: preview.duration, preroll: preview.motion?.duration }));
 }
 
@@ -1105,7 +1121,23 @@ function resetToEdit() {
   drawField();
 }
 
-function startFilm(setup, rep, snapNumber = 0, labPlan = "", practiceRep = null) {
+function stagePracticeRep() {
+  stopPlayback();
+  coverageFocus = [];
+  lineFocus = [];
+  fitFocus = null;
+  atEdit = false;
+  practiceReady = true;
+  time = 0;
+  reviewedPreview = null;
+  $("play-breakdown").hidden = true;
+  $("replay-rep").hidden = true;
+  boardShell.selectPane("film-dialog");
+  updateTransport();
+  drawField();
+}
+
+function startFilm(setup, rep, { snapNumber = 0, labPlan = "", practiceRep = null, autoplay = true } = {}) {
   invalidatePlayback();
   previewSetup = setup;
   previewSituation = gameSituation(setup);
@@ -1115,7 +1147,8 @@ function startFilm(setup, rep, snapNumber = 0, labPlan = "", practiceRep = null)
   preview = rep;
   const motion = rep.motion;
   filmCoverage = coveragePlan(motion ? { ...setup, offense: motion.offense, defense: motion.defense } : setup);
-  replayRep();
+  if (autoplay) replayRep();
+  else stagePracticeRep();
   if (window.matchMedia("(max-width: 780px)").matches) $("pitch").scrollIntoView({ block: "nearest" });
 }
 
@@ -1401,7 +1434,7 @@ function drawCoverageLinks(setup, frame, display, radius, passCoverage) {
 }
 
 function fieldPaths(setup, jobs) {
-  const live = !atEdit && time >= 0;
+  const live = !isPreSnap() && time >= 0;
   if (paths === "none" || live && paths !== "all") return;
   if (showFitPaths && atEdit && (!isRunPlay(setup) || paths !== "all")) return;
   const players = atEdit || !preview?.motion ? setup : preview.motion;
@@ -1692,7 +1725,7 @@ function drawRunFits(setup, frame) {
 }
 
 function drawPlayer(player, team, position, radius) {
-  const [x, y] = pointOnScreen(atEdit || time < 0 ? displayPoint(position) : position);
+  const [x, y] = pointOnScreen(isPreSnap() || time < 0 ? displayPoint(position) : position);
   const active = side === team && selected[team] === player.id;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, 2 * Math.PI);
@@ -1736,7 +1769,7 @@ function drawField() {
   const historical = film();
   const setup = historical || fieldSetup;
   const shown = historical ? previewSituation : situation;
-  const playback = !atEdit && preview;
+  const playback = !isPreSnap() && preview;
   const frame = !playback ? null : time < 0 ? preview.motion?.frame(time)
     : preview.frames[Math.min(preview.frames.length - 1, Math.round(time / STEP))];
   const liveDepth = preview?.playVersion >= 1 && frame?.ball && frame.ball[1] > Math.min(FIELD.front, shown.goal + 11.4) - 4
@@ -1969,7 +2002,7 @@ function drawStart(event) {
   if (panMode) {
     gesture = { tool: "pan", pointerId: event.pointerId, screenOrigin, center: view.center };
   } else if (!atEdit || playing || seriesRun) {
-    notify("Reset to the starting formation to edit.");
+    notify(previewPractice ? "Open the rep drawing from its script to edit it." : "Reset to the starting formation to edit.");
     return;
   } else if (mode === "points") {
     gesture = startPointEdit(event, screenOrigin);
@@ -2284,7 +2317,7 @@ function runNextSnap() {
     play = next.editor;
     drive = next.drive;
   });
-  startFilm(next.setup, next.rep, drive.entries.length);
+  startFilm(next.setup, next.rep, { snapNumber: drive.entries.length });
 }
 
 async function runWholeDrive() {
@@ -2485,8 +2518,8 @@ function showCoverage() {
   updateTransport();
   const setup = film() || play;
   const call = DEFENSIVE_CALLS[setup.defenseCall];
-  const recorded = atEdit ? null : preview;
-  const motion = atEdit ? motionPreview : recorded?.motion;
+  const recorded = isPreSnap() ? null : preview;
+  const motion = atEdit ? motionPreview : preview?.motion;
   const planned = motion ? { ...setup, offense: motion.offense, defense: motion.defense } : setup;
   const { read, jobs } = coveragePlan(planned);
   $("coverage-name").textContent = callName(setup, "defense") + (setup.customDefense && !setup.defenseLabel ? " · edited" : "");
@@ -2672,7 +2705,7 @@ function showLinePlan(open = true) {
     if (pair.backer && plan.rule !== "stay") links.push([pair.helper, pair.backer, true]);
     const show = makeButton(pairName(pair), "button outline line-pair", () => {
       $("line-dialog").close();
-      showLineLinks(links, recorded ? 0 : null);
+      showLineLinks(links, isPreSnap() ? null : 0);
     });
     if (pair.tag === plan.tag) {
       const tag = document.createElement("small");
@@ -2689,10 +2722,10 @@ function showLinePlan(open = true) {
   $("line-empty").hidden = Boolean(plan?.combos.length);
   $("line-empty").textContent = plan?.rule === "solo" ? "One-on-one blocks called." : "This front leaves no available adjacent pair.";
 
-  const events = recorded?.events.filter(event => event.lineAction) || [];
+  const events = isPreSnap() ? [] : recorded?.events.filter(event => event.lineAction) || [];
   const list = $("line-events");
   list.replaceChildren();
-  $("line-review").hidden = !recorded;
+  $("line-review").hidden = isPreSnap() || !recorded;
   $("line-review-note").textContent = events.length ? "Tap a time to see the assignments on the field."
     : recorded && !recorded.blockingVersion ? "This replay uses the blocking rules saved with the snap." : "No combo, help or exchange was recorded.";
   for (const event of events) {
@@ -2774,7 +2807,8 @@ function showRunFits(open = true) {
 
   const list = $("fit-events");
   list.replaceChildren();
-  const filmNotes = recorded?.runFit?.notes || [];
+  const reviewedFit = isPreSnap() ? null : recorded?.runFit;
+  const filmNotes = reviewedFit?.notes || [];
   for (const event of filmNotes) {
     const row = document.createElement("li");
     const clock = document.createElement("span");
@@ -2790,8 +2824,8 @@ function showRunFits(open = true) {
     row.append(button);
     list.append(row);
   }
-  const contact = recorded?.runFit?.contact;
-  const timing = recorded?.runFit?.action;
+  const contact = reviewedFit?.contact;
+  const timing = reviewedFit?.action;
   $("run-timing-review").hidden = !timing?.tracked;
   if (timing?.tracked) {
     $("lead-arrival").textContent = timing.readyAt === null ? "Incomplete" : formatTime(timing.readyAt);
@@ -2933,7 +2967,7 @@ async function runLab() {
       ["Watch alternate", result.entry.alternative, RUN_PACKAGES[alternate].name]]) {
       const action = makeButton(text, "button outline", () => {
         $("run-lab-dialog").close();
-        startFilm(setup, simulate(setup, { seed: repSeeds[0] }), 0, label);
+        startFilm(setup, simulate(setup, { seed: repSeeds[0] }), { labPlan: label });
       });
       action.setAttribute("aria-label", text + " · " + result.entry.name);
       watch.append(action);
@@ -3302,7 +3336,10 @@ $("reset-qb-order").addEventListener("click", () => changed(() => {
 }));
 $("undo").addEventListener("click", undo);
 $("redo").addEventListener("click", redo);
-$("rewind").addEventListener("click", resetToEdit);
+$("rewind").addEventListener("click", () => {
+  if (previewPractice) stagePracticeRep();
+  else resetToEdit();
+});
 $("run-play").addEventListener("click", togglePlayback);
 $("time-slider").addEventListener("input", event => seek(Number(event.target.value)));
 $("time-slider").addEventListener("keydown", event => {
@@ -3499,9 +3536,10 @@ const practice = mountPractice({
   board: () => play,
   book: () => callBook.entries(),
   show: openDialog,
-  watch(setup, context) {
+  openOnField(setup, context, autoplay) {
+    if (gesture || seriesRun) return;
     $("practice-dialog").close();
-    startFilm(setup, simulate(setup, context.replay || { seed: 0 }), 0, "", context);
+    startFilm(setup, simulate(setup, context.replay || { seed: 0 }), { practiceRep: context, autoplay });
   },
   loadDrawing(setup, context) {
     practiceDrawing = context;
@@ -3510,7 +3548,7 @@ const practice = mountPractice({
   }
 });
 $("pin-practice-rep").addEventListener("click", () => {
-  if (atEdit || !preview) return;
+  if (isPreSnap() || !preview) return;
   stopPlayback();
   updateTransport();
   practice.pinFilm(film() || play, preview);
