@@ -52,7 +52,9 @@ The owner deferred the hands-on checks and asked to continue development. Coach 
 
 Coverage v7 addresses the coach-reported wide Box lock and preserves stock Bunch splits on both high school hashes. The six-rep review covers the short and wide sides plus the helper lock controls. Independent coach grades remain pending. [Bunch review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-bunch-box-correction)
 
-- Extend Empty and motion checks, including release distribution, formation-strength changes, hold/shift motion, and late route changes. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route. Cover two live seams, late wheels, crossing traffic and zero-post cases.
+Coverage v8 keeps stock Empty and Empty Bunch distinct on both high school hashes. Tested Box and Special alignment after a set, including travel limits, holds, live motion and fixed assignments. The four-rep review is ready for independent coach grading. [Empty motion review](docs/TRIPS_BUNCH_COVERAGE.md#review-empty-motion)
+
+- Extend the release reads across late route changes, two live seams, wheels, crossing traffic and zero-post cases. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
 - Build on QB progressions, conversion windows and checkdowns. Add pressure-aware hot answers and more RPO give, pull, throw and keep variants with observed pre- and post-mesh cues. Use seed-matched positive and negative reads.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.

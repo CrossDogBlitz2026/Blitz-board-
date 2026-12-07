@@ -44,3 +44,10 @@ test("the original Bunch Box review pins keep their coverage v6 film on both has
     assert.equal(filmDigest(simulate(setupPracticeRep(script, rep), rep.replay)), digest);
   }
 });
+
+test("a saved coverage v7 Empty motion pin keeps its film", () => {
+  const file = new URL("fixtures/v7-empty-motion-replay.json", import.meta.url);
+  const { setup, replay, digest } = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(replay.coverageVersion, 7);
+  assert.equal(filmDigest(simulate(setup, replay)), digest);
+});

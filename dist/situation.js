@@ -1,5 +1,5 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 7;
+export const COVERAGE_VERSION = 8;
 export const RUN_FIT_VERSION = 4;
 export const BLOCKING_VERSION = 1;
 export const RPO_PLAY_VERSION = 2;
@@ -13,12 +13,18 @@ export const HASH_PROFILES = {
   hs: { name: "High school", offset: 80 / 9 },
   nfl: { name: "NFL", offset: 3.0833 }
 };
-const bunchPoint = { bunchLeft: "X", bunchRight: "Z" };
+const stockReceiverSplits = {
+  bunchLeft: ["X", "H", "Y"],
+  bunchRight: ["Z", "H", "Y"],
+  emptyBunchLeft: ["X", "RB", "Y"],
+  emptyBunchRight: ["Z", "RB", "Y"],
+  emptyLeft: ["X"],
+  emptyRight: ["Z"]
+};
 
 function fixedSplit(player, formation) {
-  const point = bunchPoint[formation];
-  // Keep stock bunch splits together. Scale the route space beyond them.
-  return point && [point, "H", "Y"].includes(player.id) ? 15 : 9;
+  // Preserve stock bunch splits and the wide side of stock Empty's trips spacing.
+  return stockReceiverSplits[formation]?.includes(player.id) ? 15 : 9;
 }
 
 export function hashOffset(hash, profile) {

@@ -12,6 +12,17 @@ Import **Bunch Box · High school hash review** from **Practice → Script setti
 
 Existing practice pins keep the exact setup and coverage version that were saved. The original eight-rep review and its film checkpoints are below.
 
+## Review Empty motion
+
+Import **Empty Bunch · Motion review** through **Practice → Script settings and sharing → Import script**, then tap **Open on field**. Empty Bunch Switch starts on the wide side of each high school hash at the offense’s 30-yard line. W motions to the boundary numbers and sets for one second, creating the new bunch with the two boundary receivers. All four reps use seed 27 and coverage v8. [Four-rep Empty motion script](examples/empty-motion-coach-review.json)
+
+- **Reps 1 and 3** use **Adjust to motion**. Run the rep to the end, open **Film → Play breakdown** and tap the underneath adjustment at **−1.00 s**. Then tap **Snap** at **0.00 s**. Look for the nickel, Mike and Will moving toward their new positions during the set. The nickel still has ground to cover at the snap.
+- **Reps 2 and 4** use **Hold the pre-snap look**. Follow the same motion and compare the defenders at the snap. The offense has the same new release distribution, and the defense holds its starting spots until the snap.
+
+Check the timing, leverage and jobs against the team's own motion rules. The fixture measures how the model applies the called check. Independent coach grades are pending. [Empty and motion regression tests](../tests/empty-motion.test.mjs)
+
+## Base exchange rules
+
 | Matchup | Read and expected film | Control |
 | --- | --- | --- |
 | Trips Four Verticals vs. Trips Poach · Solo | The trips-side safety stays over No. 3 and can shade No. 2 while the backside safety closes. When the backside safety is over No. 3 and in reach, the trips-side safety can carry No. 2. | A backside safety who is wide, underneath, blocked or assigned to the single receiver gives no release cue. |

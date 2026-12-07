@@ -12,7 +12,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 
 - X runs laterally across the field and Y measures yards from the line of scrimmage. Offense starts on negative Y and attacks positive Y. All geometry is in yards. Game situation sets down, distance, ball spot and hash.
 - The High school hash profile uses an 8.89-yard offset from center. The NFL profile uses about 3.08 yards. The College hash profile is a backlog item. High school terminology and rules should be configurable and verified independently of an NFL example.
-- Stock Gun Bunch keeps the three receivers' starting splits when the ball moves between high school hashes. The space outside the bunch can change with the sideline, and the installed routes stay in bounds.
+- Stock Gun Bunch and Empty Bunch keep the three receivers' starting splits when the ball moves between high school hashes. Stock spread Empty keeps No. 1 wide enough for its 3×2 spacing. The installed routes stay in bounds.
 - The five eligible IDs are X, H, Y, Z and RB. Slots adapt to personnel. Empty uses RB as a fifth receiver. H is the fullback in 21 and a second TE in 12. Custom roster grades require a separate profile model.
 - Stable defensive slot IDs survive substitutions and front changes. Three-down packages turn DT and NCB into stand-up linebackers. Existing saved player IDs are part of the replay and import contracts.
 - The formation library builds stock positions, routes, progressions, puller tracks and defensive assignments. General concepts remain available. Formation variants are authored teaching versions of documented schemes.
@@ -21,7 +21,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 ## Resolution order
 
 1. Build the chosen personnel, call and field situation. Derive front strength and secondary alignments from the actual offense. Respect fixed spots and specific assignments.
-2. Run selected pre-snap motion. A set shift may reset automatic fit and pressure lanes, while live movement can trigger coverage adjustments. Press/chuck/chip techniques then interact with timing near the line.
+2. Run selected pre-snap motion. A set shift may reset automatic fit and pressure lanes. With an adjusting defense, Box and Special can reposition their automatic underneath defenders as the receiver gets set. Their travel is limited by player speed and time to the snap. A fixed zone spot stays put. Press/chuck/chip techniques then interact with timing near the line.
 3. At 1/60-second increments, advance observed routes, evaluate coverage and run cues, coordinate blocking, and resolve the ball. A pass can progress through a throw, catch, incompletion, interception, sack or scramble. A run resolves through give/keep or its called carrier, pursuit, contact and field spot.
 4. Record the film grid, assignment links, decision events, result and replay metadata. A batch can compute the decision and result without storing frames.
 5. Resolve scoring, first down, next down and game situation. Counted drive snaps and practice pins retain their setup and replay versions.
@@ -71,7 +71,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 
 | Mechanic version | Current | Replay consequence |
 | --- | --- | --- |
-| Coverage | 7 | Version 5 retains live man release tracking and formation-relative inside leverage. Version 6 keeps the safety over live Trips and Bunch verticals until a helper assigned by the call has leverage. Version 7 checks lane and reach before an underneath Box defender locks an extra vertical. |
+| Coverage | 8 | Version 5 retains live man tracking and inside leverage. Version 6 governs Trips and Bunch handoffs. Version 7 checks lane and reach for extra Box verticals. Version 8 adds set-motion alignment for Box and Special and preserves fixed zone spots through motion. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
 | Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |

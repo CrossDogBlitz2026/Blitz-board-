@@ -1,20 +1,20 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=49";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=49";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, spotResult } from "./situation.js?rev=50";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=50";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=36";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=49";
-import { fitsDuringMesh, observeRpo, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=49";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=50";
+import { fitsDuringMesh, observeRpo, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=50";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=36";
-import { alignCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=49";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=50";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=49";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=50";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=36";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=49";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=50";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1072,6 +1072,15 @@ function finishPick(takeaway, situation) {
   };
 }
 
+export function planMotion(standing, {
+  coverageVersion = COVERAGE_VERSION, runFitVersion = RUN_FIT_VERSION, legacyCoverage = false, legacyRun = false
+} = {}) {
+  const adjustCoverage = !legacyCoverage && coverageVersion >= 8;
+  const planned = buildMotion(standing, { keepZoneSpots: adjustCoverage });
+  const motion = adjustCoverage ? checkMotionCoverage(standing, planned) : planned;
+  return !legacyRun && runFitVersion >= 3 ? checkMotionFront(standing, motion) : motion;
+}
+
 export function simulate(setup, {
   seed = 0, recordFrames = true, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
   runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION, playVersion = PLAY_VERSION
@@ -1083,8 +1092,7 @@ export function simulate(setup, {
   const aligned = legacyRun ? players : alignRunFront({ ...setup, defense: players });
   const defenseAtSet = alignPress({ ...setup, defense: aligned });
   const standing = { ...setup, defense: defenseAtSet };
-  const plannedMotion = buildMotion(standing);
-  const motion = !legacyRun && runFitVersion >= 3 ? checkMotionFront(standing, plannedMotion) : plannedMotion;
+  const motion = planMotion(standing, { coverageVersion, runFitVersion, legacyCoverage, legacyRun });
   const play = { ...setup, ...situation, offense: motion?.offense || setup.offense, defense: motion?.defense || defenseAtSet };
   const keepInField = point => {
     const y = clamp(point[1], situation.back, situation.front);

@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=36";
-import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=49";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=49";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=49";
+import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=50";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=50";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=50";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -42,6 +42,45 @@ export function alignCoverage(play) {
     const aligned = clamp(read.center + x, FIELD.left + .55, FIELD.right - .55);
     return player.path.length ? shiftedPlayer(player, aligned - player.x) : { ...player, x: aligned };
   });
+}
+
+export function checkMotionCoverage(play, motion) {
+  if (!motion?.hold || play.motion.response === "hold") return motion;
+  const shifted = { ...play, offense: motion.offense, defense: motion.defense };
+  const read = formationRead(shifted);
+  if (!["box", "stubbie"].includes(read.pattern) || !read.checks && !formationRead(play).checks) return motion;
+
+  const target = alignCoverage(shifted);
+  const atSet = motion.frame(-motion.hold).defense;
+  const starts = new Map();
+  const defense = motion.defense.map((player, index) => {
+    if (target[index] === player) return player;
+    const [from] = atSet[index];
+    const reach = player.speed * motion.hold;
+    const snap = from + clamp(target[index].x - from, -reach, reach);
+    if (from === snap && player.x === snap) return player;
+    starts.set(index, from);
+    return shiftedPlayer(player, snap - player.x);
+  });
+  if (!starts.size) return motion;
+
+  // Move from the observed set position during the time remaining before the snap.
+  const calls = [...motion.calls, {
+    time: -motion.hold, text: "Underneath defenders adjusted after the set · " + read.text + "."
+  }].sort((a, b) => a.time - b.time);
+  return {
+    ...motion, defense, calls,
+    frame(time) {
+      const frame = motion.frame(time);
+      if (time <= -motion.hold) return frame;
+      const remaining = clamp(-time / motion.hold, 0, 1);
+      for (const [index, from] of starts) {
+        const { x } = defense[index];
+        frame.defense[index][0] = x + (from - x) * remaining;
+      }
+      return frame;
+    }
+  };
 }
 
 function bookJob(player, read) {

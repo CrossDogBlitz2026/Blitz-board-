@@ -1,4 +1,4 @@
-import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=49";
+import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=50";
 
 export const MOTION_SPOTS = {
   leftNumbers: { name: "Left numbers", x: -18.5 },
@@ -51,7 +51,7 @@ export function matchReceiver(key, distribution) {
   return receivers[rule.index]?.id;
 }
 
-export function buildMotion(play) {
+export function buildMotion(play, { keepZoneSpots = false } = {}) {
   const call = play.motion;
   if (!call?.player) return null;
   const player = motionPlayers(play).find(player => player.id === call.player);
@@ -67,7 +67,7 @@ export function buildMotion(play) {
   const duration = ramp + movingSeconds + hold;
   const man = play.defense.filter(p => p.kind === "man" && p.target === player.id);
   const bumps = play.defense.filter(p => p.kind === "zone" && p.y < 10
-    && Math.abs(p.x - landmark.x) <= 14 && !p.path.length);
+    && Math.abs(p.x - landmark.x) <= 14 && !p.path.length && !(keepZoneSpots && p.fixedAlignment));
   const travelers = call.response === "hold" ? [] : man;
   const adjustingZones = call.response === "hold" ? [] : bumps;
   const plans = new Map();

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Kept stock Empty and Empty Bunch distinct on both high school hashes. In Box and Special, automatic underneath defenders can adjust toward the new check during the one-second set. Added a mirrored review with a hold-the-look control.
 - Bunch Box checks the underneath defender's lane and leverage before locking an extra vertical. Stock Bunch retains its receiver splits on either high school hash. Added a six-rep review for coverage v7 and kept the original pins compatible.
 - Practice scripts open and step between reps at the starting formation, with defenders in their replay alignment. Reset returns to the current rep and keeps the script controls within reach.
 - Added eight pinned Trips Poach and Bunch Box replays for independent coach review. Each stock rep has a helper-lock control on the same high school hash.

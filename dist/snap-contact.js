@@ -1,4 +1,4 @@
-import { receiverDistribution } from "./motion.js?rev=49";
+import { receiverDistribution } from "./motion.js?rev=50";
 
 export const CHIP_TIMINGS = [
   [.16, "Quick chip · 0.16 s"],
