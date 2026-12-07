@@ -28,3 +28,19 @@ test("the original Trips Poach practice file keeps its pinned coverage v6 film",
   const film = simulate(setupPracticeRep(script, rep), rep.replay);
   assert.equal(filmDigest(film), "c02c380e75851713dbfb74de8da640150d039ac4a6c5735afbcd1395c2b02366");
 });
+
+test("the original Bunch Box review pins keep their coverage v6 film on both hashes", () => {
+  const file = new URL("../docs/examples/trips-bunch-coach-review.json", import.meta.url);
+  const script = importPractice(JSON.parse(readFileSync(file, "utf8")));
+  const cases = [
+    [2, "475fd54e3ab58055cd30b2cbd2d0c167f6a48599ef399abc5901a88b9fec6be3"],
+    [3, "1964e7a7be060985ca354762fe9f9e523cace519091a78c529b7f0fba6fa664c"],
+    [6, "64b43cb60e8e047af868a21b2eff0437014feb766ca1066c3a2b44291c1d9d7d"],
+    [7, "e6ebf9bcb278b4cf95e9eee89832e6a78e4d963c1fe9619c0fc40cbafdf1ad09"],
+  ];
+  for (const [index, digest] of cases) {
+    const rep = script.reps[index];
+    assert.equal(rep.replay.coverageVersion, 6);
+    assert.equal(filmDigest(simulate(setupPracticeRep(script, rep), rep.replay)), digest);
+  }
+});

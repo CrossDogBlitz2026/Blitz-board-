@@ -50,6 +50,8 @@ The owner deferred the hands-on checks and asked to continue development. Coach 
 
 **Priority 1 · Partially implemented.** Extend existing reads in small slices. Trips Poach, Rip/Liz, Bunch Box and the called Palms/Special exchanges have fixtures now. Stock Inside Zone Bubble has a live apex key during the mesh.
 
+Coverage v7 addresses the coach-reported wide Box lock and preserves stock Bunch splits on both high school hashes. The six-rep review covers the short and wide sides plus the helper lock controls. Independent coach grades remain pending. [Bunch review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-bunch-box-correction)
+
 - Extend Empty and motion checks, including release distribution, formation-strength changes, hold/shift motion, and late route changes. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route. Cover two live seams, late wheels, crossing traffic and zero-post cases.
 - Build on QB progressions, conversion windows and checkdowns. Add pressure-aware hot answers and more RPO give, pull, throw and keep variants with observed pre- and post-mesh cues. Use seed-matched positive and negative reads.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.

@@ -12,6 +12,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 
 - X runs laterally across the field and Y measures yards from the line of scrimmage. Offense starts on negative Y and attacks positive Y. All geometry is in yards. Game situation sets down, distance, ball spot and hash.
 - The High school hash profile uses an 8.89-yard offset from center. The NFL profile uses about 3.08 yards. The College hash profile is a backlog item. High school terminology and rules should be configurable and verified independently of an NFL example.
+- Stock Gun Bunch keeps the three receivers' starting splits when the ball moves between high school hashes. The space outside the bunch can change with the sideline, and the installed routes stay in bounds.
 - The five eligible IDs are X, H, Y, Z and RB. Slots adapt to personnel. Empty uses RB as a fifth receiver. H is the fullback in 21 and a second TE in 12. Custom roster grades require a separate profile model.
 - Stable defensive slot IDs survive substitutions and front changes. Three-down packages turn DT and NCB into stand-up linebackers. Existing saved player IDs are part of the replay and import contracts.
 - The formation library builds stock positions, routes, progressions, puller tracks and defensive assignments. General concepts remain available. Formation variants are authored teaching versions of documented schemes.
@@ -40,7 +41,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 | Quarters and Palms | Quarters keys the numbered releases by side. Palms reads No. 2 out or up, with the corner and safety exchanging coverage responsibilities. |
 | Rip/Liz | Three deep with seam players carrying No. 2 vertical/out and support on fast No. 3. The post handles inside seams under the call’s rules. |
 | Trips Poach and Special | Poach assigns a backside safety to the trips No. 3 vertical with an appropriate backside lock. Special locks No. 1 and has the triangle sort the other releases. |
-| Bunch Box | The underneath pair handles early in/out release and the top pair sorts verticals. Uses the observed bunch spacing when choosing the check. |
+| Bunch Box | The underneath pair handles early in/out release and the top pair sorts verticals. An underneath defender can carry an extra vertical in his lane when close enough to play it. Uses the observed bunch spacing when choosing the check. |
 
 A receiver declaring a vertical is a cue, and a match lock is an assignment decision. A deep helper can gain depth and split threats without taking a new man lock. Debug these with film targets and positions, not completion percentage alone. Current exchange logic implements a subset of team rules. Tournament-specific matching calls, switch checks and user-defined conditional rules belong in the planned assignment editor.
 
@@ -70,7 +71,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 
 | Mechanic version | Current | Replay consequence |
 | --- | --- | --- |
-| Coverage | 6 | Version 5 retains live man release tracking and formation-relative inside leverage. Version 6 keeps the safety over live Trips and Bunch verticals until a helper assigned by the call has leverage. |
+| Coverage | 7 | Version 5 retains live man release tracking and formation-relative inside leverage. Version 6 keeps the safety over live Trips and Bunch verticals until a helper assigned by the call has leverage. Version 7 checks lane and reach before an underneath Box defender locks an extra vertical. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
 | Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |

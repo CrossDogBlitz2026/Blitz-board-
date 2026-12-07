@@ -1,5 +1,5 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 6;
+export const COVERAGE_VERSION = 7;
 export const RUN_FIT_VERSION = 4;
 export const BLOCKING_VERSION = 1;
 export const RPO_PLAY_VERSION = 2;
@@ -13,6 +13,13 @@ export const HASH_PROFILES = {
   hs: { name: "High school", offset: 80 / 9 },
   nfl: { name: "NFL", offset: 3.0833 }
 };
+const bunchPoint = { bunchLeft: "X", bunchRight: "Z" };
+
+function fixedSplit(player, formation) {
+  const point = bunchPoint[formation];
+  // Keep stock bunch splits together. Scale the route space beyond them.
+  return point && [point, "H", "Y"].includes(player.id) ? 15 : 9;
+}
 
 export function hashOffset(hash, profile) {
   const offset = HASH_PROFILES[profile]?.offset ?? HASH_PROFILES.nfl.offset;
@@ -68,38 +75,38 @@ export function shiftedPlayer(player, shift) {
   };
 }
 
-function remapPlayer(player, from, to) {
+function remapPlayer(player, from, to, split) {
   if (from === to) return player;
   const map = x => {
     const offset = x - from;
     const direction = Math.sign(offset);
     const sideline = FIELD.right - .45;
-    const boxEdge = 9;
-    if (Math.abs(offset) <= boxEdge) return to + offset;
-    const before = sideline - from * direction - boxEdge;
-    const after = sideline - to * direction - boxEdge;
-    return bound(to + direction * (boxEdge + (Math.abs(offset) - boxEdge) * (after / before)), -sideline, sideline);
+    if (Math.abs(offset) <= split) return to + offset;
+    const before = sideline - from * direction - split;
+    const after = sideline - to * direction - split;
+    return bound(to + direction * (split + (Math.abs(offset) - split) * (after / before)), -sideline, sideline);
   };
   const path = points => points.map(([x, y]) => [map(x), y]);
   return { ...player, x: map(player.x), path: path(player.path), ...(player.blockPath ? { blockPath: path(player.blockPath) } : {}) };
 }
 
-export function putPlayerOnHash(player, hash, profile) {
+export function putPlayerOnHash(player, hash, profile, formation) {
   const offset = hashOffset(hash, profile);
-  return profile === "hs" ? remapPlayer(player, 0, offset) : shiftedPlayer(player, offset);
+  return profile === "hs" ? remapPlayer(player, 0, offset, fixedSplit(player, formation)) : shiftedPlayer(player, offset);
 }
 
 export function applyHash(play, hash, profile = play.hashProfile) {
   const before = gameSituation(play);
   const from = hashOffset(before.hash, before.hashProfile);
   const to = hashOffset(hash, profile);
-  const move = player => profile === "hs" || before.hashProfile === "hs"
-    ? remapPlayer(player, from, to) : shiftedPlayer(player, to - from);
+  const move = (player, formation) => profile === "hs" || before.hashProfile === "hs"
+    ? remapPlayer(player, from, to, fixedSplit(player, formation)) : shiftedPlayer(player, to - from);
   play.hash = Object.hasOwn(HASHES, hash) ? hash : "middle";
   if (profile === "hs") play.hashProfile = "hs";
   else delete play.hashProfile;
-  play.offense = play.offense.map(move);
-  play.defense = play.defense.map(move);
+  const formation = play.customOffense ? undefined : play.formation;
+  play.offense = play.offense.map(player => move(player, formation));
+  play.defense = play.defense.map(player => move(player));
 }
 
 export function spotResult(result, relativeY, situation, canScore = true) {

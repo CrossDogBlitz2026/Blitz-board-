@@ -2,6 +2,16 @@
 
 The tests mirror the formation on the left and right high school hashes at the offense’s 30-yard line on first-and-10. Stock film uses seed 27. Receiver numbers reflect the snap alignment, with No. 1 widest on the side of the formation. The matrix uses synthetic plays for coach review.
 
+## Review the Bunch Box correction
+
+Import **Bunch Box · High school hash review** from **Practice → Script settings and sharing → Import script**. Tap **Open on field**. **Next rep** stages the drawing and **Run play** starts its film. [Six-rep Bunch review script](examples/bunch-box-hash-review.json)
+
+- **Rep 1** revisits the left-hash Bunch Switch against stock Box. In the original rep 3 at about 1.47 s, the Mike locked Y from about 15 yards away laterally. Coverage v7 checks the defender’s hook or flat lane and whether the defender can take the receiver. On the same saved setup with the new rule, the Mike keeps his hook and the nearby nickel carries Y.
+- **Reps 4 and 6** put stock Bunch on the short side and wide side of the same right high school hash. The ball is about 17.8 yards from the nearby sideline and 35.6 from the far one. The three stock bunch receivers keep their 5.45-yard spread in both drawings. Reps 1 and 3 mirror the comparison on the left hash.
+- **Reps 2 and 5** retain the corner lock controls. Track the safety when the otherwise available helper has a different job.
+
+Existing practice pins keep the exact setup and coverage version that were saved. The original eight-rep review and its film checkpoints are below.
+
 | Matchup | Read and expected film | Control |
 | --- | --- | --- |
 | Trips Four Verticals vs. Trips Poach · Solo | The trips-side safety stays over No. 3 and can shade No. 2 while the backside safety closes. When the backside safety is over No. 3 and in reach, the trips-side safety can carry No. 2. | A backside safety who is wide, underneath, blocked or assigned to the single receiver gives no release cue. |

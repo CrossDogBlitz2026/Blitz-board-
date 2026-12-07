@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=36";
-import { readZoneAssignments } from "./coverage-reads.js?rev=43";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=43";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=43";
+import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=49";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=49";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=49";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -98,7 +98,8 @@ export function coveragePlan(play) {
 }
 
 export function startCoverage(play, offense, defense, events, label,
-  { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads } = {}) {
+  { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads,
+    boxCarryNeedsLeverage = matchExchanges } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
@@ -111,7 +112,7 @@ export function startCoverage(play, offense, defense, events, label,
   if (read.text) emit({ notes, events }, 0, read.text + ".", []);
   const { front, goal } = gameSituation(play);
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front, goal, legacyReads, coordinatedCaps, matchExchanges, releases: new Set() };
+    front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, releases: new Set() };
 }
 
 function emit(unit, time, text, links) {
@@ -254,7 +255,8 @@ function matchPlayCall(unit, defender, time) {
         const branch = key === "boxOut" ? "out" : "under";
         match(open.find(track => track.branch === branch && track.athlete.pos[1] < 6.9), branch === "out" ? "Box first out" : "Box first in");
         if (!defender.matched && time >= 1.22 && verticals.length && unit.units.filter(player => ["boxInside", "boxOutside"].includes(player.coverage.key) && player.matched).length === 2) {
-          match(verticals[0], "Box extra vertical");
+          const extra = unit.boxCarryNeedsLeverage ? verticals.find(track => canCarryBoxVertical(defender, track)) : verticals[0];
+          match(extra, "Box extra vertical");
         }
       }
       break;

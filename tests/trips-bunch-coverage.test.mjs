@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { readCoverage, startCoverage } from "../dist/coverage.js";
+import { coveragePlan, readCoverage, startCoverage } from "../dist/coverage.js";
 import { importPractice, setupPracticeRep } from "../dist/practice.js";
-import { createPlay, simulate, STEP } from "../dist/simulation.js";
-import { applyHash } from "../dist/situation.js";
+import { createPlay, makeOffense, simulate, STEP } from "../dist/simulation.js";
+import { applyHash, COVERAGE_VERSION, hashOffset, shiftedPlayer } from "../dist/situation.js";
 
 function setupOnHash(call, defense, hash) {
   const side = hash === "left" ? "L" : "R";
@@ -80,7 +80,50 @@ test("the coach review import preserves the helper lock controls in playable fil
   }
 });
 
+test("current Bunch Box keeps the Mike from locking a wide vertical in the original review reps", async () => {
+  const file = new URL("../docs/examples/trips-bunch-coach-review.json", import.meta.url);
+  const script = importPractice(JSON.parse(await readFile(file, "utf8")));
+  for (const [index, receiver] of [[2, "Y"], [6, "H"]]) {
+    const rep = script.reps[index];
+    const setup = setupPracticeRep(script, rep);
+    const oldFilm = simulate(setup, rep.replay);
+    const corrected = simulate(setup, { ...rep.replay, coverageVersion: COVERAGE_VERSION });
+    const at = Math.round(1.69 / STEP);
+    assert.ok(hasLink(oldFilm.frames[at].matches, "MIKE", receiver));
+    assert.ok(!corrected.frames.some(frame => hasLink(frame.matches, "MIKE", receiver)));
+    assert.ok(hasLink(corrected.frames[at].matches, "NCB", receiver));
+  }
+});
+
 for (const hash of ["left", "right"]) {
+  test(`stock bunch splits stay intact to the field and boundary (${hash} HS hash)`, () => {
+    for (const side of ["L", "R"]) {
+      const setup = createPlay("bunch" + side + "Switch", "box");
+      const { read } = coveragePlan(setup);
+      const before = read[read.strong].map(receiver => receiver.x - read.center);
+      applyHash(setup, hash, "hs");
+      const moved = coveragePlan(setup).read;
+      assert.equal(moved.center, hashOffset(hash, "hs"));
+      assert.ok(moved.checks, moved.text);
+      const after = moved[moved.strong].map(receiver => receiver.x - moved.center);
+      assert.ok(after.every((split, index) => Math.abs(split - before[index]) < .0001));
+      assert.deepEqual(setup.offense, makeOffense(setup.offenseCall, setup.personnel, setup.formation, hash, "hs"));
+    }
+  });
+
+  test(`the Box hook only carries a reachable third vertical in its lane (${hash} HS hash)`, () => {
+    for (const [width, expectedCarry] of [[10, true], [20, false]]) {
+      const { receivers: [one, two, three], high, corner, defender, sign, read } = observedReleases(setupOnHash("bunchSideSwitch", "box", hash));
+      const mike = defender("MIKE");
+      corner.matched = one.player.id;
+      high.matched = two.player.id;
+      three.pos = [sign * width, 7];
+      mike.pos = [sign * (width - 1.5), 6.05];
+      read(1.3);
+      assert.equal(mike.matched === three.player.id, expectedCarry);
+    }
+  });
+
   test(`Trips Poach keeps No. 3 capped until the backside safety is in phase (${hash} HS hash)`, () => {
     const { unit, receivers: [, two, three], high, back, sign, read } = observedReleases(setupOnHash("tripsSideVerts", "poach", hash));
     assert.equal(unit.read.checks, true);
@@ -208,7 +251,6 @@ for (const hash of ["left", "right"]) {
     const point = hash === "left" ? "X" : "Z";
     const bunchFrame = bunchFilm.frames[Math.round(.63 / STEP)];
     assert.ok(hasLink(bunchFrame.zones, safety, point));
-    assertOverTop(bunch, bunchFrame, safety, point);
 
     const corner = hash === "left" ? "LCB" : "RCB";
     const next = hash === "left" ? "H" : "Y";
@@ -217,6 +259,7 @@ for (const hash of ["left", "right"]) {
     assert.ok(release);
     const index = Math.round(release.time / STEP);
     assert.ok(hasLink(bunchFilm.frames[index - 1].zones, safety, point));
+    assertOverTop(bunch, bunchFilm.frames[index - 1], safety, point);
     assert.ok(hasLink(bunchFilm.frames[index].matches, corner, point));
     assertOverTop(bunch, bunchFilm.frames[index], corner, point);
     assert.ok(hasLink(bunchFilm.frames[index].zones, safety, next));
@@ -248,8 +291,10 @@ for (const hash of ["left", "right"]) {
     assert.equal(tight.defender("NCB").matched, three.player.id);
     assert.equal(tight.high.coverage.focus, one.player.id);
 
-    const spread = setupOnHash("bunchSideSwitch", "box", hash === "left" ? "right" : "left");
-    applyHash(spread, hash, "hs");
+    const spread = setupOnHash("bunchSideSwitch", "box", hash);
+    const point = hash === "left" ? "X" : "Z";
+    spread.offense = spread.offense.map(player => player.id === point ? shiftedPlayer(player, hash === "left" ? -2.5 : 2.5) : player);
+    spread.customOffense = true;
     const fallback = observedReleases(spread);
     assert.equal(fallback.unit.read.checks, false);
     assert.equal(fallback.high.coverage.key, "quarterSafety");

@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=36";
-import { FIELD } from "./situation.js?rev=43";
+import { FIELD } from "./situation.js?rev=49";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -234,6 +234,12 @@ function robberRead(unit, defender, threats) {
 
 function wallCanTake(wall, threat) {
   return !wall.blocked && Math.abs(wall.pos[0] - threat.x) <= 3.8 && Math.abs(wall.pos[1] - threat.y) <= 3.6;
+}
+
+export function canCarryBoxVertical(defender, track) {
+  const [x, y] = track.athlete.pos;
+  const [zoneX] = zoneAnchor(defender.player, defender.coverage.zone);
+  return Math.abs(x - zoneX) <= 5.65 && wallCanTake(defender, { x, y });
 }
 
 function assignWalls(unit, walls, threats, decisions) {

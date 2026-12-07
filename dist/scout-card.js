@@ -1,13 +1,13 @@
-import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, blockingPath, blockingPoint, defensePath, protectionFront, protectionJob } from "./simulation.js?rev=43";
-import { gameSituation, hashOffset, RPO_PLAY_VERSION } from "./situation.js?rev=43";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=43";
-import { RUN_GAPS, alignRunFront, checkMotionFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=43";
-import { buildMotion } from "./motion.js?rev=43";
-import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=43";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, blockingPath, blockingPoint, defensePath, protectionFront, protectionJob } from "./simulation.js?rev=49";
+import { gameSituation, hashOffset, RPO_PLAY_VERSION } from "./situation.js?rev=49";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=49";
+import { RUN_GAPS, alignRunFront, checkMotionFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=49";
+import { buildMotion } from "./motion.js?rev=49";
+import { alignPress, usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=49";
 import { planRunLine } from "./run-blocking.js?rev=36";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { defenderName } from "./defense-personnel.js?rev=26";
-import { rpoApex } from "./rpo.js?rev=43";
+import { rpoApex } from "./rpo.js?rev=49";
 
 const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];

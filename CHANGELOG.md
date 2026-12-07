@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Practice scripts open and step between reps at the starting formation. Reset returns to the current rep and keeps the script controls within reach.
+- Bunch Box checks the underneath defender's lane and leverage before locking an extra vertical. Stock Bunch retains its receiver splits on either high school hash. Added a six-rep review for coverage v7 and kept the original pins compatible.
+- Practice scripts open and step between reps at the starting formation, with defenders in their replay alignment. Reset returns to the current rep and keeps the script controls within reach.
 - Added eight pinned Trips Poach and Bunch Box replays for independent coach review. Each stock rep has a helper-lock control on the same high school hash.
 - Consolidated development priorities and competitor evidence. Added a reproducible iPad and paper validation checklist for practice-period staff packs.
 - Staff install can print or share one practice period with its original rep numbers, scout cards, call sheet and QB wristbands.

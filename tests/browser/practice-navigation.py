@@ -15,6 +15,15 @@ from playwright.sync_api import expect, sync_playwright
 EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "examples"
 PRACTICE_KEY = "blitz-board-practice-v1"
 DRAFT_KEY = "blitz-board-draft-v1"
+RECORD_MARKERS = """
+const fillText = CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText = function (label, x, y, ...rest) {
+    if (this.canvas.id === "field" && (label === "M" || label === "N")) {
+        (window.practiceMarkers ??= {})[label] = x;
+    }
+    return fillText.call(this, label, x, y, ...rest);
+};
+"""
 
 
 def tap_or_click(locator, touch):
@@ -107,6 +116,31 @@ def test_mixed_navigation(page, touch, directory):
     expect_start(page, "Rep 1 of 3 · 90 Cross")
 
 
+def test_box_alignment(page, touch):
+    import_script(page, EXAMPLES / "bunch-box-hash-review.json", "6 pinned replays", touch)
+    tap_or_click(page.locator("#practice-run"), touch)
+    for index, side in [(1, "Left"), (4, "Right")]:
+        expect_start(page, f"Rep {index} of 6 · {side} hash · Bunch {side} to the short side")
+        staged = page.evaluate("window.practiceMarkers")
+        tap_or_click(page.locator("#run-play"), touch)
+        page.locator("#time-slider").evaluate("""
+            slider => {
+                slider.value = slider.min;
+                slider.dispatchEvent(new Event("input"));
+            }
+        """)
+        expect(page.locator("#pitch")).to_have_attribute("data-status", "paused")
+        at_snap = page.evaluate("window.practiceMarkers")
+        assert at_snap == staged, f"{side} hash defenders shifted laterally at the snap"
+        direction = -1 if side == "Left" else 1
+        assert (staged["N"] - staged["M"]) * direction > 0
+        tap_or_click(page.locator("#rewind"), touch)
+        assert page.evaluate("window.practiceMarkers") == staged
+        if index == 1:
+            for _ in range(3):
+                tap_or_click(page.locator("#practice-next"), touch)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:4173/")
@@ -124,6 +158,7 @@ def main():
             }
             with browser.new_context(**options) as context:
                 page = context.new_page()
+                page.add_init_script(RECORD_MARKERS)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 assert page.goto(args.url).status == 200
@@ -132,6 +167,9 @@ def main():
                 assert page.reload().status == 200
                 expect(page.locator("#offense-call-name")).not_to_be_empty()
                 test_mixed_navigation(page, touch, directory)
+                tap_or_click(page.locator("#return-practice"), touch)
+                tap_or_click(page.locator('#practice-dialog [data-close="practice-dialog"]'), touch)
+                test_box_alignment(page, touch)
                 assert not errors, errors
             print(f"{args.browser} {width} × {height}: practice navigation passed.")
 
