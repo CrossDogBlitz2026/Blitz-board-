@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#102d25">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=44">
-  <script type="module" src="./board.js?rev=44"></script>
+  <link rel="stylesheet" href="./styles.css?rev=45">
+  <script type="module" src="./board.js?rev=45"></script>
 </head>
 <body>
   <header class="app-header">
@@ -755,16 +755,17 @@
         <label class="input-label"><span>Insert height (in)</span><input id="practice-wristband-height" type="number" min=".5" max="10.1" step="any" value="2" inputmode="decimal" required></label>
       </div>
       <div class="practice-actions">
+        <button id="practice-field-cards" data-open-field-cards type="button" class="button outline" hidden>Field view</button>
         <button id="practice-export-install" type="button" class="button primary">Download staff file</button>
         <button id="practice-print" type="button" class="button outline">Print or save PDF</button>
       </div>
-      <p id="practice-install-help" class="dialog-help">The staff file opens in a browser and includes pinned replays. The PDF keeps the field diagrams and assignments handy at practice.</p>
+      <p id="practice-install-help" class="dialog-help">Open the staff file in a browser to use Field view and watch pinned replays offline.</p>
       <p id="practice-print-storage" class="dialog-help practice-status" role="status" data-error="true" hidden>Browser storage is full or unavailable. Download the staff file or go back to Practice to download the editable script.</p>
       <p id="practice-wristband-help" class="dialog-help" hidden>Print at 100% scale and cut along the dashed borders.</p>
       <p id="practice-wristband-status" class="dialog-help practice-status" role="status" hidden></p>
       <p id="install-export-status" class="dialog-help" role="status"></p>
     </div>
-    <section id="practice-paper" aria-label="Print preview"></section>
+    <section id="practice-paper" aria-label="Scout cards and print preview" data-field-card-stage></section>
   </dialog>
 
   <dialog id="motion-dialog" aria-labelledby="motion-title">

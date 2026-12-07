@@ -7,7 +7,7 @@ import { fieldToScreen, fieldViewport } from "../dist/board-viewport.js";
 import { changePracticeRep, demoInstall, importPractice, makePracticeRep, makeScript,
   serializePractice, setupPracticeRep } from "../dist/practice.js";
 import { scoutAssignments } from "../dist/scout-card.js";
-import { captureInstallFilm, renderStaffInstall } from "../dist/staff-install.js";
+import { captureInstallFilm, renderCallSheetInstall, renderStaffInstall } from "../dist/staff-install.js";
 import { mergePlaybookBackup, restoreLibraryStorage, serializePlaybookBackup } from "../dist/playbook-backup.js";
 
 test("fourth-down hot reads choose the available conversion window in the audited matchup", () => {
@@ -82,6 +82,22 @@ test("staff file includes real combo assignments, frozen film, and readable text
   assert.ok(!html.includes("http://") && !html.includes("https://"));
   const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
   assert.ok(new vm.Script(script));
+});
+
+test("staff files keep every card in script order, including ones without a drawing", () => {
+  const script = makeScript("Tuesday team");
+  const cards = [
+    { title: "Duo", meta: "Own 35 · QB 07", matchup: "Duo vs Cover 3", assignments: [], diagram: "data:image/png;base64,AA==" },
+    { title: "Personnel <check>", meta: "4th & 1 · QB 08", matchup: "Printable call", assignments: [], cue: "Confirm the front." }
+  ];
+  const html = renderStaffInstall(script, cards);
+  assert.match(html, /data-open-field-cards hidden>Field view/);
+  assert.match(html, /data-field-card-stage.*<article id="rep-1" data-scout-card>/);
+  assert.deepEqual([...html.matchAll(/<h2 data-card-title>(.*?)<\/h2>/g)].map(match => match[1]),
+    ["1. Duo", "2. Personnel &lt;check&gt;"]);
+  assert.match(html, /Confirm the front\./);
+  assert.equal(html.match(/<figure>/g).length, 1);
+  assert.doesNotMatch(renderCallSheetInstall(script, []), /data-open-field-cards|Scout card navigation/);
 });
 
 test("backup restore adds missing records, retains existing calls and rolls back a quota failure", () => {

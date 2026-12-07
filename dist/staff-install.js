@@ -1,5 +1,6 @@
 import { STEP } from "./simulation.js?rev=43";
 import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=43";
+import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const round = value => Math.round(value * 100) / 100;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, mark =>
@@ -197,6 +198,24 @@ const callSheetStyles = [
   '@media print{@page{size:letter portrait;margin:.45in}.call-sheet-group{margin:0 0 4mm}.table-wrap{overflow:visible}.scout-sheet{min-width:0;font-size:9pt}.scout-sheet thead{display:table-header-group}.scout-sheet tr{break-inside:avoid}}'
 ].join("\n");
 
+const fieldCardStyles = [
+  '[data-open-field-cards][hidden],.field-card-controls[hidden]{display:none!important}',
+  '[data-open-field-cards]{margin-top:12px;color:#fff;background:var(--green);border-color:var(--green)}',
+  '@media screen{',
+  'body[data-field-cards]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}body[data-field-cards] header{padding:10px 14px}',
+  'body[data-field-cards] header h1{font-size:1.18rem;margin:0}body[data-field-cards] header .brand,body[data-field-cards] header .meta,body[data-field-cards] #print-install,body[data-field-cards] [data-open-field-cards],body[data-field-cards] .rep-index{display:none}',
+  'body[data-field-cards] main{display:flex;flex-direction:column;flex:1;min-height:0;width:min(100% - 20px,1120px);margin:0 auto}',
+  'body[data-field-cards] [data-field-card-stage]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 12px}',
+  'body[data-field-cards] [data-scout-card]:not([data-current-card]){display:none}body[data-field-cards] article h2{font-size:clamp(1.35rem,3.1vw,2.05rem)}',
+  'body[data-field-cards] article .meta,body[data-field-cards] article .matchup{font-size:1rem}body[data-field-cards] article .cue{white-space:pre-wrap}',
+  'body[data-field-cards] article img{max-height:59dvh;object-fit:contain}',
+  '.field-card-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"prev position next exit";align-items:center;gap:6px;background:#edf2ee;border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}',
+  '.field-card-controls button{min-height:48px}.field-card-controls button:disabled{opacity:.45;cursor:default}.field-card-controls [data-card-prev]{grid-area:prev}.field-card-controls [data-card-next]{grid-area:next;color:#fff;background:var(--green);border-color:var(--green)}.field-card-controls [data-card-exit]{grid-area:exit}',
+  '.field-card-position{grid-area:position;display:flex;align-items:center;gap:7px;min-width:0}.field-card-position output{min-width:0;white-space:nowrap;font-size:.88rem}.field-card-position select{flex:1;min-width:0;min-height:44px;border:1px solid #abc5b5;border-radius:8px;background:#fff;color:var(--forest);padding:6px;font:inherit}',
+  '@media(max-width:540px){.field-card-controls{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"position position position" "prev next exit"}.field-card-controls button{padding-inline:6px}}',
+  '}'
+].join("\n");
+
 export function renderCallSheetSections(groups) {
   const safe = escapeHTML;
   return groups.map(({ title, rows }) => {
@@ -245,7 +264,7 @@ export function renderStaffInstall(script, cards) {
       + '<output>0.00 s</output></div><details><summary>Film events</summary><ul class="events">' + events + '</ul></details></details>' : "";
     const diagram = card.diagram?.startsWith("data:image/png;base64,")
       ? '<figure><img src="' + safe(card.diagram) + '" alt="Scout diagram for ' + safe(card.title) + '"></figure>' : "";
-    return '<article id="rep-' + number + '"><h2>' + number + '. ' + safe(card.title) + '</h2><p class="meta">' + safe(card.meta) + '</p>'
+    return '<article id="rep-' + number + '" data-scout-card><h2 data-card-title>' + number + '. ' + safe(card.title) + '</h2><p class="meta">' + safe(card.meta) + '</p>'
       + '<p class="matchup">' + safe(card.matchup) + '</p>' + (card.cue ? '<p class="cue">' + safe(card.cue) + '</p>' : "")
       + diagram + (assignments ? '<div class="assignments">' + assignments + '</div>' : "") + replay + '</article>';
   }).join("");
@@ -253,7 +272,9 @@ export function renderStaffInstall(script, cards) {
   const count = cards.length;
   const pinned = cards.filter(card => card.clip).length;
   const summary = count + (count === 1 ? ' practice rep' : ' practice reps') + ' · ' + pinned + (pinned === 1 ? ' pinned replay' : ' pinned replays');
-  const content = '<nav aria-label="Practice reps">' + navigation + '</nav>' + reps;
-  const scripts = '<script type="application/json" id="clips">' + clips + '</script><script>(' + watchInstall.toString() + ')();</script>';
-  return staffInstallPage(script.name, summary, content, scripts, { hidePrint: true });
+  const content = '<button type="button" data-open-field-cards hidden>Field view</button><nav class="rep-index" aria-label="Practice reps">'
+    + navigation + '</nav><div data-field-card-stage>' + reps + '</div>';
+  const scripts = '<script type="application/json" id="clips">' + clips + '</script><script>(' + watchInstall.toString() + ')();('
+    + mountFieldCards.toString() + ')(document.body);</script>';
+  return staffInstallPage(script.name, summary, content, scripts, { extraStyles: fieldCardStyles, hidePrint: true });
 }

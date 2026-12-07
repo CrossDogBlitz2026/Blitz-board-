@@ -948,6 +948,38 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .install-export .practice-actions { margin: 0; }
 #install-export-status:empty, #library-backup-status:empty { display: none; }
 .scout-card .install-cue { padding: 6px 9px; border-left: 3px solid #ba853d; background: #f7f3e9; }
+@media screen {
+  #practice-print-dialog[data-field-cards][open] {
+    display: flex; flex-direction: column; width: min(1120px, calc(100% - 16px));
+    height: calc(100dvh - 16px); max-height: none; padding: 0; overflow: hidden;
+  }
+  #practice-print-dialog[data-field-cards] > .dialog-head, #practice-print-dialog[data-field-cards] > .install-export { display: none; }
+  #practice-print-dialog[data-field-cards] #practice-paper { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
+  #practice-print-dialog[data-field-cards] [data-scout-card]:not([data-current-card]) { display: none; }
+  #practice-print-dialog[data-field-cards] .practice-paper-head h3 { font-size: 1.05rem; }
+  #practice-print-dialog[data-field-cards] .practice-paper-head p { display: none; }
+  #practice-print-dialog[data-field-cards] .scout-card { padding: 10px 12px; gap: 7px; background: #fff; }
+  #practice-print-dialog[data-field-cards] .scout-card h4 { font-size: clamp(1.35rem, 3.1vw, 2.05rem); line-height: 1.15; }
+  #practice-print-dialog[data-field-cards] .scout-card p { font-size: 1rem; }
+  #practice-print-dialog[data-field-cards] .scout-card canvas { max-height: 59dvh; object-fit: contain; }
+  #practice-print-dialog[data-field-cards] .install-cue { white-space: pre-wrap; }
+  .field-card-controls {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "prev position next exit"; align-items: center; gap: 6px;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #eef4ef;
+  }
+  .field-card-controls > .button { min-height: 48px; }
+  .field-card-controls [data-card-prev] { grid-area: prev; }
+  .field-card-controls [data-card-next] { grid-area: next; }
+  .field-card-controls [data-card-exit] { grid-area: exit; }
+  .field-card-position { grid-area: position; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .field-card-position output { white-space: nowrap; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .field-card-position select { min-width: 0; min-height: 44px; flex: 1; }
+}
+@media screen and (max-width: 540px) {
+  .field-card-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "position position position" "prev next exit"; }
+  .field-card-controls > .button { padding-inline: 6px; }
+}
 .install-assignments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; }
 .install-assignments h5 { margin: 6px 0 3px; font-size: .95rem; color: var(--accent-dark); }
 .install-assignments dl { margin: 0; }

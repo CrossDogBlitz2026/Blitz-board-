@@ -8,10 +8,11 @@ import {
 import { mountPracticeImport } from "./practice-import-ui.js?rev=44";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=43";
 import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=44";
-import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=43";
+import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=45";
 import { downloadText, exportStem } from "./download.js?rev=25";
 import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=44";
 import { groupCallSheet } from "./call-sheet.js?rev=44";
+import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const $ = id => document.getElementById(id);
 
@@ -62,6 +63,7 @@ function nextPlayableRep(script, index, direction) {
 }
 
 export function mountPractice({ read, save, board, book, show, watch, loadDrawing }) {
+  const resetFieldCards = mountFieldCards($("practice-print-dialog"));
   const saved = read();
   let scripts = readPracticeLibrary(saved?.scripts);
   if (!scripts.length) scripts = [makeScript()];
@@ -396,6 +398,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
   }
 
   function printPreview() {
+    resetFieldCards();
     const script = current();
     const focus = $("practice-print-focus").value;
     const paper = $("practice-paper");
@@ -406,6 +409,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     $("practice-wristband-size").hidden = $("practice-wristband-help").hidden = !wristband;
     $("practice-call-sheet-group-field").hidden = !callSheet;
     $("practice-export-install").hidden = $("install-export-status").hidden = wristband;
+    $("practice-field-cards").hidden = wristband || callSheet || !script.reps.length;
     $("practice-install-help").hidden = wristband || callSheet;
     $("practice-export-install").textContent = callSheet ? "Download call sheet" : "Download staff file";
     if (wristband) {
@@ -427,7 +431,10 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     script.reps.forEach((rep, index) => {
       const model = installCard(script, rep, focus);
       const card = element("article", "", "scout-card");
-      card.append(element("h4", (index + 1) + " · " + rep.title));
+      card.setAttribute("data-scout-card", "");
+      const title = element("h4", (index + 1) + " · " + rep.title);
+      title.setAttribute("data-card-title", "");
+      card.append(title);
       if (model.meta) card.append(element("p", model.meta));
       card.append(element("p", model.matchup));
       if (model.canvas) card.append(model.canvas);
@@ -638,7 +645,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
           clip: rep.replay ? captureInstallFilm(setup, simulate(setup, rep.replay)) : null };
       });
       downloadText(exportStem(script.name, "staff-install") + ".html", renderStaffInstall(script, cards), "text/html;charset=utf-8");
-      notice.textContent = "Staff file ready. Open the downloaded HTML in a browser to play pinned film.";
+      notice.textContent = "Staff file ready. Open the downloaded HTML in a browser to step through the cards or play pinned film.";
     } catch {
       notice.textContent = "The staff file couldn’t be created. Try a smaller script or use Print or save PDF.";
     }

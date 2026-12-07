@@ -27,6 +27,8 @@ Recruit five to eight staffs, starting with coaches that can give recurring acce
 
 For a coach with a weekly script, open with their own file. Set the shared scout defense, link one recurring staff call, and open the scout cards from import review. Have the coach compare prep time with their usual routine and check that the cards preserve their calls, cues, situations and wristband codes.
 
+Have the assistant open the staff file in Field view, jump to a late-down card, and advance to the next look. Try the same handoff with the tablet offline at practice.
+
 For a coach evaluating the simulator, use two calls in a five-minute guided demo.
 
 1. Load Gun Wing Left Split Zone vs 3–4 Under Sam Fire Zone. Turn on Run fits, run a rep, and pause on the end and Sam setting the edge.
