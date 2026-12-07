@@ -47,10 +47,16 @@ git push -u origin main
 
 Open the local repository folder in Codex, or connect the new GitHub repository in Codex. The root [AGENTS.md](AGENTS.md) is the starting instruction file. Ask for one named regression or roadmap milestone at a time to keep context and test scope small.
 
+## Use the field workspace
+
+Choose the two calls above the field, then use **Defense** or **Offense** to choose which side to edit. **Draw**, **Move**, and **Points** stay above the field, with playback below it.
+
+Tap the selected player’s assignment, **Setup**, or **Film** to open the corresponding inspector. On wide screens, close the inspector to reclaim field width. **Focus** gives the field more room. **Tools** holds zoom, pan, undo and redo, path visibility, snap grid, run fits, and offensive line review. Practice and Game Plan sit below the field.
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
-2. Turn on Run fits, check the shaded nose and edge assignments, and run the play. Pause for one-frame steps or select an event in Film to jump to it.
+2. Open **Tools → Run fits**, check the shaded nose and edge assignments, and run the play. Pause for one-frame steps or select an event in Film to jump to it.
 3. In **Film**, choose **Pin to practice**. Select or name a script and add a coaching cue. **Pin to script** returns to the script. **Pin and preview cards** goes straight to Staff install.
 4. Choose **Download staff file** for a standalone HTML file with the replay and cue, or **Print or save PDF** for scout cards.
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expanded the field with compact call selectors, an on-demand inspector, and a Tools menu for the secondary field controls. Playback stays beside the field.
 - Duplicate a weekly practice script with its cues, wristband codes and exact pinned film. The board’s Practice button returns to the selected script.
 - Replace an unavailable offense across a Game Plan. Matching situations combine counts and Undo restores the previous chart.
 - Tag saved plays by week, opponent, or situation. Filter the Playbook by tag and carry tags in playbook and workspace backups.

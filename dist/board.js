@@ -33,7 +33,7 @@ import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenTo
 import { mountGamePlan } from "./game-plan-ui.js?rev=39";
 import { analyzeMatchups } from "./analysis.js?rev=39";
 import { readOrder } from "./quarterback.js?rev=36";
-import { mountBoardShell } from "./board-shell.js?rev=17";
+import { mountBoardShell } from "./board-shell.js?rev=41";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
@@ -718,6 +718,9 @@ function updateFieldToolTip() {
 function updateDrawingTools() {
   for (const tool of ["draw", "move", "points"]) $(tool + "-mode").setAttribute("aria-pressed", String(!panMode && tool === mode));
   $("pan-field").setAttribute("aria-pressed", String(panMode));
+  const tools = $("field-view-trigger");
+  tools.toggleAttribute("data-pan", panMode);
+  tools.setAttribute("aria-label", panMode ? "Tools, pan active" : "Tools");
   canvas.classList.toggle("is-moving", mode === "move");
   canvas.classList.toggle("is-panning", panMode);
   $("field-grid").value = String(gridSize).replace(/^0\./, ".");
@@ -1148,9 +1151,10 @@ function background(situation) {
   const firstDownLabel = showFirstDown && firstDownY + 14 <= bottom && Math.abs(firstDownY - snapY) >= 15;
   const snapLabelY = snapY + (snapY + 14 <= bottom ? 11 : -10);
   const grass = ctx.createLinearGradient(0, 0, 0, height);
-  grass.addColorStop(0, "#225246");
-  grass.addColorStop(1, "#163c33");
-  ctx.fillStyle = "#15342d";
+  grass.addColorStop(0, "#255b47");
+  grass.addColorStop(.6, "#1f4f40");
+  grass.addColorStop(1, "#193e33");
+  ctx.fillStyle = "#102f26";
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = grass;
   ctx.fillRect(leftInk, top, rightInk - leftInk, bottom - top);
@@ -1168,11 +1172,11 @@ function background(situation) {
     ctx.fillRect(leftInk, topY, rightInk - leftInk, bottomY - topY);
   }
 
-  for (let yard = 0; yard < 100; yard += 10) shade(yard, yard + 5, "#b9edcc09");
+  for (let yard = 0; yard < 100; yard += 10) shade(yard, yard + 5, "#cdeed309");
   shade(-10, 0, "#255049");
   shade(100, 110, "#255049");
-  shade(-40, -10, "#15342d");
-  shade(110, 150, "#15342d");
+  shade(-40, -10, "#102f26");
+  shade(110, 150, "#102f26");
 
   const start = Math.max(0, Math.ceil(situation.ballOn + view.bottom - .0001));
   const end = Math.min(100, Math.floor(situation.ballOn + view.top + .0001));
@@ -3253,6 +3257,7 @@ $("fit-field").addEventListener("click", () => setFieldZoom(0));
 $("pan-field").addEventListener("click", () => {
   if (!zoomIndex || gesture) return;
   panMode = !panMode;
+  boardShell.closeTools();
   updateDrawingTools();
   drawField();
 });
@@ -3273,7 +3278,10 @@ for (const [button, dialog] of [["open-setup", "setup-dialog"], ["open-film", "f
 $("open-coverage").addEventListener("click", () => isRunPlay(film() || play) ? showRunFits() : showCoverage());
 $("field-fit-toggle").addEventListener("click", () => {
   if (gesture || seriesRun) return;
-  if (atEdit) setFieldFits(!showFitPaths);
+  if (atEdit) {
+    setFieldFits(!showFitPaths);
+    boardShell.closeTools();
+  }
   else showRunFits();
 });
 $("field-fit-assignments").addEventListener("click", () => showRunFits());

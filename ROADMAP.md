@@ -44,6 +44,7 @@ Use the current app as the starting point. Run local pilot installs while improv
 ## 6. Interface and touchscreen optimization
 
 - Deliverables. Test drawing, pan/zoom, path editing, touch targets, frame scrub and readable overlays on real iPad Safari and mobile, plus desktop Safari/Chrome. Improve keyboard-only drawing and use high-contrast cues in addition to color.
+- Progress. The field opens wide with a compact matchup row, on-demand inspector, and grouped field tools.
 - Dependencies. Feature layouts from milestones 3–5. Keep the board’s primary drawing and animation area prominent.
 - Acceptance. A coach can draw, change personnel and review film with touch and keyboard. No horizontal overflow at the supported layouts. Aim for a 16.7 ms frame budget during drawing on the reference iPad and record measurements for 60 fps playback.
 - Automated verification. Browser behavior at 360, 768, 1024 and desktop widths, keyboard focus, reduced motion, target sizes, canvas accessible alternatives and a repeatable trace on reference hardware.

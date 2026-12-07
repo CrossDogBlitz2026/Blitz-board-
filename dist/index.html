@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12312a">
+  <meta name="theme-color" content="#102d25">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=38">
-  <script type="module" src="./board.js?rev=40"></script>
+  <link rel="stylesheet" href="./styles.css?rev=39">
+  <script type="module" src="./board.js?rev=41"></script>
 </head>
 <body>
   <header class="app-header">
@@ -24,119 +24,141 @@
     <h1 class="sr-only">Blitz Board play designer</h1>
     <div class="workspace" id="workspace">
       <section class="field-panel panel" aria-label="Play drawing and simulation">
-        <div class="field-calls">
-          <button id="offense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="offense-call-label offense-call-name offense-call-edited">
-            <span class="call-label" id="offense-call-label"><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
-            <strong id="offense-call-name"></strong>
-            <span class="call-detail"><span id="offense-call-detail"></span><span id="offense-call-edited" hidden>Edited</span></span>
-          </button>
-          <button id="defense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="defense-call-label defense-call-name defense-call-edited">
-            <span class="call-label" id="defense-call-label"><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
-            <strong id="defense-call-name"></strong>
-            <span class="call-detail"><span><span id="defense-call-detail"></span><span id="defense-rush-detail"></span></span><span id="defense-call-edited" hidden>Edited</span></span>
-          </button>
-        </div>
-        <div class="toolbar">
-          <div class="segmented team-switch" role="group" aria-label="Team to edit">
-            <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
-            <button id="edit-offense" type="button" aria-pressed="false">Offense</button>
-          </div>
-          <div class="board-actions">
-            <div id="inspector-inline">
-              <nav class="inspector-tabs" id="inspector-tabs" aria-label="Board inspector">
-                <button id="jump-assignment" type="button" class="button plain" aria-haspopup="dialog" aria-controls="assignment-panel">Player</button>
-                <button id="open-setup" type="button" class="button plain" aria-haspopup="dialog" aria-controls="setup-dialog">Setup</button>
-                <button id="open-film" type="button" class="button plain" aria-haspopup="dialog" aria-controls="film-dialog">Film</button>
-              </nav>
-            </div>
-            <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
-          </div>
-          <div class="tools">
-            <div class="segmented" role="group" aria-label="Drawing tool">
-              <button id="draw-mode" type="button" aria-pressed="true">Draw</button>
-              <button id="move-mode" type="button" aria-pressed="false">Move</button>
-              <button id="points-mode" type="button" aria-pressed="false">Points</button>
-            </div>
-            <div class="edit-history" role="group" aria-label="Drawing history">
-              <button id="undo" class="button plain" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
-              <button id="redo" class="button plain" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
-            </div>
-            <details id="field-view" class="field-view">
-              <summary id="field-view-trigger" class="button outline" aria-controls="field-view-options">View</summary>
-              <div id="field-view-options" class="field-view-options">
-                <label class="input-label"><span>Show paths</span><select id="path-view">
-                  <option value="team">Editing side</option>
-                  <option value="all">Both sides</option>
-                  <option value="selected">Selected player</option>
-                  <option value="none">Hidden</option>
-                </select></label>
-                <label class="input-label"><span>Snap grid</span><select id="field-grid">
-                  <option value="0">Off</option>
-                  <option value=".5">½ yard</option>
-                  <option value="1">1 yard</option>
-                </select></label>
-              </div>
-            </details>
-          </div>
-        </div>
-        <div id="film-caption" class="film-caption" hidden>
-          <span id="film-matchup"></span>
-          <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
-          <button id="return-game-plan" class="button outline" type="button" hidden>Back to game plan</button>
-          <p id="practice-film-cue" class="practice-film-cue" hidden></p>
-          <div id="practice-film-controls" class="practice-film-controls" hidden>
-            <button id="return-practice" class="button plain" type="button">Script</button>
-            <button id="practice-prev" class="button outline" type="button">Previous</button>
-            <button id="practice-next" class="button primary" type="button">Next rep</button>
-          </div>
-        </div>
-        <div id="practice-drawing" class="film-caption practice-drawing" hidden>
-          <span id="practice-drawing-title"></span>
-          <div class="practice-film-controls">
-            <button id="practice-drawing-back" type="button" class="button plain">Back to script</button>
-            <button id="practice-drawing-save" type="button" class="button primary">Save drawing</button>
-          </div>
-        </div>
-        <div id="pitch" class="pitch">
-          <div class="pitch-bar">
-            <button id="field-selection" class="field-selection" data-team="defense" type="button" aria-haspopup="dialog" aria-controls="assignment-panel">
-              <span id="selection-marker" class="selection-marker" aria-hidden="true"></span>
-              <span class="selection-info">
-                <span id="selection-name" class="selection-name"></span>
-                <span id="selection-job" class="selection-job"></span>
-              </span>
-              <span class="selection-edit" aria-hidden="true">Edit</span>
+        <div class="board-stage">
+          <div class="field-calls">
+            <button id="offense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="offense-call-label offense-call-name offense-call-edited">
+              <span class="call-label" id="offense-call-label"><i class="team-marker offense" aria-hidden="true"></i> Offensive play</span>
+              <strong id="offense-call-name"></strong>
+              <span class="call-detail"><span id="offense-call-detail"></span><span id="offense-call-edited" hidden>Edited</span></span>
             </button>
-            <div class="pitch-context">
-              <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span><span id="drawing-coordinates" aria-hidden="true" hidden></span></div>
-              <span class="field-direction"><span id="field-spot">Own 30</span><span id="field-distance">1st &amp; 10</span></span>
+            <button id="defense-call" class="call-trigger" type="button" aria-haspopup="dialog" aria-controls="concept-dialog" aria-labelledby="defense-call-label defense-call-name defense-call-edited">
+              <span class="call-label" id="defense-call-label"><i class="team-marker defense" aria-hidden="true"></i> Defensive call</span>
+              <strong id="defense-call-name"></strong>
+              <span class="call-detail"><span><span id="defense-call-detail"></span><span id="defense-rush-detail"></span></span><span id="defense-call-edited" hidden>Edited</span></span>
+            </button>
+          </div>
+          <div class="toolbar">
+            <div class="segmented team-switch" role="group" aria-label="Team to edit">
+              <button id="edit-defense" type="button" aria-pressed="true">Defense</button>
+              <button id="edit-offense" type="button" aria-pressed="false">Offense</button>
+            </div>
+            <div class="board-actions">
+              <div id="inspector-inline">
+                <nav class="inspector-tabs" id="inspector-tabs" aria-label="Board inspector">
+                  <button id="jump-assignment" type="button" class="button plain" aria-haspopup="dialog" aria-controls="assignment-panel">Player</button>
+                  <button id="open-setup" type="button" class="button plain" aria-haspopup="dialog" aria-controls="setup-dialog">Setup</button>
+                  <button id="open-film" type="button" class="button plain" aria-haspopup="dialog" aria-controls="film-dialog">Film</button>
+                </nav>
+              </div>
+              <button id="expand-field" class="button outline" type="button" aria-label="Focus field" aria-pressed="false" title="Focus field"><span class="expand-icon" aria-hidden="true"></span><span class="expand-label" aria-hidden="true">Focus</span></button>
+            </div>
+            <div class="tools">
+              <div class="segmented" role="group" aria-label="Drawing tool">
+                <button id="draw-mode" type="button" aria-pressed="true">Draw</button>
+                <button id="move-mode" type="button" aria-pressed="false">Move</button>
+                <button id="points-mode" type="button" aria-pressed="false">Points</button>
+              </div>
+              <details id="field-view" class="field-view">
+                <summary id="field-view-trigger" class="button outline" aria-controls="field-view-options">Tools</summary>
+                <div id="field-view-options" class="field-view-options">
+                  <div class="edit-history" role="group" aria-label="Drawing history">
+                    <button id="undo" class="button outline" type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
+                    <button id="redo" class="button outline" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
+                  </div>
+                  <div class="field-view-settings">
+                    <label class="input-label"><span>Show paths</span><select id="path-view">
+                      <option value="team">Editing side</option>
+                      <option value="all">Both sides</option>
+                      <option value="selected">Selected player</option>
+                      <option value="none">Hidden</option>
+                    </select></label>
+                    <label class="input-label"><span>Snap grid</span><select id="field-grid">
+                      <option value="0">Off</option>
+                      <option value=".5">½ yard</option>
+                      <option value="1">1 yard</option>
+                    </select></label>
+                  </div>
+                  <div class="field-camera" role="group" aria-label="Field zoom">
+                    <div class="zoom-controls">
+                      <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+                      <button id="fit-field" type="button" aria-label="Fit field (100%)" title="Fit field" disabled>100%</button>
+                      <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                    </div>
+                    <button id="pan-field" type="button" aria-pressed="false" title="Drag the field to pan" hidden>Pan</button>
+                  </div>
+                  <div class="pitch-actions">
+                    <button id="field-fit-toggle" class="button outline" type="button" aria-pressed="false" aria-controls="field-fit-view">Run fits</button>
+                    <button id="field-fit-assignments" class="button outline" type="button" aria-haspopup="dialog" aria-controls="run-fits-dialog" hidden>Fit jobs</button>
+                    <button id="open-line" class="button outline" type="button" aria-haspopup="dialog" aria-controls="line-dialog" title="Offensive line assignments and film">O-line</button>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
-          <div class="pitch-controls">
-            <div class="pitch-actions">
-              <button id="field-fit-toggle" class="button" type="button" aria-pressed="false" aria-controls="field-fit-view">Run fits</button>
-              <button id="field-fit-assignments" class="button" type="button" aria-haspopup="dialog" aria-controls="run-fits-dialog" hidden>Fit jobs</button>
-              <button id="open-line" class="button" type="button" aria-haspopup="dialog" aria-controls="line-dialog" title="Offensive line assignments and film">O-line</button>
+          <div id="film-caption" class="film-caption" hidden>
+            <span id="film-matchup"></span>
+            <button id="return-run-lab" class="button outline" type="button" hidden>Back to comparison</button>
+            <button id="return-game-plan" class="button outline" type="button" hidden>Back to game plan</button>
+            <p id="practice-film-cue" class="practice-film-cue" hidden></p>
+            <div id="practice-film-controls" class="practice-film-controls" hidden>
+              <button id="return-practice" class="button plain" type="button">Script</button>
+              <button id="practice-prev" class="button outline" type="button">Previous</button>
+              <button id="practice-next" class="button primary" type="button">Next rep</button>
             </div>
-            <p id="field-tool-tip" class="field-tool-tip">Drag a player to draw.</p>
-            <div class="field-camera" role="group" aria-label="Field zoom">
-              <button id="pan-field" type="button" aria-pressed="false" title="Drag the field to pan" hidden>Pan</button>
-              <div class="zoom-controls">
-                <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
-                <button id="fit-field" type="button" aria-label="Fit field (100%)" title="Fit field" disabled>100%</button>
-                <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          </div>
+          <div id="practice-drawing" class="film-caption practice-drawing" hidden>
+            <span id="practice-drawing-title"></span>
+            <div class="practice-film-controls">
+              <button id="practice-drawing-back" type="button" class="button plain">Back to script</button>
+              <button id="practice-drawing-save" type="button" class="button primary">Save drawing</button>
+            </div>
+          </div>
+          <div id="pitch" class="pitch">
+            <div class="pitch-bar">
+              <button id="field-selection" class="field-selection" data-team="defense" type="button" aria-haspopup="dialog" aria-controls="assignment-panel">
+                <span id="selection-marker" class="selection-marker" aria-hidden="true"></span>
+                <span class="selection-info">
+                  <span id="selection-name" class="selection-name"></span>
+                  <span id="selection-job" class="selection-job"></span>
+                </span>
+                <span class="selection-edit" aria-hidden="true">Edit</span>
+              </button>
+              <p id="field-tool-tip" class="field-tool-tip">Drag a player to draw.</p>
+              <div class="pitch-context">
+                <div class="field-status"><i aria-hidden="true"></i><span id="field-status">Pre-snap</span><span id="drawing-coordinates" aria-hidden="true" hidden></span></div>
+                <span class="field-direction"><span id="field-spot">Own 30</span><span id="field-distance">1st &amp; 10</span></span>
               </div>
             </div>
+            <div id="field-fit-view" class="field-fit-view" role="group" aria-label="Run gaps and assigned defenders" hidden></div>
+            <p id="field-fit-selection" class="sr-only" role="status"></p>
+            <div class="pitch-surface">
+              <canvas id="field-turf" aria-hidden="true"></canvas>
+              <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
+              <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
+            </div>
           </div>
-          <div id="field-fit-view" class="field-fit-view" role="group" aria-label="Run gaps and assigned defenders" hidden></div>
-          <p id="field-fit-selection" class="sr-only" role="status"></p>
-          <div class="pitch-surface">
-            <canvas id="field-turf" aria-hidden="true"></canvas>
-            <canvas id="field" tabindex="0" aria-label="Football field" aria-describedby="field-tool-tip field-instructions"></canvas>
-            <span id="field-instructions" class="sr-only">In Points mode, use the arrow keys to move a selected waypoint. Press Space to run or pause the play.</span>
+
+          <div class="transport">
+            <button id="run-play" type="button" class="button primary"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Run play</span></button>
+            <button id="rewind" type="button" class="button plain" aria-label="Reset to the starting formation" disabled>Reset</button>
+            <div class="timeline">
+              <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Replay timeline">
+              <output id="clock" for="time-slider">0.00 s</output>
+            </div>
+            <label class="speed-control">
+              <span class="sr-only">Playback speed</span>
+              <select id="speed" aria-label="Playback speed">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+            <div id="frame-controls" class="frame-controls" role="group" aria-label="Frame controls" hidden>
+              <button id="frame-back" type="button" class="button outline" aria-label="Previous frame" disabled>−1 frame</button>
+              <button id="frame-forward" type="button" class="button outline" aria-label="Next frame" disabled>+1 frame</button>
+            </div>
           </div>
         </div>
-
         <div id="waypoints-inline">
           <div id="point-tools" class="point-tools" hidden>
             <p id="point-help">Tap a player to select them. Drag a numbered point or tap the turf to add one.</p>
@@ -150,27 +172,6 @@
               <button class="button outline" type="submit">Apply</button>
               <p>Negative values go left of center or behind the line.</p>
             </form>
-          </div>
-        </div>
-
-        <div class="transport">
-          <button id="run-play" type="button" class="button primary"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Run play</span></button>
-          <button id="rewind" type="button" class="button plain" aria-label="Reset to the starting formation" disabled>Reset</button>
-          <div class="timeline">
-            <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Replay timeline">
-            <output id="clock" for="time-slider">0.00 s</output>
-          </div>
-          <label class="speed-control">
-            <span class="sr-only">Playback speed</span>
-            <select id="speed" aria-label="Playback speed">
-              <option value="0.5">0.5×</option>
-              <option value="1" selected>1×</option>
-              <option value="2">2×</option>
-            </select>
-          </label>
-          <div id="frame-controls" class="frame-controls" role="group" aria-label="Frame controls" hidden>
-            <button id="frame-back" type="button" class="button outline" aria-label="Previous frame" disabled>−1 frame</button>
-            <button id="frame-forward" type="button" class="button outline" aria-label="Next frame" disabled>+1 frame</button>
           </div>
         </div>
         <p class="field-hint" id="field-hint" hidden></p>
@@ -195,7 +196,10 @@
         </div>
       </section>
       <aside id="board-inspector" class="inspector" aria-label="Board inspector">
-        <div id="inspector-tabs-slot"></div>
+        <div class="inspector-header">
+          <div id="inspector-tabs-slot"></div>
+          <button id="close-board-inspector" type="button" class="button plain" aria-label="Close inspector">✕</button>
+        </div>
         <div id="waypoints-slot"></div>
         <dialog id="setup-dialog" class="coach-dialog" data-board-pane aria-labelledby="matchup-title">
           <div class="dialog-head"><h2 id="matchup-title">Setup</h2><button type="button" class="button plain" data-close="setup-dialog" aria-label="Close">✕</button></div>

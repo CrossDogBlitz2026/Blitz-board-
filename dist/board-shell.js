@@ -12,6 +12,8 @@ export function mountBoardShell() {
   }));
   let active = "assignment-panel";
   let docked;
+  let inspectorOpen = false;
+  const canDock = () => wide.matches && !workspace.classList.contains("field-expanded");
 
   function selectPane(id) {
     if (!docked || !panes.some(({ pane }) => pane.id === id)) return false;
@@ -25,8 +27,9 @@ export function mountBoardShell() {
   }
 
   function syncInspector() {
-    const next = wide.matches && !workspace.classList.contains("field-expanded");
+    const next = inspectorOpen && canDock();
     if (next === docked) return;
+    const focused = document.activeElement;
     docked = next;
     workspace.toggleAttribute("data-docked", docked);
     if (docked) selection.removeAttribute("aria-haspopup");
@@ -52,9 +55,31 @@ export function mountBoardShell() {
       }
     }
     selectPane(active);
+    if (tabs.contains(focused) && focused.getClientRects().length) focused.focus({ preventScroll: true });
   }
 
+  function closeInspector() {
+    const trigger = active === "assignment-panel" && !selection.hidden ? selection
+      : $(active === "setup-dialog" ? "open-setup" : "open-film");
+    inspectorOpen = false;
+    syncInspector();
+    trigger.focus({ preventScroll: true });
+  }
+  $("close-board-inspector").addEventListener("click", closeInspector);
+  $("board-inspector").addEventListener("keydown", event => {
+    if (docked && event.key === "Escape" && !document.querySelector("dialog:modal")) {
+      event.preventDefault();
+      closeInspector();
+    }
+  });
+
   const view = $("field-view");
+  const tools = $("field-view-trigger");
+  function closeTools() {
+    if (!view.open) return;
+    view.open = false;
+    tools.focus({ preventScroll: true });
+  }
   document.addEventListener("pointerdown", event => {
     if (view.open && !view.contains(event.target)) view.open = false;
   });
@@ -64,8 +89,7 @@ export function mountBoardShell() {
   view.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !view.open) return;
     event.preventDefault();
-    view.open = false;
-    $("field-view-trigger").focus();
+    closeTools();
   });
   const expand = $("expand-field");
   expand.addEventListener("click", () => {
@@ -83,14 +107,19 @@ export function mountBoardShell() {
 
   return {
     open(id) {
-      view.open = false;
+      closeTools();
       const dialog = $(id);
       for (const current of document.querySelectorAll("dialog[open]:not([data-docked])")) {
         if (current !== dialog) current.close();
       }
-      if (!selectPane(id) && !dialog.open) dialog.showModal();
+      if (canDock() && panes.some(({ pane }) => pane === dialog)) {
+        inspectorOpen = true;
+        syncInspector();
+        selectPane(id);
+      } else if (!dialog.open) dialog.showModal();
     },
     selectPane,
+    closeTools,
     closeModal(id) {
       const dialog = $(id);
       if (dialog.open && !dialog.hasAttribute("data-docked")) dialog.close();
