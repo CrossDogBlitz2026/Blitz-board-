@@ -2,86 +2,157 @@
 
 ## Sequence and release gates
 
-Use the current app as the starting point. Run local pilot installs while improving simulation credibility, file portability and touch. Shared team data follows tested records and permissions. Billing follows evidence that coaches use the weekly workflow and will pay. Security is required in the design of every shared feature, with final review before external launch.
+This is Blitz Board’s product and engineering roadmap. The initial buyer is a high school 11-on-11 staff. The weekly workflow should take a coordinator from an opponent look to an explained matchup, a teaching replay and a practice install. Blitz Board complements film platforms such as Hudl. See the documented alternatives and the work to test with coaches. [Competitive review](docs/COMMERCIAL_PLAN.md#published-alternatives)
+
+| Order | Work | Dependency |
+| --- | --- | --- |
+| Priority 0 | Validate the current practice-period staff pack and prepare the integrated build for review. | Real iPad Safari, an offline handoff and a measured paper insert. |
+| Priority 1 | Improve football accuracy, assignment reads and timing in small, tested slices. | Stable seeded fixtures and independent coach review. |
+| Priority 2 | Build out Scheme Lab, Analyze Play and coach workflow improvements. | Existing simulation contracts, repeatable scenarios and tested touch and print behavior. |
+| Priority 3 | Plan team storage, collaboration and Player Academy. | Validated records and pilot demand, then approved identity, school-data and access rules. |
+| Future | Expand acquisition and paid operations. | Sustained coaching use, reliability and explicit approval for paid services and billing. |
+
+Complete one slice at a time in the existing repo. Keep the app runnable, preserve saved IDs and historic replay and backup formats, and use a version gate for changes to recorded behavior. At each checkpoint record the commit, tests, outstanding validation, remote status and the next task. [Project instructions](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md)
+
+## Status at the staff-pack checkpoint
+
+The coaching build at `f9886de` passed `npm run verify` with 68 static assets, 136 tests and 9,360 formation matchups. That establishes repeatable software results for the exercised cases. Independent coaches still need to evaluate on-field responsibilities and timing.
+
+| Work | Status | Evidence or open check |
+| --- | --- | --- |
+| Stock Trips and Bunch exchanges and historical replay compatibility | **Completed and tested** | Both HS hashes, correct and unavailable help, saved v26/v27 film, and independent coverage/play versions. [Coverage matrix](docs/TRIPS_BUNCH_COVERAGE.md) |
+| Practice imports, weekly script copies, Game Plan repair and workspace backup v2 | **Completed and tested** | CSV, .xlsx, text PDF and on-device OCR for photos and scanned PDFs. Preserved cues and QB codes, validated source row review, linked looks, exact retained film, and restore rollback cases. |
+| Practice-period staff pack | **Implemented, awaiting manual validation** | Preview, selected-rep numbers, call sheets, wristbands, export and replay passed Chromium checks. Physical iPad Safari, reopening the saved HTML offline and actual-size paper measurement are pending. |
+| Broader football reads, blocking and run fits | **Partially implemented** | Stock Empty and motion, slide protection, match coverage, combos, run-fit overlays, QB reads and a live bubble RPO already work in documented cases. The next work is in milestones 1–3. |
+| Scheme Lab and Analyze Play | **Planned** | Game Plan comparisons, Run Lab and Film are working foundations. The dedicated workflows are specified below. |
+| Physical Pencil behavior, device latency and independent competition and accuracy claims | **Unverified** | Record them in hardware checks, timed coach trials and independently graded football scenarios. |
+| Shared school or player data and commercial rollout | **Blocked** | Team authorization, data policy, recovery and portability, school approval and repeated pilot use are required. |
+
+## Priority 0. Validate and review the staff-pack build
+
+The combined branch `codex/practice-period-packs` includes all completed coaching branches through `f9886de`. The original coverage commit `055f079` is an ancestor through integration commit `6c2c246`. Draft PR #1 compares that coverage-only change to `blitz-board-v27` at `4783c96`. GitHub has a dedicated backup branch for the full coaching build. [Combined branch](https://github.com/CrossDogBlitz2026/Blitz-board-/tree/codex/practice-period-packs) · [Coverage draft PR #1](https://github.com/CrossDogBlitz2026/Blitz-board-/pull/1)
+
+1. Finish the iPad and printer checks on the existing staff pack. Record Safari version, portrait and landscape navigation, whether the already-loaded packet plays offline, whether the saved file reopens offline, and the dimensions of the printed insert. [Walkthrough and fixture](docs/STAFF_PACK_VALIDATION.md)
+2. Keep the integration branch and coverage draft as reviewable checkpoints. Apply any validated corrections on the combined branch. Use `npm run verify` and compare the saved-play, replay and workspace backups before proposing an integration.
+3. Refresh `blitz-board-v27` before the integration review. If it advances, reconcile it with the combined branch in a separate worktree and rerun automated and affected manual checks. Present one combined change against the current base, with PR #1 as coverage history. Merge after compatibility and release checks pass and the owner approves the integration.
 
 ## 1. Football simulation accuracy
 
-- Deliverables. A coach-reviewed scenario catalog for representative high school fronts, coverage families, runs and situations. Document distinct rules for high school, college and NFL fields. Add film-derived timing distributions using licensed or coach-provided examples.
-- Dependencies. Stable seeds, engine version gates and coaches who can annotate expected assignments. Keep evaluation sets independent from fixture tuning.
-- Acceptance. For a proposed initial set of at least 24 plays, independent coaches sign off on positional responsibilities. Record coach disagreements and call variants. Publish observable errors and the sample size beside any modeled rates.
-- Automated verification. Seeded fixtures cover field/depth boundaries, hash mirrors, two end zones, down/distance and engine replay versions. Eval scripts report timing, assignment misses and uncertainty with repeatable input.
+**Priority 1 · Partially implemented.** Build a coach-reviewed catalog for representative high school fronts, coverages, runs and game situations. Keep field geometry and rules explicit. HS and NFL hashes exist. Broader college and high school rules belong in separate tested profiles. Add timing distributions from licensed or coach-provided examples when available.
+
+- Start with Trips and Bunch exchanges, Empty and motion, pressure pickup, RPO conflicts and puller/run-fit timing. For each fixture record the formation, ball spot and situation, hash, called jobs, permitted keys, expected observable decision, time window and a negative control. Mirror field-sensitive cases and cover either end zone where relevant.
+- Have two independent coaches review an initial set of at least 24 plays. Keep evaluation examples separate from tuning cases. Record disagreements, call variants, observable assignment or timing misses and the sample size.
+- Add deterministic regression tests whenever a football fix changes a reproduced case. Compare saved version playback and report modeled rates alongside their inputs and uncertainty. Coach agreement and timing review are evidence about football accuracy. Green tests are evidence about the specified software behavior. [Engine rules](FOOTBALL_ENGINE.md) · [Known issues](KNOWN_ISSUES.md)
 
 ## 2. Offensive and defensive assignment intelligence
 
-- Deliverables. Declare quarterback and receiver keys, defensive help, and switch or override rules in a state machine. Add Trips, Bunch, Empty and motion checks, including a first true run-pass option conflict read. Show assignment, observation and decision separately in Film.
-- Dependencies. Milestone 1 fixture taxonomy and imported record validation. Agree which cues a player can perceive at each phase.
-- Acceptance. Coach can identify the player’s key, why it changed and what teammate took the exchange. Track inside seams until defended on both hashes. Respect manual locks, fixed alignment and run-role overrides.
-- Progress. The [Trips and Bunch exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md) covers both high school hashes. Coverage v6 marks the handoff in Film and retains versioned playback.
-- Automated verification. Pair Palms, Poach and Rip/Liz positive and negative releases, Bunch switch cases, hold/shift motion, zero-post safety and DE/OLB man-on-back through release. Verify that the RPO give, pull and throw branches use observed leverage after the mesh rather than a forced outcome.
+**Priority 1 · Partially implemented.** Extend existing reads in small slices. Trips Poach, Rip/Liz, Bunch Box and the called Palms/Special exchanges have fixtures now. Stock Inside Zone Bubble has a live apex key during the mesh.
 
-## 3. Blocking, coverage and run-fit mechanics
+- Extend Empty and motion checks, including release distribution, formation-strength changes, hold/shift motion, and late route changes. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route. Cover two live seams, late wheels, crossing traffic and zero-post cases.
+- Build on QB progressions, conversion windows and checkdowns. Add pressure-aware hot answers and more RPO give, pull, throw and keep variants with observed pre- and post-mesh cues. Use seed-matched positive and negative reads.
+- Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
+- Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
-- Deliverables. Improve pressure pickup after motion, combo ownership checks, lead blocker arrival and edge pursuit. Add durable inside/outside fit labels, run-fit gaps on two tight-end surfaces and coverage help diagnostics.
-- Dependencies. Shared assignment clock from milestones 1–2. Preserve recorded versions of protection and coverage rules.
-- Acceptance. Free linemen help on exchangeable threats. Two blockers stay coordinated until the first can hold the DL. Backs pace behind viable kick/wrap blocks. Spill, force, alley and cutback are distinguishable even after the carrier bends.
-- Automated verification. Film assertions for Duo versus Even, Odd and Tite, late overload versus 5/6/7-man protections, back check-release versus green dog, closed/open second level, jet and counter reversals, scrape exchange and delayed pressure reacting to the run.
+## 3. Blocking, protection and run-fit mechanics
+
+**Priority 1 · Partially implemented.** Build on front-aware protection, half-slide and full-slide calls, combo blocks, puller timing and run-fit cues. Improve pressure recognition after motion and late overloads, 5/6/7-man pickups, slide handoffs and second-level assignments.
+
+- Test Duo against Even, Odd and Tite fronts. Check double-team ownership, help from free linemen, stunts, check-release, and combo exits when the first blocker has leverage and the linebacker becomes reachable.
+- Validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
+- Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 
 ## 4. Professional coaching tools
 
-- Deliverables. Turn the board into a weekly workflow from opponent look to matchup, annotated clip, practice install and print pack. Add a compact player attribute editor, per-staff terms and note types, and extend the current frame-stepping controls to teaching exports where useful.
-- Dependencies. Trusted practice and film records, stable athlete attribute model and coach interviews.
-- Acceptance. A coach creates an opponent look, compares alternatives with matched reps, identifies a responsibility and produces an assistant-ready install during the first session. Stock and custom plays can be edited, duplicated and restored.
-- Progress. Coaches can duplicate a weekly practice script and apply a new scout defense to one period or the whole copy. Field view shows scout cards in script order on a tablet or in the offline staff file.
-- Automated verification. Save, duplicate, edit, annotate, pin, compare, export/import and print-layout tests. Test keyboard and touch entry points and confirm data loss protections on errors.
+**Priority 2 · Partially implemented.** The existing opponent-look workflow includes matched Game Plan comparisons, cue and film pins, script reuse with new scout looks, import review, one-card Field view and portable print packs. Keep the weekly path direct and measure it with coordinators.
+
+- Refine practice preparation, report layouts, professional print and assistive reading. Build from the original rep numbers, reviewable workbook sheets, scan/PDF source rows, mapped calls and corrections. Test common coach files with missing values, hard-to-read photos and repeated names. Preserve the original source information and review uncertain matches.
+- Add compact player attributes and staff terms using stable role IDs and saved rule revisions from milestone 2. Work toward portable teaching notes and useful stepping controls on exports. Confirm that a coach can compare a look, identify a responsibility and hand an assistant the install in the first session.
+
+### Scheme Lab
+
+**Priority 2 · Planned.** Extend the current comparison worker, shared setup and seed pipeline, Game Plan and Run Lab. Use `simulation.js`, `analysis.js`, `analysis-worker.js`, `analysis-jobs.js` and `run-lab.js` through their current entry points. Profile single snaps and headless batches before adding analysis load. [Batch and engine boundaries](docs/ARCHITECTURE.md#execution-and-performance)
+
+1. Generalize one existing matched comparison into a repeatable table for one offensive play versus multiple fronts, coverages and pressures, or one defense versus several offensive concepts. Offer a single snap with film and a batch comparison without pre-rendering every snap. Record setup, rule version, seed set, field situation and sample size.
+2. Add variants for protection adjustments, player attributes and coach rule presets. Reuse the same seeds and situations across variants. Save the inputs needed to reproduce a result and open its specific snap in Film.
+3. Define pressure and sack frequency, open receiver opportunities, missed blocks, assignment breakdowns and simulated yards with explicit denominators and timing thresholds. Link comparisons to the assignment event or conflict that produced the finding, where the trace supports it. Label every result as **modeled** and present sample counts and uncertainty.
+4. Verify identical inputs reproduce identical findings across worker and fallback paths, paired seeds stay paired, and summaries agree with a sample of individually inspected snaps.
+
+### Analyze Play
+
+**Priority 2 · Planned.** Extend Film and assignment overlays from structured state and decision events. Inspect one player at one frame and show the original assignment, current responsibility, observed read or trigger, decision and reason. Link each change to its timestamp and resume the current frame’s responsibilities when scrubbing.
+
+- Start with a missed pressure pickup and a coverage exchange that already have regression fixtures. Expand to unaccounted-for rushers, overloads, missing or conflicting blocks, uncovered gaps, run-fit failures, coverage and leverage breakdowns, potential hot answers, and route timing or spacing conflicts.
+- Label each finding as a rule violation, a potential vulnerability, or an intentional coaching choice. For example, an intentionally unblocked apex on an RPO is the read. Show the relevant players, assignments, frame and call rule. Mark unavailable evidence as unknown.
+- Link a Scheme Lab summary to this trace. Test clean plays and intentional exceptions alongside failure fixtures. Keep original saved film and explanation event versions readable. Compare coach labels against model findings before expanding them into automated advice.
 
 ## 5. Playbook creation and management
 
-- Deliverables. Add folders/tags for formations, game plans, weekly install and season. Add full-workspace export/import and versioned schema with portable search, bulk edit and preserved dependencies.
-- Progress. Saved plays support portable tags and combined Playbook filters. Game Plan can replace an unavailable scout call across the chart while preserving snap counts and situations.
-- Dependencies. Stable IDs and reference repairs for Game Plan and Practice. Explicit rules for conflicts and edited revisions.
-- Acceptance. A coach can migrate a season across browsers, locate a previously used set and restore a copy while preserving a newer record. Broken references surface an editable path to repair.
-- Automated verification. Round-trip current and legacy schema, Draft, Drive and Playbook export fixtures, quota and partial failures, duplicates, corruption, stable references and large libraries.
+**Priority 2 · Partially implemented.** Portable tags, combined Playbook filters, Game Plan repair and full-workspace export and restore are available. Extend current records with scope by formation, season, install and opponent, bulk editing, faster search and explicit handling of missing or changed dependencies. Make formation and play templates easier to reuse and switch using current stock and saved data.
+
+- Test current and legacy Draft, Drive, Playbook and Practice imports, large libraries, conflicts, duplicates, corruption, quota failures and rollback. A coach migrating a season can restore a copy while preserving newer records.
+- Keep undo and redo through current board actions. Decide whether edit history across sessions pays for its storage and recovery complexity after observing coach use.
 
 ## 6. Interface and touchscreen optimization
 
-- Deliverables. Test drawing, pan/zoom, path editing, touch targets, frame scrub and readable overlays on real iPad Safari and mobile, plus desktop Safari/Chrome. Improve keyboard-only drawing and use high-contrast cues in addition to color.
-- Progress. The field opens wide with a compact matchup row, on-demand inspector, and grouped field tools.
-- Dependencies. Feature layouts from milestones 3–5. Keep the board’s primary drawing and animation area prominent.
-- Acceptance. A coach can draw, change personnel and review film with touch and keyboard. No horizontal overflow at the supported layouts. Aim for a 16.7 ms frame budget during drawing on the reference iPad and record measurements for 60 fps playback.
-- Automated verification. Browser behavior at 360, 768, 1024 and desktop widths, keyboard focus, reduced motion, target sizes, canvas accessible alternatives and a repeatable trace on reference hardware.
+**Priority 2 · Partially implemented.** The board already opens wide with compact selectors, an on-demand inspector, optional tools and defensive assignment overlays. Use touch, pointer and keyboard tests to improve drawing, pan and zoom, path edits, formation changes, frame stepping and reliable undo and redo.
+
+- Test Apple Pencil and finger input on physical iPad Safari. Verify hit targets, scroll and zoom behavior, capture during drags, legible overlays, contrast, focus and labeled equivalents for key canvas information. Measure tap-to-paint and frame time on reference hardware, aiming for the existing 16.7 ms drawing budget.
+- Consider a Quick Coach view for common draw, import and print actions and an Advanced Coordinator view for simulations, protections and diagnostics. Use shared records and existing controls. Compare task time and discoverability with real coaches before adding a mode switch.
+- Keep the headless engine separate from drawing and UI state. Extract current board input, viewport and play actions incrementally, with geometry and playback parity checks at each boundary.
+- Preserve offline files and keep responsive browser and print checks for phone, tablet and desktop. Keep manual device results distinct from emulation.
 
 ## 7. Team accounts and cloud storage
 
-- Deliverables. Introduce team and membership identity, roles, synced records, backups and team-level exports. Establish a versioned service API and safe migration from browser storage.
-- Dependencies. Milestone 5 schema and conflict decisions. Record the threat model, data policy, field allowlists and identity/provider choice before provisioning pilot users.
-- Acceptance. Team A and Team B cannot read, write, enumerate or reference each other’s plays. Approved teams can switch devices, restore a backup and export records. Conflicts produce a visible resolution.
-- Automated verification. Cross-team permission tests per route and record, schema migration/rollback, concurrent edit tests, revoked identity tests, backup recovery drill and load checks with synthetic teams.
+**Priority 3 · Planned.** Start with versioned structured records and a repository adapter over local data. Keep the existing offline drawing, simulations and staff exports. After pilot and schema evidence, design secure cloud storage and cross-device sync for personal coaching vaults, team playbooks and school ownership, with revision history, automatic backups and visible conflict resolution.
+
+- Define identity, membership and explicit owner, coordinator, staff and viewer privileges. Scope every record, query, reference and export to its authenticated person, team or school. Keep copied snapshots distinct from editing rights.
+- Plan local offline edits and retryable sync, migrations from browser storage, conflict recovery, scoped exports, account deletion and school-defined retention. Test backup restores and avoid destroying archived film as part of migration.
+- Test isolation and revocation for each record and role, concurrent and offline edits, migration and rollback, restore drills and load with synthetic teams. Choose infrastructure after the requirements and scale are known. Obtain owner approval before paid services or third-party costs.
 
 ## 8. Coach and player collaboration
 
-- Deliverables. Roles for owner, coordinator, coach and player viewer. Add scoped read-only installs, explicit sharing, revocation, comments or acknowledgments, visible revision history and a teaching workflow for staff.
-- Dependencies. Milestone 7 authorization and account ownership. Decide how school-approved player access handles data minimization and consent with appropriate advisors.
-- Acceptance. A coordinator publishes an approved install to the right recipients and revokes access. Player-role views are limited to assigned material. Staff know which revision they are teaching.
-- Automated verification. Invite acceptance, membership transitions, expired/revoked links, role isolation, race conditions, audit events and mobile receiving flow.
+**Priority 3 · Planned.** Add staff workspaces, scoped read-only installs, private revocable links, acknowledgments or comments, and a visible revision history after team authorization. Enforce current access on every shared link and show which revision staff and players are viewing. Standalone exported files are portable copies. Verify invites, expired links, role changes, revocation, conflicts and mobile and offline receiving flows.
+
+### Player Academy
+
+**Priority 3 · Planned.** Start with a position-specific install from actual coach-approved playbook records. Show animated plays, individual responsibilities, formation and coverage recognition, QB progression exercises, offensive line protection and defensive run-fit exercises. Add coach-authored quizzes and useful study progress after validating the learning flow.
+
+Student rollout is blocked on the team access gates and a school-approved minors and data policy. Define consent or school authorization, data minimization, scoped staff visibility, retention and deletion with appropriate advisors. Validate age-appropriate access with synthetic accounts before real player data.
 
 ## 9. Subscription billing and account management
 
-- Deliverables. Pilot-approved pricing, team invoicing/card options, entitlement states, receipt and renewal flows, cancellation and account ownership transfer. Use a payment provider’s hosted payment surfaces.
-- Dependencies. Repeated paid-pilot intent, team roles, data retention policy and a documented support process.
-- Acceptance. A school can buy, renew, transfer ownership or cancel. Billing status changes safely and users can obtain their records during offboarding according to policy.
-- Automated verification. Provider sandbox, signed webhooks, duplicate/out-of-order delivery, renewal/failure states, entitlements, reconciliation and role-gated billing views.
+**Future · Planned.** Validate willingness to pay, school purchase orders and invoicing, renewals, receipts, cancellation, team administration and ownership transfer. Plan hosted payment surfaces after recurring use, roles, offboarding, retention and support are understood. Verify signed events, duplicate or unordered delivery, entitlements and reconciliation in a sandbox. The owner must authorize live billing and paid services.
 
 ## 10. Security, reliability and commercial launch
 
-- Deliverables. Independent release review of account and team isolation, privacy and accessibility, incident response, restore drills, telemetry limits, production rollback, terms of service and sales onboarding.
-- Dependencies. All preceding gates, operator ownership, coach pilot feedback, and reviewed launch requirements for intended school customers.
-- Acceptance. Control owners demonstrate tested recovery, access revocation and support. Participating schools approve the operating model. Compare weekly usage and renewal intent with the pilot criteria before going public.
-- Automated verification. Security verification plan, role/access regressions, Uptime and error checks, independent defensive security review, backup restores, dependency/release checks and browser/device smoke tests. [OWASP ASVS](https://owasp.org/projects/ASVS)
+**Future · Blocked on launch gates.** Complete independent account and tenant isolation review, privacy and accessibility checks, restore and rollback drills, data retention and deletion procedures, incident response, telemetry limits, school operating approval and support ownership. Test revocation, availability, recovery, regression coverage and the device flows before expanding public access. [OWASP ASVS](https://owasp.org/projects/asvs/)
+
+### Future product considerations
+
+Revisit after football accuracy, real-device usability and recurring coach use are established.
+
+- Context-aware AI football assistance and AI-assisted creation or validation with coach review, explicit data boundaries and explanations grounded in the same versioned play data.
+- Opponent tendencies from approved charted data, with observed sample counts. Extend the existing Game Plan and protect the distinction between charted and modeled results.
+- Original, coach-reviewed starter installs extending the existing stock library, guided in-product onboarding, and school branding.
+- A separate public, no-login interactive demo using synthetic plays, plus approved shareable simulation clips. Use existing teaching exports and scoped sharing controls where appropriate.
+
+## Commercial validation
+
+Use a small pilot of independent high school staffs completing their real weekly workflow. Keep the initial files synthetic or staff-approved. Observe at least one opponent look through compare, explain, pin, import or reuse, print and assistant handoff. Test current tools against the coach’s usual prep process on comparable material.
+
+| Measure | Collect |
+| --- | --- |
+| Practice prep and drawing speed | Time from source script to assistant-ready pack, and time to draw or edit a representative call. Record baseline, retries and help. |
+| Import ease | Accepted rows, corrected rows, missing or mismatched calls, source type, time to resolve, and whether the coach trusts the result. |
+| Simulation accuracy | Independent assignment and timing grades on versioned scenarios, unresolved disagreements, and which discrepancies block teaching use. |
+| Printing and reliability | Correct reps, dimensions and readability on paper, successful iPad and offline handoffs, lost-work incidents, failed previews or imports, and recovery time. |
+| Weekly use and willingness to pay | Exports or field use by staff, repeat installs over four weeks, prep time saved, buyer or approver, school purchase process and priced intent. |
+
+The commercial plan proposes first-install, repeat-use and priced-intent thresholds for a pilot. Log actual results before expanding staff infrastructure, player access or billing. [Pilot and pricing hypotheses](docs/COMMERCIAL_PLAN.md#pilot-and-onboarding)
 
 ## Next development queue
 
-1. Review the annotated Trips and Bunch fixtures with independent high school coaches and use their feedback to prioritize additional release combinations.
-2. Validated active draft and drive transfer with rollback is complete in workspace backup v2.
-3. The Gun Trips Right inside-zone bubble RPO is complete with a post-snap apex read, film cues and replay, blocking and run-fit regression tests.
-4. The internal staff workflow rehearsal moved script selection and coaching cues into Film pinning and added direct access to staff cards. Run the five-minute workflow and touch test with high school coordinators on physical iPads, then revise based on observed use.
-5. Prototype team schemas after the local playbook and pilot data rules are stable.
+1. Finish the device and paper validation for the current period pack. Reproduce and retest any reported failures. Keep the combined branch reviewable.
+2. Bring the existing Trips and Bunch exchange fixtures to independent high school coaches. Use the findings to select one follow-up scenario in milestones 1–3.
+3. Rehearse weekly import, comparison and staff handoff on a coach’s next opponent. Use actual prep time and errors to choose the first narrow Scheme Lab, Analyze Play or usability slice.
+4. Prototype shared record and permission boundaries after the local schema and pilot data rules are stable.

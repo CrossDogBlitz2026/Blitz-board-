@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Consolidated development priorities and competitor evidence. Added a reproducible iPad and paper validation checklist for practice-period staff packs.
 - Staff install can print or share one practice period with its original rep numbers, scout cards, call sheet and QB wristbands.
 - Duplicate a practice script with a new scout defense for one period or all linked reps, then preview the cards for the new week.
 - Field view shows one scout card at a time in Staff install and in downloaded staff files. Coaches can step through the script or jump to any card.

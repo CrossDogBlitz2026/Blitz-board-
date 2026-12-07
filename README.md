@@ -70,6 +70,8 @@ In **Staff install**, choose a **Practice period** when your script has multiple
 
 At practice, open **Staff install → Field view** to show one scout card at a time. Use **Previous**, **Next**, or the card picker to move through the selected cards. **All cards** returns to that set. Field view also works in the downloaded staff file when opened in a browser.
 
+Use the synthetic Week 7 script to check the iPad handoff, offline replay and actual-size wristband print. [Device checklist and fixture](docs/STAFF_PACK_VALIDATION.md)
+
 Use **Game plan** to save an opponent’s repeatable looks and compare two defensive calls with the same rep seeds. Open either film from **Look-by-look** and pin it to the same script to include both clips. To start with three pinned examples, choose **Practice → Load demo install**.
 
 If a saved offense becomes unavailable, choose **Replace scout call** in the scout chart. Pick a run or pass call that matches the charted type. The replacement applies throughout the plan. Looks with the same call, down, distance, ball spot and hash combine their snap counts. **Undo** restores the previous chart.

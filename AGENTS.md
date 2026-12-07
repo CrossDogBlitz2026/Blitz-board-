@@ -47,10 +47,7 @@ Continue the existing app. The checked-in HTML, CSS and ES modules in dist/ are 
 
 ## Current priorities
 
-1. Validate assignments with coaches using small, sourced fixture packs for Trips, Bunch, pressure, RPO conflicts and puller/run-fit timing.
-2. Keep improving coverage exchange decisions, protection between releases and repeatable run fits. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
-3. Harden workspace portability, import validation and scoped playbook organization before introducing shared cloud state.
-4. Prove weekly usage in a high school pilot before expanding accounts, reporting, compliance or billing scope.
+Follow [ROADMAP.md](ROADMAP.md) for the active milestone, priority order and release gates. Update that roadmap when a requirement changes. At each milestone, record what passed, the manual or independent checks still due, the local and remote Git checkpoint, and the next recommended task.
 
 ## Data and access
 
