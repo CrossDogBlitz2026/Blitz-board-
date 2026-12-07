@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD } from "./situation.js?rev=53";
+import { FIELD, HOT_READ_PLAY_VERSION } from "./situation.js?rev=54";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -39,6 +39,7 @@ function throwReaction(defender) {
 }
 
 const BREAK_RANGE = 5.85;
+const OBSTRUCTED_LANE = .47;
 
 function holdingCoverage(defender, receiver, depth) {
   const job = defender.coverage;
@@ -127,7 +128,7 @@ function noteFor(window, winner, reason, needsConversion) {
   if (window.blocked) return window.blockNote || "In protection";
   if (window.id === winner) return reason;
   if (needsConversion && !window.canConvert) return "Short of the marker";
-  if (window.lane >= .47) return "Defender in the throwing lane";
+  if (window.lane >= OBSTRUCTED_LANE) return "Defender in the throwing lane";
   if (window.separation < 1.85) return "Tight coverage";
   if (window.acrossBody) return "Across the QB’s body";
   if (window.clear) return winner ? "Another window won the read" : "Open when the play ended";
@@ -176,7 +177,7 @@ export function releaseRpoBubble(context, defense, time, hot) {
   return window ? releasePass(window, [window], context, time, hot, "RPO bubble after the mesh", true) : null;
 }
 
-export function choosePass(context, defense, time, { hot, closing, late }) {
+export function choosePass(context, defense, time, { hot, closing, late, rusher }) {
   const { qbPlan: plan, variation, play, events } = context;
   if (time < plan.nextScan && !late || !plan.order.length) return null;
   const quick = play.qbResponse === "quick";
@@ -191,6 +192,8 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const options = scoutWindows(context, defense, time, hot);
   const live = options.filter(window => !window.blocked);
   if (!live.length) return null;
+  const laneAwareHot = hot && context.playVersion >= HOT_READ_PLAY_VERSION;
+  const available = laneAwareHot ? live.filter(window => window.lane < OBSTRUCTED_LANE) : live;
   const release = (window, why) => releasePass(window, options, context, time, hot, why);
   const top = candidates => candidates.reduce((best, option) => !best || option.value > best.value ? option : best, null);
   const screen = screenTime ? live.find(option => option.id === plan.screen && option.targetPoint[1] <= .05) : null;
@@ -200,21 +203,25 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   if (hot) {
     if (!plan.hotLogged) {
       plan.hotLogged = true;
-      events.push({ time, text: "QB checked the hot outlets." });
+      if (laneAwareHot && rusher) {
+        const action = rusher.hasBeenBlocked ? " beat the block" : " come free";
+        events.push({ time, text: "QB saw " + context.label(rusher.player) + action + " and checked the hot outlets.",
+          links: [[rusher.player.id, "QB"]] });
+      } else events.push({ time, text: "QB checked the hot outlets." });
     }
     if (fourthDown) {
-      const conversion = top(live.filter(option => option.canConvert && option.expected >= (closing || late ? .24 : .39)));
+      const conversion = top(available.filter(option => option.canConvert && option.expected >= (closing || late ? .24 : .39)));
       if (conversion) return release(conversion, "Fourth-down conversion window under pressure");
       if (!closing && !late && time < 2.53) return null;
     }
-    const bestHot = fourthDown ? null : top(live.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
+    const bestHot = fourthDown ? null : top(available.filter(option => option.isHot && option.expected >= (aggressive ? .36 : .45)));
     if (bestHot) return release(bestHot, "Hot answer under pressure");
     if (early && !late) return null;
   }
 
   const atMarker = play.down >= 3 || play.goal <= 3;
-  const current = live.find(option => option.id === plan.order[plan.index]);
-  const bestClear = top(live.filter(option => option.clear && (!atMarker || option.canConvert)));
+  const current = available.find(option => option.id === plan.order[plan.index]);
+  const bestClear = top(available.filter(option => option.clear && (!atMarker || option.canConvert)));
   const priority = plan.index === 0 ? plan.taggedPrimary ? .27 : .23 : .12;
   const better = bestClear && bestClear.id !== current?.id
     && (!current || bestClear.value > current.value + priority)
@@ -225,10 +232,11 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   const movingOn = closing || late || plan.index >= plan.order.length || time >= (quick ? 2.05 : 2.53);
   if (movingOn) {
     const threshold = late || closing ? (aggressive || play.down === 4 ? .27 : .34) : .49;
-    const viable = live.filter(window => window.expected >= threshold && (!fourthDown || window.canConvert));
+    const viable = available.filter(window => window.expected >= threshold && (!fourthDown || window.canConvert));
     const best = top(viable);
     if (best) return release(best, fourthDown ? "Fourth-down conversion window" : best.clear ? "Clearest late window" : closing ? "Outlet before pressure" : "Best available outlet");
     if (fourthDown && (closing || late)) {
+      // On the last down, a forced conversion throw can still be better than taking a sack.
       const downfield = top(live.filter(window => window.canConvert && window.expected >= .16))
         || top(live.filter(window => window.targetPoint[1] >= play.toGo - 3.5 && window.expected >= .28));
       if (downfield) return release(downfield, "Fourth-down throw at the marker");
@@ -240,13 +248,16 @@ export function choosePass(context, defense, time, { hot, closing, late }) {
   plan.nextLook = time + (quick ? .17 : .25) + variation("read:" + read) * .085;
   const floor = (aggressive ? .48 : quick ? .53 : .59) + variation("decision:" + read) * .09;
   const fitsSituation = !atMarker || current?.canConvert
-    || !fourthDown && !live.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
+    || !fourthDown && !available.some(option => option.canConvert && option.expected >= .46) && time >= 1.75;
   if (current && fitsSituation && (current.clear || current.expected >= floor)) {
     return release(current, plan.index === 1 ? "Took the first read" : "Took the next read");
   }
   const label = context.off.get(read).player.label;
-  const why = !current ? options.find(option => option.id === read)?.blockNote?.toLowerCase() || "stayed in protection" : !fitsSituation ? "short of the marker"
-    : current.lane >= .47 ? "throwing lane closed" : "coverage held";
+  const observed = current || options.find(option => option.id === read);
+  let why = "coverage held";
+  if (!observed || observed.blocked) why = observed?.blockNote?.toLowerCase() || "stayed in protection";
+  else if (current && !fitsSituation) why = "short of the marker";
+  else if (observed.lane >= OBSTRUCTED_LANE) why = "throwing lane closed";
   events.push({ time, text: "QB checked " + label + " · " + why + "." });
   return null;
 }

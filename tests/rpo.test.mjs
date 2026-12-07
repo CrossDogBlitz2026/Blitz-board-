@@ -4,7 +4,7 @@ import test from "node:test";
 import { importPractice, makePracticeRep, makeScript, serializePractice } from "../dist/practice.js";
 import { scoutAssignments } from "../dist/scout-card.js";
 import { createPlay, simulate, STEP } from "../dist/simulation.js";
-import { applyDriveSnap, applyHash, driveReplayOptions, newDrive, RPO_PLAY_VERSION } from "../dist/situation.js";
+import { applyDriveSnap, applyHash, driveReplayOptions, newDrive, PLAY_VERSION } from "../dist/situation.js";
 
 const install = "tripsRBubbleRPO";
 const hashes = ["left", "right"];
@@ -133,7 +133,7 @@ test("a pull can fall incomplete and matches the frameless analysis, practice pi
   const script = makeScript("RPO read drill");
   script.reps.push(makePracticeRep(play, "Inside Zone Bubble", "", film.replay));
   const pinned = importPractice(JSON.parse(serializePractice(script))).reps[0];
-  assert.equal(pinned.replay.playVersion, RPO_PLAY_VERSION);
+  assert.equal(pinned.replay.playVersion, PLAY_VERSION);
   assert.equal(filmDigest(simulate(pinned.play, pinned.replay)), filmDigest(film));
   const { drive } = applyDriveSnap(newDrive(play), play, film.result, film.replay);
   const [entry] = drive.entries;

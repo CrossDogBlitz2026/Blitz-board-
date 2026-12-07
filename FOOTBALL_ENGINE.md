@@ -66,6 +66,8 @@ A receiver declaring a vertical is a cue, and a match lock is an assignment deci
 
 The quarterback uses an authored or edited progression, route timing, available passing windows, pressure, outlet options and situational needs. In the fourth-down engine path, a viable route beyond the sticks has priority over a quick short outlet. Scramble and pressure decisions are modeled. Counters, action and play shell provide context for the rep.
 
+On a hot scan, play v3 rejects obstructed throwing lanes even when the receiver has separation at the catch point. The lane test projects defenders into the path of the throw. The QB can rescan if a viable lane has yet to open. Film names and links the live rusher who triggered the hot scan. QB reads report the receiver windows at the final decision. Designed screens, RPO bubble releases and the last-chance fourth-down throw keep their own release rules.
+
 The engine uses a deterministic random stream by seed and decision key with platform-specific checks for recorded film. Completion chance is a heuristic using air distance, separation, pressure and field margin. The aggregate NFL inputs are from 2022–2025 regular-season team tables. They are a reference baseline for the model. Blitz Board’s pressure measure is based on proximity with a 2.5-second quick-pressure cutoff. NFL Next Gen Stats uses a tracking-based model with different calculation rules. [NFL Next Gen Stats pressure methodology](https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability)
 
 ## Version contracts and tests
@@ -75,7 +77,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 | Coverage | 11 | Version 5 adds live man tracking. Versions 6–10 retain the match handoffs, Box leverage, set-motion alignment, late Poach wheel and Rip/Liz crosser rules. Version 11 derives Cover 0 man alignment from the assigned receiver and keeps it through the front reset. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
-| Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |
+| Play | 3 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. Version 3 checks throwing lanes during hot reads and records the pressure trigger in Film. |
 
 The replay stores the exact configuration, including legacy flags. Capture a fixed seed and a serialized setup before a football change. In tests, assert the expected job, match link, event, position or leverage at a meaningful point. Use a result assertion when the situational result is the case under test. Keep tests for both mirrored hashes, different personnel and historical film. Figures such as high school reaction delays or team-level outcomes need field validation.
 

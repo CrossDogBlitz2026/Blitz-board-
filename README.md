@@ -59,6 +59,16 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Review QB hot answers
+
+Save the six-rep script to Files. In **Practice → Script settings and sharing → Import script**, select the file and tap **Open on field**. All reps start first-and-10 at the offense’s 30-yard line. [QB hot answer script](docs/examples/qb-hot-coach-review.json)
+
+- Run **rep 1** and open **Film → QB reads**. The QB takes Y at **1.17 s**. RB has separation, and the table shows a defender in his throwing lane. On the right hash in **rep 4**, the QB can take RB at **1.12 s**.
+- Run **reps 2 and 5** against Cross Dog. In **Film → Play breakdown**, tap **QB saw Right end come free** at **1.37 s** to see the rusher. The QB waits for H at **1.48 s**.
+- Run **reps 3 and 6** with RB helping against the same Cross Dog call. Film shows **RB picked up Mike** at **0.87 s**. The right tackle has the end when you scrub to **1.37 s**, and the QB releases from the progression at **1.97 s** on the left or **2.20 s** on the right.
+
+Grade the rusher, the throwing lane and the QB’s timing separately from whether the pass is completed. Independent coach grades are pending. [Hot-read regressions](tests/qb-hot.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

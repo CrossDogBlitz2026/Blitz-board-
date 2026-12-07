@@ -1,20 +1,20 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
 import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=24";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=53";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=53";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=54";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=54";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=36";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=53";
-import { fitsDuringMesh, observeRpo, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=53";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=54";
+import { fitsDuringMesh, observeRpo, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=54";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=53";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=54";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=53";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=54";
 import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
 import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=36";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=53";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=54";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1509,7 +1509,8 @@ export function simulate(setup, {
         const discarded = time >= 2.56 + variation("discard clock") * .29 && expiring;
         const late = discarded || time >= 3.95;
         pass = choosePass(context, defense, time, {
-          hot: nearest.range <= 2.65 || freeLeak, closing: nearest.range <= 2.15 || freeLeak && nearest.range <= 2.8, late
+          hot: nearest.range <= 2.65 || freeLeak, closing: nearest.range <= 2.15 || freeLeak && nearest.range <= 2.8,
+          late, rusher: nearest.found
         });
         context.pass = pass;
         if (!pass && play.qbResponse === "escape" && time >= .64 && nearest.range <= 3.65) {

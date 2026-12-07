@@ -75,3 +75,11 @@ for (const { name, setup, replay, digest } of zeroReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const hotReadReplays = JSON.parse(readFileSync(new URL("fixtures/v2-hot-read-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of hotReadReplays.cases) {
+  test(`saved play v2 hot-read film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.playVersion, 2);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}
