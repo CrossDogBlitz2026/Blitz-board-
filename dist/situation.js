@@ -1,5 +1,5 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 8;
+export const COVERAGE_VERSION = 9;
 export const RUN_FIT_VERSION = 4;
 export const BLOCKING_VERSION = 1;
 export const RPO_PLAY_VERSION = 2;

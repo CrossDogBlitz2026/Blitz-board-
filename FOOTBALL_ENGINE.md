@@ -40,7 +40,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 | Deep cap and middle pole | Stay above threats in the assigned lane. The post safety gives priority to live, uncapped inside verticals. Tampa 2 uses a middle runner between deep halves. |
 | Quarters and Palms | Quarters keys the numbered releases by side. Palms reads No. 2 out or up, with the corner and safety exchanging coverage responsibilities. |
 | Rip/Liz | Three deep with seam players carrying No. 2 vertical/out and support on fast No. 3. The post handles inside seams under the call’s rules. |
-| Trips Poach and Special | Poach assigns a backside safety to the trips No. 3 vertical with an appropriate backside lock. Special locks No. 1 and has the triangle sort the other releases. |
+| Trips Poach and Special | Poach assigns a backside safety to the trips No. 3 vertical with an appropriate backside lock. It retains the original out read when No. 3 later turns up and the backside safety picks up the wheel. The trips safety keeps the established seam capped until the helper is in phase. Special locks No. 1 and has the triangle sort the other releases. |
 | Bunch Box | The underneath pair handles early in/out release and the top pair sorts verticals. An underneath defender can carry an extra vertical in his lane when close enough to play it. Uses the observed bunch spacing when choosing the check. |
 
 A receiver declaring a vertical is a cue, and a match lock is an assignment decision. A deep helper can gain depth and split threats without taking a new man lock. Debug these with film targets and positions, not completion percentage alone. Current exchange logic implements a subset of team rules. Tournament-specific matching calls, switch checks and user-defined conditional rules belong in the planned assignment editor.
@@ -71,7 +71,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 
 | Mechanic version | Current | Replay consequence |
 | --- | --- | --- |
-| Coverage | 8 | Version 5 retains live man tracking and inside leverage. Version 6 governs Trips and Bunch handoffs. Version 7 checks lane and reach for extra Box verticals. Version 8 adds set-motion alignment for Box and Special and preserves fixed zone spots through motion. |
+| Coverage | 9 | Version 5 retains live man tracking and inside leverage. Version 6 governs Trips and Bunch handoffs. Version 7 checks lane and reach for extra Box verticals. Version 8 adds set-motion alignment for Box and Special and preserves fixed zone spots. Version 9 reads the Poach wheel from observed movement and keeps the seam cap until the assigned helper gets in phase. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
 | Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |

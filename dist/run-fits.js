@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=50";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=51";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=36";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 

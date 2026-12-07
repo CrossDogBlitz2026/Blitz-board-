@@ -95,6 +95,67 @@ test("current Bunch Box keeps the Mike from locking a wide vertical in the origi
   }
 });
 
+const wheelCases = JSON.parse(await readFile(new URL("fixtures/v8-poach-wheel-replays.json", import.meta.url), "utf8")).cases;
+for (const { name, setup, replay } of wheelCases) {
+  const left = setup.hash === "left";
+  const safety = left ? "SS" : "FS";
+  const helper = left ? "FS" : "SS";
+  const field = left ? "right" : "left";
+  const at = (film, time) => film.frames[Math.round(time / STEP)];
+
+  test(`Poach holds the established seam until the helper is on top of the wheel (${name})`, () => {
+    const [, two, three] = coveragePlan(setup).read[field];
+    const film = simulate(setup, { ...replay, coverageVersion: COVERAGE_VERSION });
+    const turn = film.coverage.notes.find(note => note.text.includes("wheel turned up") && hasLink(note.links, helper, three.id));
+    const handoff = film.coverage.notes.find(note => note.text.startsWith(safety + " passed ") && hasLink(note.links, helper, three.id));
+    assert.ok(turn && handoff && handoff.time > turn.time);
+    assert.ok(film.coverage.notes.some(note => hasLink(note.links, safety, two.id) && hasLink(note.links, safety, three.id)));
+
+    const beforeTurn = at(film, turn.time - STEP);
+    const turnFrame = at(film, turn.time);
+    const [x, y] = position(setup, turnFrame, "offense", three.id);
+    const [earlierX, earlierY] = position(setup, at(film, turn.time - .17), "offense", three.id);
+    assert.ok(y >= 3.6 && y - earlierY > Math.abs(x - earlierX));
+    assert.ok(!hasLink(beforeTurn.matches, helper, three.id));
+    assert.ok(hasLink(turnFrame.matches, helper, three.id));
+    assert.ok(Math.abs(position(setup, turnFrame, "defense", helper)[0] - x) > 4.4);
+
+    for (const frame of film.frames.slice(Math.round(turn.time / STEP), Math.round(handoff.time / STEP))) {
+      assert.ok(hasLink(frame.zones, safety, two.id));
+      assert.ok(!hasLink(frame.matches, safety, two.id));
+    }
+    assertOverTop(setup, at(film, handoff.time - STEP), safety, two.id);
+    const exchange = at(film, handoff.time);
+    assertOverTop(setup, exchange, helper, three.id);
+    assert.ok(hasLink(exchange.matches, helper, three.id));
+    assert.ok(hasLink(exchange.matches, safety, two.id));
+  });
+
+  test(`Poach keeps the seam when the wheel helper is locked elsewhere (${name})`, () => {
+    const locked = structuredClone(setup);
+    Object.assign(locked.defense.find(player => player.id === helper), {
+      matchRule: "lock", match: left ? "left1" : "right1"
+    });
+    const [, two, three] = coveragePlan(locked).read[field];
+    const film = simulate(locked, { ...replay, coverageVersion: COVERAGE_VERSION });
+    const split = film.coverage.notes.find(note => hasLink(note.links, safety, two.id) && hasLink(note.links, safety, three.id));
+    assert.ok(split);
+    assert.ok(hasLink(at(film, split.time + .45).zones, safety, two.id));
+    assert.ok(!film.frames.some(frame => hasLink(frame.matches, helper, three.id)));
+    assert.ok(!film.coverage.notes.some(note => note.text.startsWith(safety + " passed ") && hasLink(note.links, helper, three.id)));
+  });
+
+  test(`an out that stays flat keeps its original read (${name})`, () => {
+    const flat = structuredClone(setup);
+    const [, two, three] = coveragePlan(flat).read[field];
+    three.path = [...three.path.slice(0, 2), [three.x + (left ? 20 : -20), 2.1]];
+    const film = simulate(flat, { ...replay, coverageVersion: COVERAGE_VERSION });
+    assert.ok(hasLink(at(film, 1.9).zones, safety, two.id));
+    assert.ok(!film.frames.some(frame => hasLink(frame.matches, helper, three.id)));
+    assert.ok(!film.coverage.notes.some(note => note.text.includes("wheel turned up")));
+  });
+}
+
 for (const hash of ["left", "right"]) {
   test(`stock bunch splits stay intact to the field and boundary (${hash} HS hash)`, () => {
     for (const side of ["L", "R"]) {

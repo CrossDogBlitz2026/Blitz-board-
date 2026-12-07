@@ -51,3 +51,11 @@ test("a saved coverage v7 Empty motion pin keeps its film", () => {
   assert.equal(replay.coverageVersion, 7);
   assert.equal(filmDigest(simulate(setup, replay)), digest);
 });
+
+const wheelReplays = JSON.parse(readFileSync(new URL("fixtures/v8-poach-wheel-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of wheelReplays.cases) {
+  test(`saved coverage v8 wheel film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.coverageVersion, 8);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

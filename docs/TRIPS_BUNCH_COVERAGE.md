@@ -21,6 +21,15 @@ Import **Empty Bunch · Motion review** through **Practice → Script settings a
 
 Check the timing, leverage and jobs against the team's own motion rules. The fixture measures how the model applies the called check. Independent coach grades are pending. [Empty and motion regression tests](../tests/empty-motion.test.mjs)
 
+## Review the late wheel
+
+Import **Trips Poach · Late wheel review** through **Practice → Script settings and sharing → Import script**, then tap **Open on field**. The two pairs mirror field-side Trips from the offense’s 30-yard line, first-and-10. No. 2 runs the inside seam while No. 3 breaks out and turns upfield. Each rep uses seed 27 and coverage v9. [Four-rep late wheel script](examples/poach-wheel-coach-review.json)
+
+- **Reps 1 and 3** give the backside safety the Poach assignment. Run the rep and open **Coverage → Film events**. Jump to the helper's **Poach No. 3 after the wheel turned up** event. The trips safety is still over the seam. Tap the handoff around **1.97 s** to see the helper in position on the wheel and the trips safety carrying the seam.
+- **Reps 2 and 4** give the same helper the single receiver in man. The trips safety stays above the seam and shades the wheel while the helper plays his separate assignment.
+
+The automated tests include the same early out continuing flat. Record when you would free the trips safety under your call's rules and how much leverage you require from the helper. Independent coach grades are pending. [Coverage regression tests](../tests/trips-bunch-coverage.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |

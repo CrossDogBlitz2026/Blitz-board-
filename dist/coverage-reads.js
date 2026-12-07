@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=36";
-import { FIELD } from "./situation.js?rev=50";
+import { FIELD } from "./situation.js?rev=51";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -23,13 +23,14 @@ const trueMatch = defender => defender.matched || (defender.player.kind === "man
 
 function readThreats(unit, time) {
   const threats = [];
-  for (const [id, { athlete, vx, vy, branch }] of unit.tracks) {
+  for (const [id, { athlete, vx, vy, branch, turnedUp }] of unit.tracks) {
     if (athlete.isBlocking || athlete.chip || !athlete.player.path.length || time < athlete.routeHeldUntil) continue;
     const [x, y] = athlete.pos;
     const aheadY = clamp(stepAhead(y, vy), FIELD.back, unit.front);
     const rising = vy > Math.max(2.4, Math.abs(vx) * .72);
     const vertical = y >= -.95 && aheadY >= Math.min(4.35, Math.max(1.7, unit.goal * .5 + 1)) && rising;
-    const carrying = unit.coordinatedCaps && branch === "up" && vy >= -1.25 && y >= Math.min(5.25, unit.goal + 1.25);
+    const carrying = unit.coordinatedCaps && (branch === "up" || turnedUp === true) && vy >= -1.25
+      && y >= Math.min(5.25, unit.goal + 1.25);
     const deep = vertical || carrying || y >= Math.min(10.4, unit.goal + 4.75);
     threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical, carrying,
       aheadX: stepAhead(x, vx), aheadY });
@@ -111,13 +112,23 @@ const takingVertical = (defender, threat) => defender?.matched === threat.id && 
 
 function readPoach(unit, safety, two, three, threats) {
   const helper = unit.units.find(other => other.coverage.key === "poach");
-  if (three && !takingVertical(helper, three)) return matchCap(unit, safety, three, two);
+  const taking = three && takingVertical(helper, three);
+  const release = unit.tracks.get(unit.poachWheel);
+  const out = release?.branch === "out";
+  const waiting = release?.athlete.player.path.length && !release.athlete.isBlocking && (!release.branch || out);
+  if (three && !taking) {
+    // Retain the seam the safety was already capping while shading the new wheel.
+    if (out && two && safety.coverage.focus === two.id) return matchCap(unit, safety, two, three);
+    return matchCap(unit, safety, three, two);
+  }
   if (!two && !three) return;
   let decision;
-  if (two?.branch === "up") decision = { match: two, reason: "No. 2 vertical carry" };
+  if (two?.branch === "up" && (!waiting || taking)) decision = { match: two, reason: "No. 2 vertical carry" };
   else if (two) decision = matchCap(unit, safety, two);
   else decision = capRead(unit, safety, threats.filter(threat => threat !== three));
-  if (three && safety.coverage.focus === three.id) decision.handoff = { helper, threat: three };
+  if (taking && (safety.coverage.focus === three.id || out && safety.coverage.split === three.id)) {
+    decision.handoff = { helper, threat: three };
+  }
   return decision;
 }
 
@@ -298,9 +309,10 @@ function recordPass(unit, defender, support, released, time, emit, deep) {
 
 function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   const job = defender.coverage;
-  const focus = decision.focus;
+  const { focus, split } = decision;
   const previous = job.focus;
   job.focus = focus?.id || null;
+  job.split = split?.id || null;
   job.goal = decision.goal;
   if (decision.carry) {
     job.last = "Underneath carry · " + focus.label;
@@ -325,7 +337,6 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   }
   if (!deepJob(job) || !focus) return;
   const label = unit.label(defender.player);
-  const split = decision.split;
   const middle = job.technique === "pole";
   const landmark = ZONES[job.zone]?.name?.toLowerCase() || "deep zone";
   job.last = split ? "Midpoint · " + focus.label + " and " + split.label
