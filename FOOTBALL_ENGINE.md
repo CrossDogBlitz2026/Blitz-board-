@@ -31,6 +31,7 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 | Technique | Rule |
 | --- | --- |
 | Man | Key the assigned receiver. Coverage version 5 observes an actual movement history with a short position-dependent reaction delay. Default leverage shades toward the formation center, including on either hash. |
+| Cover 0 | Six rushers and five named man assignments. Automatic man defenders shade inside their assigned receivers at the set. When the front resets after a shift, man defenders keep the alignment from their motion response. Fixed spots, drawn paths and press settings take precedence. |
 | Man on a back | A front defender or linebacker keyed to the back takes the assignment from the snap. On run fits an explicit coaching override can give him a different run job. |
 | Green dog | A man defender can join the rush only when explicitly assigned the rule and the back stays in to protect. A check-release and chip-release are distinct jobs. |
 | Press, bail and chuck | Press challenges an eligible receiver near the line, bail gains depth, and a designated chuck can delay a TE release before the edge rushes. Chip is an offensive assist before a receiver releases. |
@@ -71,7 +72,7 @@ The engine uses a deterministic random stream by seed and decision key with plat
 
 | Mechanic version | Current | Replay consequence |
 | --- | --- | --- |
-| Coverage | 10 | Version 5 retains live man tracking and inside leverage. Version 6 governs Trips and Bunch handoffs. Version 7 checks lane and reach for extra Box verticals. Version 8 adds set-motion alignment and preserves fixed zone spots. Version 9 adds the late Poach wheel. Version 10 keeps a Rip/Liz hook with its crosser through the overlap until a free hook can take it. |
+| Coverage | 11 | Version 5 adds live man tracking. Versions 6–10 retain the match handoffs, Box leverage, set-motion alignment, late Poach wheel and Rip/Liz crosser rules. Version 11 derives Cover 0 man alignment from the assigned receiver and keeps it through the front reset. |
 | Run fit | 4 | Version 3 retains the preceding motion, flow and fit rules. Version 4 permits assignment reads to override a delayed blitz on a declared run. |
 | Blocking | 1 | Version 1 activates front-aware role and combo behavior in current reps. |
 | Play | 2 | Version 1 carries fourth-down read behavior and full-field live-ball continuation. Version 2 adds the post-snap give or pull on the Inside Zone Bubble RPO. |

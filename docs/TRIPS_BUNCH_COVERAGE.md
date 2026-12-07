@@ -39,6 +39,16 @@ Import **Rip/Liz · Mesh hook handoff** through **Practice → Script settings a
 
 The model uses 3.8 yards of lateral reach and 3.6 yards of depth for a hook handoff. The receiving hook must be unblocked and free of another route. Check those conditions against your call and grade the transfer separately from the pass result. [Crossing-route regression tests](../tests/rip-crossing.test.mjs)
 
+## Review Cover 0
+
+Import **Empty verticals · Cover 0 and post help** through **Practice → Script settings and sharing → Import script**, then tap **Open on field**. All six reps use Empty Four Verticals at the offense’s 30-yard line, first-and-10, seed 27 and coverage v11. [Six-rep Cover 0 script](examples/cover-zero-coach-review.json)
+
+- **Reps 1 and 4** use stock six-man Cover 0. Check the five pre-snap man matchups in **Coverage**. FS starts inside W, the fifth receiver, and stays with him. SS takes F on the inside seam. In the archived setup, an automatic man defender started more than 22 yards laterally from his key on each hash.
+- **Reps 2 and 5** use Cover 1 Robber with drawn man alignments near the same receivers. Run the play and open **Coverage → Film events**. Tap **FS capped F in the deep middle** at **0.55 s** to see the post safety take a different job against the same routes.
+- **Reps 3 and 6** use 3–4 Under Cover 0 with W shifting to the boundary. Run the play to the end and open **Film → Play breakdown**. Compare **The defensive front reset its lanes after the shift** at **−1.00 s** with **Snap** at **0.00 s**. Check that Will stays near W as the front moves.
+
+Compare the assignments and leverage against the rules you teach. The automated review covers the player positions, links and events. Independent coach grades are pending. [Cover 0 regression tests](../tests/cover-zero.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |

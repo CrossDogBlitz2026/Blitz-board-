@@ -67,3 +67,11 @@ for (const { name, setup, replay, digest } of crossingReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const zeroReplays = JSON.parse(readFileSync(new URL("fixtures/v10-cover-zero-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of zeroReplays.cases) {
+  test(`saved coverage v10 Cover 0 film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.coverageVersion, 10);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

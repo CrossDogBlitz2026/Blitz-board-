@@ -1,5 +1,5 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=52";
-import { DEFENSIVE_CALLS } from "./defense-book.js?rev=36";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=53";
+import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
 export const RUN_FRONTS = {
@@ -230,7 +230,7 @@ function snapFrontGap(player, line) {
   return Object.hasOwn(line.gaps, gap) ? gap : line.edgeGaps[gap.endsWith("Left") ? -1 : 1];
 }
 
-export function checkMotionFront(play, motion) {
+export function checkMotionFront(play, motion, { keepManAlignments = false } = {}) {
   if (!motion) return motion;
   const before = lineGeometry(play.offense);
   const line = lineGeometry(motion.offense);
@@ -245,7 +245,8 @@ export function checkMotionFront(play, motion) {
     const automatic = player.kind === "blitz" && !player.path.length && !player.rushGapOverride;
     const under = runFitSettings(play).front === "oddUnder" && !player.path.length
       && (player.role === "linebacker" || player.frontZone || player.frontStart);
-    const eligible = !player.fixedAlignment && (under || automatic && (player.role === "front" || player.frontRushX !== undefined));
+    const eligible = !player.fixedAlignment && !(keepManAlignments && player.kind === "man")
+      && (under || automatic && (player.role === "front" || player.frontRushX !== undefined));
     const snap = adjust && eligible ? snapped[index] : player;
     if (snap.x !== player.x || snap.y !== player.y) shifted.push([index, snap]);
     const gap = snapFrontGap(snap, line);

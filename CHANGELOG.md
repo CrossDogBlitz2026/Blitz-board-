@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cover 0 sets automatic man defenders inside their assigned receivers. Its 3–4 Under front can reset after a shift while man defenders stay with their keys. Added an Empty review of Cover 0, post help and the front reset on both high school hashes.
 - Cover 3 Match hook defenders retain a shallow crosser through the overlap until the receiving hook is free and in range. Film marks the hold and the handoff. Added a four-rep Empty Mesh review on both high school hashes.
 - Trips Poach reads No. 3's late wheel from its turn upfield. The trips safety caps the established seam while the called backside helper gets in position. Added a four-rep review on both high school hashes.
 - Kept stock Empty and Empty Bunch distinct on both high school hashes. In Box and Special, automatic underneath defenders can adjust toward the new check during the one-second set. Added a mirrored review with a hold-the-look control.

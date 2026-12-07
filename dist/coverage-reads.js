@@ -1,5 +1,5 @@
-import { ZONES, zoneAnchor } from "./defense-book.js?rev=36";
-import { FIELD } from "./situation.js?rev=52";
+import { ZONES, zoneAnchor } from "./defense-book.js?rev=53";
+import { FIELD } from "./situation.js?rev=53";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;

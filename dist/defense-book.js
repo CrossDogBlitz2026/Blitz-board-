@@ -136,7 +136,8 @@ const BASE_DEFENSIVE_CALLS = {
       ...threeDeep }
   },
   zero: {
-    name: "Cover 0 · Six-man Pressure", group: "pressure", note: "Six rushers and five man assignments. Every receiver gets an individual matchup.",
+    name: "Cover 0 · Six-man Pressure", group: "pressure", pattern: "zero",
+    note: "Six rushers and five man assignments with no deep safety. Each defender keys his assigned receiver.",
     align: { WILL: [-3.55, 3.2], MIKE: [3.45, 3.2], FS: [-5.35, 5.9], SS: [9.55, 5.25] },
     jobs: { ...front, WILL: rush("aLeft"), MIKE: rush("aRight", .12), NCB: man("H"),
       LCB: man("X"), RCB: man("Z"), FS: man("RB"), SS: man("Y") }
