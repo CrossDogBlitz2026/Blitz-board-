@@ -39,6 +39,10 @@ export function readCallLibrary(saved) {
   });
 }
 
+export function callNameKey(name = "") {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export function callName(play, side) {
   const calls = side === "offense" ? OFFENSIVE_CALLS : DEFENSIVE_CALLS;
   const name = play?.[side + "Label"]?.name;

@@ -90,6 +90,8 @@ Open **Practice → Script settings and sharing** to download the CSV template o
 
 Enter ball spots as `Own 35`, `Opp 35`, or yards from your own goal line. Use **Edit row** to fix values or link a stock or saved matchup. A printable call can be linked later from **Edit → Manage this rep → Link current board matchup**. Staff install includes printable calls and shows diagrams for linked reps. Run script plays the linked matchups in order.
 
+In import review, choose **Defense for blank looks** to set one scout defense for rows without an opponent look. To link a staff call name that repeats, use **Edit row** to choose its playbook call, then **Apply to matching rows**. The option appears for included, unlinked rows with the same call, formation, and opponent look. Choose **Import & preview cards** to open the new script’s scout cards. Use the same Staff install to print the call sheet or QB wristbands.
+
 Excel uses the displayed cell values, so a wristband code formatted as `07` keeps its leading zero. Worksheet row numbers appear in review with gaps for blank rows.
 
 For PDFs, use a table with left-aligned headers and one line per rep. Include a **Call** or **Play** header and repeat the same headers on each practice page. Use up to 24 pages and 6 MB. Review shows page and row references and lists skipped pages. [Sample practice PDF](tests/fixtures/practice-script.pdf)

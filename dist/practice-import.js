@@ -1,7 +1,7 @@
-import { bookMatchup } from "./call-library.js?rev=43";
+import { bookMatchup, callNameKey } from "./call-library.js?rev=44";
 import { csvHash, csvKey, csvRows, csvSpot } from "./csv.js?rev=29";
-import { planChoices } from "./game-plan.js?rev=43";
-import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.js?rev=43";
+import { planChoices } from "./game-plan.js?rev=44";
+import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.js?rev=44";
 import { FORMATIONS, OFFENSIVE_CALLS, createPlay } from "./simulation.js?rev=43";
 
 export const PRACTICE_IMPORT_FIELDS = [
@@ -80,45 +80,49 @@ export function practiceImportChoices(board, entries) {
   return { offenses, defenses: defenses.filter(choice => choice.key !== "board"), matchups };
 }
 
-const callKey = name => name.trim().toLowerCase().replace(/\s+/g, " ");
+export function practiceImportMatchKey({ title = "", formation = "", opponent = "" }) {
+  return JSON.stringify([title, formation, opponent].map(callNameKey));
+}
 
 function callChoice(choices, raw = "", selected, formation) {
   if (selected) return choices.find(choice => choice.key === selected);
-  const name = callKey(raw);
+  const name = callNameKey(raw);
   if (!name) return;
-  const explicit = choices.find(choice => name === callKey(choice.key));
+  const explicit = choices.find(choice => name === callNameKey(choice.key));
   if (explicit) return explicit;
+  const formationKey = callNameKey(formation);
   const matches = choices.filter(choice => {
     const names = [choice.name, choice.id, choice.group && `${choice.name} · ${choice.group}`];
-    if (!names.some(label => label && callKey(label) === name)) return false;
-    if (!formation) return true;
+    if (!names.some(label => label && callNameKey(label) === name)) return false;
+    if (!formationKey) return true;
     const id = choice.entry?.play.formation || OFFENSIVE_CALLS[choice.id]?.formation;
-    return id && [id, FORMATIONS[id]?.name].some(label => label && callKey(label) === callKey(formation));
+    return id && [id, FORMATIONS[id]?.name].some(label => label && callNameKey(label) === formationKey);
   });
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-function importedMatchup(fields, selection, choices) {
+function importedMatchup(fields, selection, choices, defaultDefense) {
   if (selection.matchup === "text") return null;
   if (selection.matchup || !fields.opponent && !selection.offense && !selection.defense) {
     const saved = callChoice(choices.matchups, fields.title, selection.matchup);
-    if (saved) return structuredClone(saved.entry.play);
+    if (saved) return { play: saved.entry.play, link: { matchup: saved.key, offense: "", defense: "" } };
     if (selection.matchup) return null;
   }
   const offense = callChoice(choices.offenses, fields.title, selection.offense, fields.formation);
-  const defense = callChoice(choices.defenses, fields.opponent, selection.defense);
+  const defense = callChoice(choices.defenses, fields.opponent, selection.defense || (!fields.opponent ? defaultDefense : ""));
   if (!offense || !defense) return null;
   let play = createPlay(offense.id ?? offense.entry.play.offenseCall, defense.id ?? defense.entry.play.defenseCall);
   if (offense.entry) play = bookMatchup(play, offense.entry);
   if (defense.entry) play = bookMatchup(play, defense.entry);
-  return play;
+  return { play, link: { matchup: "", offense: offense.key, defense: defense.key } };
 }
 
-export function reviewPracticeRep(fields, selection, choices) {
+export function reviewPracticeRep(fields, selection, choices, defaultDefense = "") {
   const { rep, errors } = readRep(fields);
   if (errors.length) return { rep: null, errors };
-  const play = importedMatchup({ title: rep.title, ...rep.details }, selection, choices);
-  if (!play) return { rep, errors };
-  const linked = linkPracticeRep(rep, play);
-  return linked ? { rep: linked, errors } : { rep: null, errors: ["Choose a ball spot and distance that fit the linked matchup."] };
+  const matchup = importedMatchup({ title: rep.title, ...rep.details }, selection, choices, defaultDefense);
+  if (!matchup) return { rep, errors };
+  const linked = linkPracticeRep(rep, matchup.play);
+  return linked ? { rep: linked, errors, link: matchup.link }
+    : { rep: null, errors: ["Choose a ball spot and distance that fit the linked matchup."] };
 }

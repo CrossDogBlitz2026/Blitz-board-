@@ -1,4 +1,5 @@
 import { FORMATIONS } from "./simulation.js?rev=43";
+import { callNameKey } from "./call-library.js?rev=44";
 
 export function wristbandCalls(reps) {
   const byCode = new Map();
@@ -19,7 +20,10 @@ export function wristbandCalls(reps) {
   for (const [code, entries] of byCode) {
     const call = entries.find(entry => entry.formation) || entries[0];
     const linkedCalls = new Set(entries.map(entry => entry.offenseCall).filter(Boolean));
-    if (linkedCalls.size > 1 || entries.some(entry => entry.title !== call.title || entry.formation && entry.formation !== call.formation)) {
+    const title = callNameKey(call.title);
+    const formation = callNameKey(call.formation);
+    if (linkedCalls.size > 1 || entries.some(entry => callNameKey(entry.title) !== title
+      || entry.formation && callNameKey(entry.formation) !== formation)) {
       conflicts.push({ code, reps: entries.map(entry => entry.rep) });
     } else calls.push({ code, title: call.title, formation: call.formation });
   }

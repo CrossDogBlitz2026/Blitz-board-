@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Practice import can fill empty opponent looks with a shared defense, link repeated call names together, and open scout cards directly from review.
 - Coverage v6 is available alongside the expanded board and coaching tools. Trips Poach, Rip/Liz and Bunch Box safeties maintain the inside cap until the assigned teammate has leverage. Film marks the handoff and restores the current assignments when playback moves. [Exchange matrix and pinned practice rep](docs/TRIPS_BUNCH_COVERAGE.md)
 - Show all called zone landmarks and man assignments in the Defense view. Film follows recorded coverage matches, and close matchups have a receiver label.
 - Expanded the field with compact call selectors, an on-demand inspector, and a Tools menu for the secondary field controls. Playback stays beside the field.

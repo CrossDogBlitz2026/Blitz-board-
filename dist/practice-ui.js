@@ -4,14 +4,14 @@ import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, duplicatePracticeRep, duplicatePracticeScript,
   importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=43";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=43";
+} from "./practice.js?rev=44";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=44";
 import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=43";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=43";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=44";
 import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=43";
 import { downloadText, exportStem } from "./download.js?rev=25";
-import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=43";
-import { groupCallSheet } from "./call-sheet.js?rev=43";
+import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=44";
+import { groupCallSheet } from "./call-sheet.js?rev=44";
 
 const $ = id => document.getElementById(id);
 
@@ -148,11 +148,8 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     }
     pendingPin = null;
     banner("Pinned this replay to " + current().name + ".");
-    if (event.submitter === $("practice-pin-install")) {
-      const focus = $("practice-print-focus");
-      if (focus.value === "list" || focus.value === "wristband") focus.value = "both";
-      openPrint();
-    } else open();
+    if (event.submitter === $("practice-pin-install")) openCards();
+    else open();
   }
 
   function returnToFilm() {
@@ -458,6 +455,12 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     printPreview();
   }
 
+  function openCards() {
+    const focus = $("practice-print-focus");
+    if (focus.value === "list" || focus.value === "wristband") focus.value = "both";
+    openPrint();
+  }
+
   $("practice-pin-script").addEventListener("change", pinDestinationChanged);
   $("practice-pin-name").addEventListener("input", event => event.target.setCustomValidity(""));
   $("practice-pin-form").addEventListener("submit", savePin);
@@ -645,10 +648,11 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
     const script = current();
     downloadText(exportStem(script.name, "practice") + ".blitzpractice.json", serializePractice(script), "application/json");
   });
-  function finishImport(script) {
+  function finishImport(script, { previewCards = false } = {}) {
     appendScript(script);
     banner(script.name + " imported as a new script.");
-    open();
+    if (previewCards) openCards();
+    else open();
   }
   const practiceImport = mountPracticeImport({ board, book, show, back: open, complete: finishImport });
   const practiceDialog = $("practice-dialog");
@@ -687,7 +691,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       cancelImport.hidden = !documentType;
       if (documentType) {
         banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
-        const { readPracticeDocument } = await import("./practice-ocr.js?rev=43");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=44");
         if (!canReview()) return;
         const table = await readPracticeDocument(file, documentType, {
           signal: request.signal,
@@ -701,7 +705,7 @@ export function mountPractice({ read, save, board, book, show, watch, loadDrawin
       const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (!canReview()) return;
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=43");
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=44");
         if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;

@@ -25,7 +25,9 @@ These public pages establish what the vendors present. Competitive gaps need int
 
 Recruit five to eight staffs, starting with coaches that can give recurring access to practice-prep feedback. Offer a short guided demo using the coach’s front or pressure. Limit initial stored data to stock or staff-approved practice material. Ask the coaching staff and school how they prefer to handle purchase orders, invoices, software approval and data before inviting players.
 
-A five-minute guided demo uses two calls.
+For a coach with a weekly script, open with their own file. Set the shared scout defense, link one recurring staff call, and open the scout cards from import review. Have the coach compare prep time with their usual routine and check that the cards preserve their calls, cues, situations and wristband codes.
+
+For a coach evaluating the simulator, use two calls in a five-minute guided demo.
 
 1. Load Gun Wing Left Split Zone vs 3–4 Under Sam Fire Zone. Turn on Run fits, run a rep, and pause on the end and Sam setting the edge.
 2. Compare one offense against the same look with a different pressure or protection. Show the blocking jobs and the observed reason for the outcome.

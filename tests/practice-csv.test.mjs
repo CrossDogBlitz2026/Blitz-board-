@@ -3,7 +3,9 @@ import test from "node:test";
 import { parseScoutChart, planChoices } from "../dist/game-plan.js";
 import { mergePlaybookBackup, serializePlaybookBackup } from "../dist/playbook-backup.js";
 import { PRACTICE_LIMIT, importPractice, linkPracticeRep, makePracticeRep, makeScript, serializePractice, setupPracticeRep } from "../dist/practice.js";
-import { PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "../dist/practice-import.js";
+import {
+  PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, practiceImportMatchKey, readPracticeCSV, reviewPracticeRep
+} from "../dist/practice-import.js";
 import { createPlay, simulate } from "../dist/simulation.js";
 
 const choices = practiceImportChoices(createPlay(), []);
@@ -65,6 +67,56 @@ test("ambiguous calls stay printable and a saved matchup can supply the missing 
   assert.equal(linked.down, 3);
   assert.equal(linked.hash, "right");
   assert.equal(reviewPracticeRep({ title: "Cobra" }, { matchup: "text" }, catalog).rep.play, null);
+});
+
+test("a default defense fills blank looks while keeping explicit defenses and unresolved names", () => {
+  const call = { title: "Trips Four Verticals", formation: "Gun Trips Right", hash: "left", ballOn: "Own 35" };
+  const review = (fields, selection = {}) => reviewPracticeRep(fields, selection, choices, "stock:cover3");
+  const automatic = review(call);
+  assert.equal(automatic.rep.play.defenseCall, "cover3");
+  assert.equal(automatic.rep.play.offenseCall, "tripsRVerts");
+  assert.equal(automatic.rep.hash, "left");
+  assert.deepEqual(automatic.link, { matchup: "", offense: "stock:tripsRVerts", defense: "stock:cover3" });
+  assert.equal(review({ ...call, opponent: "stock:poach" }).rep.play.defenseCall, "poach");
+  assert.equal(review(call, { defense: "stock:cover2" }).rep.play.defenseCall, "cover2");
+  assert.equal(review({ ...call, opponent: "Staff-only look" }).rep.play, null);
+  assert.equal(review({ title: call.title }).rep.play, null);
+  assert.equal(review(call, { matchup: "text" }).rep.play, null);
+});
+
+test("saved defaults carry drawn jobs and a named saved matchup still takes priority", () => {
+  const savedDefense = createPlay("mesh", "cover1");
+  savedDefense.customDefense = true;
+  savedDefense.defense.find(player => player.id === "FS").path = [[1, 16]];
+  const savedMatchup = createPlay("duo", "quarters");
+  const catalog = practiceImportChoices(createPlay(), [
+    { id: "tuesday-front", kind: "defense", name: "Tuesday front", play: savedDefense },
+    { id: "pair", kind: "matchup", name: "Duo review", play: savedMatchup }
+  ]);
+  const first = reviewPracticeRep({ title: "Mesh" }, {}, catalog, "book:tuesday-front");
+  assert.deepEqual(first.rep.play.defense.find(player => player.id === "FS").path, [[1, 16]]);
+  assert.equal(first.link.defense, "book:tuesday-front");
+  const second = reviewPracticeRep({ title: "Duo review" }, {}, catalog, "book:tuesday-front");
+  assert.deepEqual(second.rep.play, savedMatchup);
+  assert.equal(second.link.matchup, "book:pair");
+});
+
+test("repeated source calls can share the chosen link and keep their own situations, cues and codes", () => {
+  const first = { title: "90 Cross", formation: "Gun Doubles", ballOn: "Own 36", wristband: "07" };
+  const second = { title: " 90  cross ", formation: " gun doubles ", ballOn: "Opp 34", down: "3", toGo: "5",
+    hash: "right", wristband: "08", repetitions: "2", cue: "Work the crosser." };
+  assert.equal(practiceImportMatchKey(first), practiceImportMatchKey(second));
+  assert.notEqual(practiceImportMatchKey(first), practiceImportMatchKey({ ...first, formation: "Gun Trips Right" }));
+  assert.notEqual(practiceImportMatchKey(first), practiceImportMatchKey({ ...first, opponent: "Cover 2" }));
+  const chosen = reviewPracticeRep(first, { offense: "stock:mesh" }, choices, "stock:cover3");
+  const { rep } = reviewPracticeRep(second, chosen.link, choices, "stock:quarters");
+  assert.equal(rep.play.offenseCall, "mesh");
+  assert.equal(rep.play.defenseCall, "cover3");
+  assert.equal(rep.title, "90  cross");
+  assert.deepEqual([rep.ballOn, rep.down, rep.toGo, rep.hash], [66, 3, 5, "right"]);
+  assert.equal(rep.details.wristband, "08");
+  assert.equal(rep.details.repetitions, 2);
+  assert.equal(rep.cue, "Work the crosser.");
 });
 
 test("bad fields and structural errors have actionable diagnostics", () => {

@@ -40,3 +40,12 @@ test("code conflicts across call names, formations and linked offenses identify 
   ]);
   assert.deepEqual(result.calls, [{ code: "12", title: "Duo", formation: "Ace" }]);
 });
+
+test("one imported call can share a code across capitalization and spacing variants", () => {
+  const result = wristbandCalls([
+    rep("90 Cross", "021", createPlay("mesh", "cover3"), "Gun Doubles"),
+    rep("90  cross", "021", createPlay("mesh", "cover2"), "gun doubles")
+  ]);
+  assert.deepEqual(result.calls, [{ code: "021", title: "90 Cross", formation: "Gun Doubles" }]);
+  assert.deepEqual(result.conflicts, []);
+});

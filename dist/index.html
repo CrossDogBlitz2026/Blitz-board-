@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#102d25">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=39">
-  <script type="module" src="./board.js?rev=43"></script>
+  <link rel="stylesheet" href="./styles.css?rev=44">
+  <script type="module" src="./board.js?rev=44"></script>
 </head>
 <body>
   <header class="app-header">
@@ -660,7 +660,10 @@
     <div class="dialog-head"><h2 id="practice-import-title">Review practice import</h2><button id="practice-import-back" type="button" class="button plain" aria-label="Back to Practice">✕</button></div>
     <form id="practice-import-form">
       <label class="input-label"><span>Script name</span><input id="practice-import-name" maxlength="70" required autocomplete="off"></label>
-      <label id="practice-import-sheet-field" class="input-label" hidden><span>Worksheet</span><select id="practice-import-sheet"></select></label>
+      <div class="practice-settings-grid practice-import-options">
+        <label id="practice-import-sheet-field" class="input-label" hidden><span>Worksheet</span><select id="practice-import-sheet"></select></label>
+        <label id="practice-import-defense-field" class="input-label" hidden><span>Defense for blank looks</span><select id="practice-import-defense"></select></label>
+      </div>
       <p id="practice-import-source-note" class="dialog-help" hidden></p>
       <details id="practice-import-mapping" class="practice-fold">
         <summary>Map columns</summary>
@@ -668,7 +671,10 @@
       </details>
       <p id="practice-import-status" class="dialog-help practice-status" role="status"></p>
       <ol id="practice-import-rows" class="practice-reps" aria-label="Source rows"></ol>
-      <div class="practice-actions"><button id="practice-import-save" class="button primary" type="submit">Import selected reps</button></div>
+      <div class="practice-actions practice-import-footer">
+        <button id="practice-import-save" class="button outline" type="submit">Import script</button>
+        <button id="practice-import-preview" class="button primary" type="submit">Import &amp; preview cards</button>
+      </div>
     </form>
   </dialog>
 
@@ -679,11 +685,17 @@
         <summary>View source image</summary>
         <div class="practice-import-scan-scroll" tabindex="0" role="region" aria-label="Scanned source"><img id="practice-import-scan-image" alt=""></div>
       </details>
-      <div id="practice-import-fields" class="practice-settings-grid practice-editor"></div>
-      <p class="dialog-help">Use Own 35, Opp 35, or yards from your own goal for the ball spot.</p>
       <div id="practice-import-links" class="practice-settings-grid"></div>
       <p id="practice-import-row-status" class="dialog-help practice-status" role="status"></p>
-      <div class="practice-actions"><button class="button primary" type="submit">Apply row changes</button></div>
+      <details id="practice-import-row-details" class="practice-fold">
+        <summary>Call details and situation</summary>
+        <div id="practice-import-fields" class="practice-settings-grid practice-editor"></div>
+        <p class="dialog-help">Use Own 35, Opp 35, or yards from your own goal for the ball spot.</p>
+      </details>
+      <div class="practice-actions">
+        <button class="button primary" type="submit">Apply row changes</button>
+        <button id="practice-import-row-batch" class="button outline" type="submit" hidden></button>
+      </div>
     </form>
   </dialog>
 

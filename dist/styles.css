@@ -922,6 +922,11 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
 .practice-status { padding: 7px 8px; border-radius: 6px; background: #edf6ef; color: #245346; overflow-wrap: anywhere; }
 .practice-status[data-error="true"] { background: #faf2de; color: #714e20; }
 .practice-status .button { margin-left: 7px; min-height: 35px; }
+#practice-import-dialog { scroll-padding-bottom: 76px; }
+.practice-import-options { margin-top: 7px; }
+#practice-import-sheet-field[hidden] + #practice-import-defense-field { grid-column: 1 / -1; }
+.practice-import-footer { position: sticky; bottom: -15px; z-index: 1; flex-wrap: nowrap; margin: 0; padding: 8px 0; background: #fdfefa; border-top: 1px solid var(--line); }
+.practice-import-footer > .button { min-width: 0; padding-inline: 10px; font-size: .9rem; line-height: 1.15; }
 .practice-row.practice-import-row { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
 .practice-import-include { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .practice-import-include input { width: 20px; height: 20px; accent-color: var(--green); }

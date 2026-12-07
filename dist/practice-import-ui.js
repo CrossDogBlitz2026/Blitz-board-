@@ -1,6 +1,9 @@
-import { matchupName } from "./call-library.js?rev=43";
-import { makeScript } from "./practice.js?rev=43";
-import { PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, readPracticeCSV, reviewPracticeRep } from "./practice-import.js?rev=43";
+import { matchupName } from "./call-library.js?rev=44";
+import { makeScript } from "./practice.js?rev=44";
+import {
+  PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, practiceImportMatchKey,
+  readPracticeCSV, reviewPracticeRep
+} from "./practice-import.js?rev=44";
 import { downloadText } from "./download.js?rev=25";
 import { FORMATIONS } from "./simulation.js?rev=43";
 import { fieldPosition } from "./situation.js?rev=43";
@@ -30,7 +33,7 @@ const controlValues = controls => Object.fromEntries(Object.entries(controls).ma
 const choicePairs = choices => choices.map(({ key, name, group }) => [key, group ? `${name} · ${group}` : name]);
 
 function reviewTable({ headers, rows, columns, scanPreviews }) {
-  return { headers, columns, scanPreviews, items: rows.map(row => ({
+  return { headers, columns, scanPreviews, defaultDefense: "", items: rows.map(row => ({
     row, included: true, selection: { matchup: "", offense: "", defense: "" }, edits: {}
   })) };
 }
@@ -46,6 +49,12 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   let editing = null;
   let inputs = {};
   let links = {};
+  const defaultDefense = $("practice-import-defense");
+  const batch = $("practice-import-row-batch");
+
+  function setImportDisabled(disabled) {
+    $("practice-import-save").disabled = $("practice-import-preview").disabled = disabled;
+  }
 
   function fieldsFor(item) {
     return { ...practiceImportFields(item.row, draft.table.columns), ...item.edits };
@@ -63,7 +72,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     const invalid = selected.filter(item => item.result.errors.length).length;
     const linked = selected.filter(item => item.result.rep?.play).length;
     const name = $("practice-import-name").value.trim();
-    $("practice-import-save").disabled = !selected.length || !!invalid || !name;
+    setImportDisabled(!selected.length || !!invalid || !name);
     const summary = `${selected.length} selected · ${linked} with matchups · ${selected.length - linked - invalid} printable calls`;
     status("practice-import-status", invalid ? `${summary}. Correct or deselect ${invalid} ${invalid === 1 ? "row" : "rows"}.` : summary, !!invalid);
   }
@@ -79,7 +88,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     list.replaceChildren(...draft.table.items.map(item => {
       const source = sourceRow(item.row);
       const fields = fieldsFor(item);
-      const result = reviewPracticeRep(fields, item.selection, draft.choices);
+      const result = reviewPracticeRep(fields, item.selection, draft.choices, draft.table.defaultDefense);
       item.result = result;
       const row = document.createElement("li");
       row.className = "practice-row practice-import-row";
@@ -114,14 +123,27 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     updateStatus();
   }
 
+  function matchingRows(link) {
+    const key = practiceImportMatchKey(fieldsFor(editing));
+    return draft.table.items.filter(item => {
+      if (item === editing || !item.included || item.result.rep?.play !== null) return false;
+      if (Object.values(item.selection).some(Boolean)) return false;
+      const fields = fieldsFor(item);
+      return practiceImportMatchKey(fields) === key && reviewPracticeRep(fields, link, draft.choices).rep?.play;
+    });
+  }
+
   function updateRowStatus() {
     const fields = controlValues(inputs);
     const selection = controlValues(links);
     links.offense.disabled = links.defense.disabled = Boolean(selection.matchup);
-    const result = reviewPracticeRep(fields, selection, draft.choices);
+    const result = reviewPracticeRep(fields, selection, draft.choices, draft.table.defaultDefense);
     const description = result.rep?.play ? reviewedCall(result.rep) : "Printable call. Choose a matchup to run this rep.";
     status("practice-import-row-status", result.errors.join(" ") || description, !!result.errors.length);
-    return result;
+    const matches = result.link ? matchingRows(result.link) : [];
+    batch.hidden = !matches.length;
+    batch.textContent = `Apply to ${matches.length + 1} matching rows`;
+    return { result, matches };
   }
 
   function clearScanPreview() {
@@ -135,8 +157,10 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
 
   function openRow(item) {
     editing = item;
-    const source = draft.workbook ? $("practice-import-sheet").value : draft.format;
-    $("practice-import-row-title").textContent = `Edit ${source} ${sourceRow(item.row)}`;
+    const fields = fieldsFor(item);
+    const sheet = draft.workbook ? $("practice-import-sheet").value + " " : "";
+    $("practice-import-row-title").textContent = `${fields.title.trim() || "Call name needed"} · ${sheet}${sourceRow(item.row)}`;
+    $("practice-import-row-details").open = item.row.needsCheck || !item.result.rep || Boolean(item.result.rep.play);
     clearScanPreview();
     const preview = draft.table.scanPreviews?.get(item.row.page);
     if (preview) {
@@ -145,7 +169,6 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
       image.src = URL.createObjectURL(preview);
       $("practice-import-scan").hidden = false;
     }
-    const fields = fieldsFor(item);
     const fieldGroup = $("practice-import-fields");
     fieldGroup.replaceChildren();
     inputs = Object.fromEntries(PRACTICE_IMPORT_FIELDS.map(([field, label]) => {
@@ -168,6 +191,8 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
 
   function showTable(table) {
     draft.table = table;
+    defaultDefense.value = table.defaultDefense;
+    $("practice-import-defense-field").hidden = false;
     const { headers, columns } = table;
     const group = $("practice-import-columns");
     group.replaceChildren();
@@ -194,14 +219,17 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     } catch (error) {
       draft.table = null;
       $("practice-import-mapping").hidden = true;
+      $("practice-import-defense-field").hidden = true;
       $("practice-import-rows").replaceChildren();
-      $("practice-import-save").disabled = true;
+      setImportDisabled(true);
       status("practice-import-status", error.message, true);
     }
   }
 
   function beginReview(name, format, table, workbook = null) {
     draft = { choices: practiceImportChoices(board(), book()), table: null, format, workbook, worksheets: new Map() };
+    defaultDefense.replaceChildren(new Option("Choose per row", ""),
+      ...choicePairs(draft.choices.defenses).map(([key, label]) => new Option(label, key)));
     $("practice-import-name").value = name.trim().slice(0, 70) || "Imported practice script";
     $("practice-import-title").textContent = REVIEW_TITLES[format];
     const skipped = table?.skippedPages ?? [];
@@ -238,16 +266,27 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
   $("practice-import-dialog").addEventListener("cancel", event => { event.preventDefault(); cancel(); });
   $("practice-import-name").addEventListener("input", updateStatus);
   $("practice-import-sheet").addEventListener("change", selectWorksheet);
+  defaultDefense.addEventListener("change", event => {
+    if (!draft?.table) return;
+    draft.table.defaultDefense = event.target.value;
+    renderRows();
+  });
   $("practice-import-row-back").addEventListener("click", backToReview);
   $("practice-import-row-dialog").addEventListener("cancel", event => { event.preventDefault(); backToReview(); });
   $("practice-import-row-form").addEventListener("input", updateRowStatus);
   $("practice-import-row-form").addEventListener("submit", event => {
     event.preventDefault();
-    if (!editing || updateRowStatus().errors.length) return;
+    if (!editing) return;
+    const { result, matches } = updateRowStatus();
+    if (result.errors.length) return;
     const fields = controlValues(inputs);
     const source = practiceImportFields(editing.row, draft.table.columns);
     editing.edits = Object.fromEntries(Object.entries(fields).filter(([field, value]) => source[field] !== value));
     editing.selection = controlValues(links);
+    if (event.submitter === batch && matches.length) {
+      editing.selection = result.link;
+      for (const item of matches) item.selection = result.link;
+    }
     renderRows();
     backToReview();
   });
@@ -257,7 +296,7 @@ export function mountPracticeImport({ board, book, show, back, complete }) {
     const script = makeScript($("practice-import-name").value);
     script.reps = draft.table.items.filter(item => item.included).map(item => ({ ...item.result.rep, id: crypto.randomUUID() }));
     draft = null;
-    complete(script);
+    complete(script, { previewCards: event.submitter === $("practice-import-preview") });
   });
 
   return {
