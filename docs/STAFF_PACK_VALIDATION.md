@@ -5,8 +5,8 @@ The device check uses the app from `f9886de`, one synthetic practice script and 
 | Check | Result so far |
 | --- | --- |
 | Automated suite | `npm run verify` passed 68 static asset checks, 136 tests and 9,360 formation matchups. Existing saved-play, replay and workspace compatibility fixtures remain in the suite. |
-| Browser and print output | Chromium opened the preview, imported the test file, switched periods and rotated the tablet-sized touch viewport. The selected headings, call sheet and staff download kept the original rep numbers. Generated PDF checks covered the scout card, call sheet and wristband. The Team pass wristband had all four codes and a 3.5 × 2 inch insert in print layout. |
-| Offline playback | In Chromium the already-loaded standalone Duo packet played and scrubbed with the browser context offline. |
+| Browser and print output | Chromium opened the preview, imported the test file, switched periods and rotated the tablet-sized touch viewport. The selected headings, call sheet and staff download kept the original rep numbers. Generated PDF checks covered the scout card, call sheet and wristband. The one-page Team pass wristband PDF contained codes 07, 11, 12 and 15. Its cut border measured 252 × 144 points, exactly 3.5 × 2 inches in the PDF. |
+| Offline playback | The already-loaded standalone Duo packet played and scrubbed in offline Chromium. A fresh offline Chromium session also rendered the downloaded HTML bytes, displayed the diagram and played and scrubbed the clip with no additional resource requests. Opening the downloaded file from iPad Files remains a device check. |
 | Physical iPad Safari and printer | Pending. Record both offline paths separately and measure the printed insert. |
 
 ## iPad and paper checklist
