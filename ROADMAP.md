@@ -77,8 +77,9 @@ Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble 
 
 Blocking v2 handles a delayed rush after a set shift when an attached helper can take over. Tested both high school hashes with matched five-man, six-man and single-block controls. Film shows the handoff, pickup and free-rusher cue. Independent coach grades are pending. [Delayed pressure review](README.md#review-delayed-pressure-pickups)
 
-- Next, test full slide against mirrored edge and inside pressures. Verify who handles the backside threat and when the back can help across the formation.
-- Test Duo against Even, Odd and Tite fronts. Check double-team ownership, help from free linemen, stunts, check-release, and combo exits when the first blocker has leverage and the linebacker becomes reachable.
+Blocking v3 gives the full-slide back the backside edge and a chance to help across once the backside clears. Tested the late edge, the inside pressure with a live edge, a matched coverage drop and drawn sets. Film marks the scan and pickup on both high school hashes. Independent coach grades are pending. [Full-slide review](README.md#review-full-slide-protection)
+
+- Next, test Duo against Even, Odd and Tite fronts. Check double-team ownership, help from free linemen, stunts, check-release, and combo exits when the first blocker has leverage and the linebacker becomes reachable.
 - Validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 

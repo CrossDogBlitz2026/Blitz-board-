@@ -1,4 +1,4 @@
-import { LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=57";
+import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=58";
 
 export const PROTECTIONS = {
   five: { name: "Auto half-slide (5)", slide: "half" },
@@ -302,6 +302,11 @@ function sortTwists(blockers, threats, context, time) {
 }
 
 
+function usesFullSlideScan(blocker, context) {
+  return context.blockingVersion >= FULL_SLIDE_BLOCKING_VERSION && context.front.scheme.slide === "full"
+    && blocker.player.id === "RB" && !blocker.drawnSet;
+}
+
 function takeBlock(blocker, threat, time, context, engage) {
   const rusher = threat.defender;
   blocker.marked = rusher;
@@ -309,8 +314,43 @@ function takeBlock(blocker, threat, time, context, engage) {
   blocker.fit = threat.fit;
   if (distance(blocker.pos, rusher.pos) <= CONTACT_REACH) {
     const latePickup = context.blockingVersion >= LATE_PICKUP_BLOCKING_VERSION && rusher.player.delay >= LATE_RUSH_DELAY;
-    engage(blocker, rusher, time, context, latePickup ? "pickup" : undefined);
+    engage(blocker, rusher, time, context, latePickup || usesFullSlideScan(blocker, context) ? "pickup" : undefined);
   }
+}
+
+function takeScanBlock(back, threat, context, time, engage, backside) {
+  const rusher = threat.defender;
+  if (back.marked !== rusher) {
+    const action = backside ? "RB scanned the backside for " : "RB cleared the backside and stepped across for ";
+    context.events.push({ time, text: action + context.label(rusher.player) + ".",
+      lineAction: "scan", links: [[back.player.id, rusher.player.id, true]] });
+  }
+  takeBlock(back, threat, time, context, engage);
+}
+
+function isBackside({ defender, lane }, { center, direction }) {
+  const width = (lane - center) * direction;
+  return width < -.55 || width <= .50 && (defender.player.x - center) * direction < -.55;
+}
+
+function scanBackside(back, defense, threats, assigned, context, time, engage) {
+  if (!back || back.opponent || back.nextThreat) return false;
+  const { center, direction } = context.front;
+  const relative = x => (x - center) * direction;
+  const tackle = context.play.offense.find(player => player.id === (direction > 0 ? "LT" : "RT"));
+  const edge = relative(tackle.x) + .45;
+  const own = threats.filter(threat => !threat.defender.blocked && isBackside(threat, context.front));
+  const target = own.find(threat => !assigned.has(threat.defender)
+    && Math.min(relative(threat.lane), relative(threat.defender.player.x)) <= edge
+    && Number.isFinite(fitCost(back, threat, context, time)));
+  if (target) {
+    takeScanBlock(back, target, context, time, engage, true);
+    assigned.add(target.defender);
+    return false;
+  }
+  // A defender still showing at the line can rush late. A visible drop clears the scan.
+  return !own.length && !defense.some(defender => !defender.blocked && relative(defender.pos[0]) < -.65
+    && relative(defender.pos[0]) >= -10.8 && defender.pos[1] <= 3.25 && (defender.velocity?.[1] ?? 0) <= .85);
 }
 
 function meetLateRush(blocker, rusher, passer) {
@@ -400,7 +440,7 @@ function buildSlideJobs(blockers, threats, context) {
   const slideLine = line.slice(edge ? 1 : 0);
   inside.forEach((threat, index) => set(slideLine[index], threat));
 
-  const back = blockers.find(blocker => blocker.player.role === "back");
+  const back = blockers.find(blocker => blocker.player.role === "back" && !usesFullSlideScan(blocker, context));
   if (front.scheme.slide !== "full" || !away) {
     const pickup = nearSide.find(t => !reserved.has(t.defender) && width(t) < 9.6);
     set(back, pickup);
@@ -452,6 +492,9 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
   const slide = slideAssignments(blockers, threats, context, time, engage);
   if (twist) slide.add(twist.loop.defender);
   for (const blocker of blockers) if (blocker.redirecting) slide.add(blocker.redirecting);
+  const scanBack = !context.scramble && front.scheme.slide === "full"
+    && blockers.find(blocker => usesFullSlideScan(blocker, context));
+  const mayHelpAcross = scanBackside(scanBack, defense, threats, slide, context, time, engage);
 
   for (const threat of threats) {
     const rusher = threat.defender;
@@ -459,17 +502,24 @@ export function coordinateProtection(blockers, defense, time, context, engage) {
     let choice = null;
     let best = Infinity;
     for (const blocker of blockers) {
-      if (blocker.opponent || blocker.nextThreat || blocker.followingPath) continue;
+      if (blocker === scanBack || blocker.opponent || blocker.nextThreat || blocker.followingPath) continue;
       const cost = fitCost(blocker, threat, context, time);
       if (cost >= best) continue;
       best = cost;
       choice = blocker;
     }
-    if (choice) takeBlock(choice, threat, time, context, engage);
-    else {
-      const redirect = redirectDouble(blockers, threat, context, time);
-      if (redirect) takeBlock(redirect.post, { ...threat, fit: redirect.fit }, time, context, engage);
+    if (choice) {
+      takeBlock(choice, threat, time, context, engage);
+      continue;
     }
+    const backside = scanBack && isBackside(threat, front);
+    if (scanBack && !scanBack.opponent && !scanBack.nextThreat && (mayHelpAcross || backside)
+        && Number.isFinite(fitCost(scanBack, threat, context, time))) {
+      takeScanBlock(scanBack, threat, context, time, engage, backside);
+      continue;
+    }
+    const redirect = redirectDouble(blockers, threat, context, time);
+    if (redirect) takeBlock(redirect.post, { ...threat, fit: redirect.fit }, time, context, engage);
   }
   if (current && !context.scramble) scanForHelp(blockers, threats, defense, context, time);
   else if (!current) lendHelp(blockers, threats, context, time);

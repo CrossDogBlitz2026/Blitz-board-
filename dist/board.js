@@ -5,41 +5,41 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel, alignPassCoverage, planMotion,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=57";
+} from "./simulation.js?rev=58";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded } from "./situation.js?rev=57";
-import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=57";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=57";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded, BLOCKING_VERSION, FULL_SLIDE_BLOCKING_VERSION } from "./situation.js?rev=58";
+import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=58";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=58";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=24";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=57";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=58";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES } from "./defense-book.js?rev=53";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=57";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=58";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=57";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=57";
+  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=58";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=58";
 import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=13";
 import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=56";
-import { PASS_HELP_RULES } from "./protection.js?rev=57";
-import { mountPractice } from "./practice-ui.js?rev=57";
-import { rpoApex } from "./rpo.js?rev=57";
-import { readPracticeLibrary } from "./practice.js?rev=57";
-import { readGamePlans } from "./game-plan.js?rev=57";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=57";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=57";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=57";
-import { mountCallLibrary } from "./call-library-ui.js?rev=57";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=57";
+import { PASS_HELP_RULES } from "./protection.js?rev=58";
+import { mountPractice } from "./practice-ui.js?rev=58";
+import { rpoApex } from "./rpo.js?rev=58";
+import { readPracticeLibrary } from "./practice.js?rev=58";
+import { readGamePlans } from "./game-plan.js?rev=58";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=58";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=58";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=58";
+import { mountCallLibrary } from "./call-library-ui.js?rev=58";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=58";
 import { coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=53";
-import { mountGamePlan } from "./game-plan-ui.js?rev=57";
-import { analyzeMatchups } from "./analysis.js?rev=57";
-import { readOrder } from "./quarterback.js?rev=57";
+import { mountGamePlan } from "./game-plan-ui.js?rev=58";
+import { analyzeMatchups } from "./analysis.js?rev=58";
+import { readOrder } from "./quarterback.js?rev=58";
 import { mountBoardShell } from "./board-shell.js?rev=41";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=57";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=58";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -2682,11 +2682,16 @@ function showLinePlan(open = true) {
   const editable = !recorded && !seriesRun;
   const lineStyle = COMBO_STYLES[plan?.style];
   const showControls = editable && Boolean(pass || lineStyle);
+  const back = atSnap.offense.find(player => player.id === "RB");
+  const scanBack = pass?.scheme.slide === "full" && (back.kind === "block" || protectionJob(atSnap, back.id))
+    && (recorded?.blockingVersion ?? BLOCKING_VERSION) >= FULL_SLIDE_BLOCKING_VERSION
+    && !blockingPath(back, atSnap).length;
   $("line-matchup").textContent = matchupName(setup);
   $("line-cue").textContent = pass
     ? pass.scheme.name + (pass.scheme.slide === "man"
       ? ". Work your matchup. Adjacent blockers can exchange a twist when both are in position."
-      : ". Slide " + (pass.direction < 0 ? "left" : "right") + " and protect your gap before helping.")
+      : ". Slide " + (pass.direction < 0 ? "left" : "right") + " and protect your gap before helping."
+        + (scanBack ? " The back scans " + (pass.direction < 0 ? "right" : "left") + " first." : ""))
     : readEdge && (recorded ? recorded.rpo : rpo)
       ? "QB reads " + defenderName(readEdge) + " for the give or keep." + (apex ? " On the pull, read " + defenderName(apex) + " for the bubble." : "")
       : apex ? "Inside-zone blocks on both answers. QB reads " + defenderName(apex) + " at the mesh."

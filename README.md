@@ -99,6 +99,15 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Compare who has each rush before and after the exchange. Grade the timing and who is in position separately from the outcome. Independent coach grades are pending. [Delayed-pressure regressions](tests/late-pressure.test.mjs)
 
+## Review full-slide protection
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The first three reps slide right from the left high school hash. Reps 4–6 slide left from the right hash. [Full-slide practice script](docs/examples/full-slide-coach-review.json)
+
+- Run **rep 1** and open **Film → Play breakdown**. Jump to the back's scan at **0.50 s** and his pickup of the backside end at **0.92 s**.
+- Run **reps 2 and 3** against the same alignment. In rep 2, the end rushes and RB stays on that side while the QB sees the free inside threat. In rep 3, the end drops and RB steps across for DT, meeting him at **1.23 s**. On the right hash in rep 6, the back picks up NT at **1.28 s**.
+
+You can also open **Tools → O-line** and tap the same scan and pickup events to highlight the back's assignment. Independent coach grades are pending. [Full-slide regressions](tests/full-slide.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
