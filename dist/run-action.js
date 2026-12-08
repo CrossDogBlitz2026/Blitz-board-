@@ -1,4 +1,4 @@
-import { COUNTER_BLOCKING_VERSION, DELAYED_RUN_FIT_BLOCKING_VERSION } from "./situation.js?rev=66";
+import { COUNTER_BLOCKING_VERSION, DELAYED_RUN_FIT_BLOCKING_VERSION } from "./situation.js?rev=67";
 
 const pullJobs = {
   power: { LG: "wrap" },

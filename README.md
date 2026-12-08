@@ -185,6 +185,15 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Independent coach grades are pending. [Check-release regressions](tests/check-release.test.mjs)
 
+## Review run fits against two tight ends
+
+Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Both tight ends are attached in Singleback Ace. Reps 1–2 use the left high school hash. Reps 3–4 use the right. [Two-tight-end review script](docs/examples/two-te-run-fits-coach-review.json)
+
+- **Reps 1 and 3, Wide Zone vs. 4–3 Under Box.** After running the rep, open **Run review**. The left end and Sam own the Left and Right D edges. Jump to the safety's Left C alley and to Will's Left A cutback at **0.22 s**.
+- **Reps 2 and 4, Counter Left vs. 3–4 Under Spill.** In **Run review**, jump to Jack's wrong-arm at **1.38 s**. SS is outside Jack on Left D force, Sam owns Right D, and Mike holds the Right B cutback with the ball still behind the line. The map shows Left C open with this call.
+
+Independent coach grades are pending. [Run-fit regressions](tests/two-te-run-fits.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

@@ -1,5 +1,5 @@
-import { finishRead, rpoBubbleWindow } from "./quarterback.js?rev=66";
-import { PLAY_VERSION, RPO_KEEP_PLAY_VERSION, RPO_PLAY_VERSION } from "./situation.js?rev=66";
+import { finishRead, rpoBubbleWindow } from "./quarterback.js?rev=67";
+import { PLAY_VERSION, RPO_KEEP_PLAY_VERSION, RPO_PLAY_VERSION } from "./situation.js?rev=67";
 
 export const RPO_PULL_TIME = .12;
 

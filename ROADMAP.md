@@ -95,8 +95,9 @@ Blocking v7 keeps the guard on a stunt penetrator until the free tackle is in ra
 
 Blocking v8 keeps a checking back available for visible, reachable late pressure and lets him release when the lane clears. Tested a paired safety rush and drop, a guard who can pick up his threat, a back without a release route, and a green dog who keys the back until contact. Four archived blocking v7 replays keep their original film. Independent coach grades are pending. [Check-release review](README.md#review-rb-check-release)
 
-- Next, test the fit map and backside responsibilities against two tight ends, including which defender owns the edge on each side.
-- Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Check that the first step, acceleration and recovery follow a coach-recognizable cue.
+Run-fit v8 places the weak safety in the 4–3 Under Box alley or on 3–4 Under Spill force against two attached tight ends. Tested both D edges, the backside cutback, the open C gap in the Spill look, a detached tight end, coach overrides and a set shift. Four archived run-fit v7 replays keep their original film. Independent coach grades are pending. [Two-tight-end review](README.md#review-run-fits-against-two-tight-ends)
+
+- Next, work on the first step, acceleration and recovery after the ball bends. Keep spill, force, contain, alley, cutback and pursuit readable in Film.
 
 ## 4. Professional coaching tools
 

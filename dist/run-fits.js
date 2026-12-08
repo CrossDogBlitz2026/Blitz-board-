@@ -1,4 +1,5 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION } from "./situation.js?rev=66";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
+  TWO_TE_RUN_FIT_VERSION } from "./situation.js?rev=67";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -107,10 +108,15 @@ function assignmentSide(player) {
 
 const relativeSide = (key, strength) => key.startsWith("strong") ? strength : -strength;
 const sideLabel = side => side < 0 ? "Left" : "Right";
+const weakSafety = player => player.role === "safety" && player.kind === "zone" && ["weakCurl", "weakFlat"].includes(player.frontZone);
+const underTwoEdges = (front, line, version) => version >= TWO_TE_RUN_FIT_VERSION && (front === "under" || front === "oddUnder")
+  && line.gaps.dLeft !== undefined && line.gaps.dRight !== undefined;
 
-function relativeCoverage(drawn, line) {
-  const player = !drawn.fixedAlignment && !drawn.path.length && ["strong", "weak"].includes(drawn.frontStart)
-    ? { ...drawn, x: safeX(line.center + Math.abs(drawn.x - line.center) * relativeSide(drawn.frontStart, line.strength)) }
+function relativeCoverage(drawn, line, twoEdges) {
+  const weakSupport = twoEdges && weakSafety(drawn) && (!drawn.runRole || drawn.runRole === "auto");
+  const start = drawn.frontStart ?? (weakSupport ? "weak" : undefined);
+  const player = !drawn.fixedAlignment && !drawn.path.length && ["strong", "weak"].includes(start)
+    ? { ...drawn, x: safeX(line.center + Math.abs(drawn.x - line.center) * relativeSide(start, line.strength)) }
     : drawn;
   if (typeof player.frontZone !== "string" || !/^(strong|weak)(Hook|Curl|Flat)$/.test(player.frontZone) || player.kind !== "zone") return player;
   const side = relativeSide(player.frontZone, line.strength);
@@ -195,13 +201,15 @@ function frontSpots(play, line) {
   return spots;
 }
 
-export function alignRunFront(play) {
-  if (runFitSettings(play).front === "drawn") return play.defense;
+export function alignRunFront(play, { version = RUN_FIT_VERSION } = {}) {
+  const { front } = runFitSettings(play);
+  if (front === "drawn") return play.defense;
   const line = lineGeometry(play.offense);
   const spots = frontSpots(play, line);
+  const twoEdges = underTwoEdges(front, line, version);
   const base = defensePackageID(play) !== "nickel";
   return play.defense.map(drawn => {
-    const player = relativeCoverage(drawn, line);
+    const player = relativeCoverage(drawn, line, twoEdges);
     const spot = spots[player.id];
     const held = player.fixedAlignment ?? Boolean(player.path.length);
     const coverageCheck = base && player.kind === "zone"
@@ -230,7 +238,7 @@ function snapFrontGap(player, line) {
   return Object.hasOwn(line.gaps, gap) ? gap : line.edgeGaps[gap.endsWith("Left") ? -1 : 1];
 }
 
-export function checkMotionFront(play, motion, { keepManAlignments = false } = {}) {
+export function checkMotionFront(play, motion, { keepManAlignments = false, version = RUN_FIT_VERSION } = {}) {
   if (!motion) return motion;
   const before = lineGeometry(play.offense);
   const line = lineGeometry(motion.offense);
@@ -238,17 +246,25 @@ export function checkMotionFront(play, motion, { keepManAlignments = false } = {
   const newEdge = sides.some(side => line.gaps[line.edgeGaps[side]] !== before.gaps[before.edgeGaps[side]]);
   if (!newStrength && !newEdge) return motion;
 
-  const adjust = motion.hold && play.motion.response !== "hold" && runFitSettings(play).front !== "drawn";
-  const snapped = adjust ? alignRunFront({ ...play, offense: motion.offense, defense: motion.defense }) : motion.defense;
+  const { front } = runFitSettings(play);
+  const adjust = motion.hold && play.motion.response !== "hold" && front !== "drawn";
+  const snapped = adjust ? alignRunFront({ ...play, offense: motion.offense, defense: motion.defense }, { version }) : motion.defense;
+  const twoEdges = underTwoEdges(front, line, version);
+  const atSet = adjust && twoEdges ? motion.frame(-motion.hold).defense : null;
   const shifted = [];
   const defense = motion.defense.map((player, index) => {
     const automatic = player.kind === "blitz" && !player.path.length && !player.rushGapOverride;
-    const under = runFitSettings(play).front === "oddUnder" && !player.path.length
-      && (player.role === "linebacker" || player.frontZone || player.frontStart);
+    const oddUnderSupport = front === "oddUnder" && (player.role === "linebacker" || player.frontZone || player.frontStart);
+    const support = !player.path.length && (oddUnderSupport || (twoEdges && weakSafety(player)));
     const eligible = !player.fixedAlignment && !(keepManAlignments && player.kind === "man")
-      && (under || automatic && (player.role === "front" || player.frontRushX !== undefined));
-    const snap = adjust && eligible ? snapped[index] : player;
-    if (snap.x !== player.x || snap.y !== player.y) shifted.push([index, snap]);
+      && (support || automatic && (player.role === "front" || player.frontRushX !== undefined));
+    let snap = adjust && eligible ? snapped[index] : player;
+    const setOrigin = atSet && weakSafety(player) && snap.x !== player.x ? atSet[index] : null;
+    if (setOrigin) {
+      const reach = player.speed * motion.hold;
+      snap = { ...snap, x: clamp(snap.x, setOrigin[0] - reach, setOrigin[0] + reach) };
+    }
+    if (setOrigin || snap.x !== player.x || snap.y !== player.y) shifted.push([index, snap, setOrigin]);
     const gap = snapFrontGap(snap, line);
     if (!gap || !automatic) return snap;
     return { ...snap, frontFitGap: gap,
@@ -263,8 +279,9 @@ export function checkMotionFront(play, motion, { keepManAlignments = false } = {
     frame(time) {
       const frame = motion.frame(time);
       const step = clamp(1 + time / motion.hold, 0, 1);
-      for (const [index, player] of shifted) {
-        const [x, y] = frame.defense[index];
+      if (!step) return frame;
+      for (const [index, player, setOrigin] of shifted) {
+        const [x, y] = setOrigin ?? frame.defense[index];
         frame.defense[index] = [x + (player.x - x) * step, y + (player.y - y) * step];
       }
       return frame;
@@ -318,7 +335,7 @@ export function runFitPlan(play, { readID, prepared = false, backManRules = true
   const line = lineGeometry(play.offense);
   const { center, gaps, strength, edgeGaps } = line;
   const { front, edge } = runFitSettings(play);
-  const defense = prepared ? play.defense : alignRunFront(play);
+  const defense = prepared ? play.defense : alignRunFront(play, { version });
   const odd = defensePackageID(play) === "odd34";
   const readFits = version >= 2;
   readID = optionReadDefender({ ...play, defense }, readID);
@@ -411,12 +428,14 @@ export function runFitPlan(play, { readID, prepared = false, backManRules = true
     const side = signed(gaps[gap] - center);
     put(p, "gap", side, gap);
   }
-  if (front === "oddUnder") {
+  const twoEdges = underTwoEdges(front, line, version);
+  if (front === "oddUnder" || twoEdges) {
     const weak = -strength;
     const outside = gapName("c", weak);
     if (outside !== edgeGaps[weak] && !claimed.has(outside)) {
       const safety = sortFrom(defense.filter(p => !jobs.has(p.id) && p.role === "safety"
         && p.kind === "zone" && p.y <= 14 && assignmentSide(p) === weak
+        && (!twoEdges || (p.x - center) * weak > 0)
         && ["curl", "flat", "hook"].some(zone => p.zone?.startsWith(zone))), gaps[outside])[0];
       if (safety) {
         put(safety, "alley", weak, outside);
@@ -470,6 +489,15 @@ export function startRunFits(play, context) {
   if (plan.version >= 2) for (const job of plan.jobs.values()) job.landmark = fitLandmark(job);
   const unit = { ...plan, events: context.events, notes: [], logged: new Set(), flow: null, contact: null, spill: null, label: context.label };
   emit(unit, 0, RUN_FRONTS[plan.front].name + " · " + RUN_EDGES[plan.edge].name + ".");
+  if (underTwoEdges(plan.front, plan, plan.version)) {
+    const safety = [...plan.jobs.values()].find(job => weakSafety(job.player) && job.side === -plan.strength
+      && (job.role === "force" || job.role === "alley" && job.gap));
+    if (safety) {
+      const gap = RUN_GAPS[safety.gap].name;
+      const assignment = safety.role === "force" ? gap + " force" : "the " + gap + " alley";
+      emit(unit, 0, unit.label(safety.player) + " has " + assignment + ".", safety.player, safety.landmark);
+    }
+  }
   return unit;
 }
 

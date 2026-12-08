@@ -1,19 +1,19 @@
-import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=66";
-import { gameSituation, hashOffset } from "./situation.js?rev=66";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=66";
-import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=66";
-import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=66";
-import { planRunLine } from "./run-blocking.js?rev=66";
-import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=66";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=67";
+import { gameSituation, hashOffset } from "./situation.js?rev=67";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=67";
+import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=67";
+import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=67";
+import { planRunLine } from "./run-blocking.js?rev=67";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=67";
 import { defenderName } from "./defense-personnel.js?rev=26";
-import { rpoApex, rpoEnabled } from "./rpo.js?rev=66";
+import { rpoApex, rpoEnabled } from "./rpo.js?rev=67";
 
 const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
 
 export function scoutAssignments(play, replay = null) {
   const aligned = { ...play, defense: replay?.legacyCoverage ? play.defense : alignCoverage(play) };
-  const linedUp = { ...aligned, defense: replay?.legacyRun ? aligned.defense : alignRunFront(aligned) };
+  const linedUp = { ...aligned, defense: replay?.legacyRun ? aligned.defense : alignRunFront(aligned, { version: replay?.runFitVersion }) };
   const prepared = { ...linedUp, defense: alignPassCoverage(linedUp, replay ?? undefined) };
   const motion = planMotion(prepared, replay ?? undefined);
   const snap = motion ? { ...prepared, offense: motion.offense, defense: motion.defense } : prepared;

@@ -179,3 +179,11 @@ for (const { name, setup, replay, digest } of checkReleaseReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const twoTEReplays = JSON.parse(readFileSync(new URL("fixtures/v7-two-te-run-fit-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of twoTEReplays.cases) {
+  test(`saved run-fit v7 Under front keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.runFitVersion, 7);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

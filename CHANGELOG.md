@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Against two attached tight ends, Under fronts align the weak safety for his alley or force assignment. Run review shows his landmark and any open gap. Added four high school hash reps and preserved run-fit v7 film.
 - A checking back holds for a reachable rusher coming downhill and releases when his lane clears. Film records the threat, pickup or release. Added paired safety rush and drop reps on both high school hashes.
 - A free lineman can step into contact before taking a stunt penetrator. O-line review shows when the released blocker sets for the looper and when he makes contact.
 - Run blockers can now take a delayed blitzer when he steps into his fit. Lead timing checks whether the blocker actually reaches the turn after delayed contact. Added Wing Power and Fullback Insert Zone review reps on both high school hashes.
