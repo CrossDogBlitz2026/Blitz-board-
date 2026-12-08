@@ -1,22 +1,23 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=65";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=66";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
-  DELAYED_RUN_FIT_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=65";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=65";
+  DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=66";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=66";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=65";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=65";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=66";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=66";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=65";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=66";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
   runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=65";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=65";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=65";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=66";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=66";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=66";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=65";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=66";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -715,6 +716,7 @@ function pursuitShed(defender, context, time) {
 }
 
 function engage(blocker, defender, time, context, lineAction) {
+  const stayedOnCheck = blocker === context.checkBack && !blocker.tookBlock;
   let hold = blocker.player.role === "line" ? 2.25 : blocker.player.position === "TE" ? 1.43 : 1.24;
   const leverage = Math.abs(blocker.pos[0] - defender.pos[0]);
   if (context.isRun || context.rpo || blocker.screenEscort) hold -= .42;
@@ -728,8 +730,8 @@ function engage(blocker, defender, time, context, lineAction) {
   defender.hasBeenBlocked = true;
   blocker.opponent = defender;
   blocker.tookBlock = true;
-  context.events.push({ time, text: blocker.player.label + " picked up " + label(defender.player) + ".",
-    ...(lineAction ? { lineAction, links: [[blocker.player.id, defender.player.id]] } : {}) });
+  context.events.push({ time, text: blocker.player.label + " picked up " + label(defender.player) + (stayedOnCheck ? " and stayed in." : "."),
+    ...(lineAction || stayedOnCheck ? { lineAction: lineAction || "pickup", links: [[blocker.player.id, defender.player.id]] } : {}) });
 }
 
 function runBlockAnchor(blocker, defender, context, leverage) {
@@ -1025,7 +1027,8 @@ function readBackProtection(context, dogs, time) {
     if (defender.greenDog || !protecting) continue;
     const block = back.opponent?.blocked;
     const engaged = block?.blocker === back && time >= block.start + .10;
-    const stayed = time >= 1.23 && back.pos[1] < -1.2;
+    const stillChecking = context.checkBack === back && !back.tookBlock;
+    const stayed = !stillChecking && time >= 1.23 && back.pos[1] < -1.2;
     if ((!engaged && !stayed) || distance(back.pos, defender.pos) > 9.3) continue;
     defender.greenDog = true;
     defender.addedToRush = true;
@@ -1217,8 +1220,11 @@ export function simulate(setup, {
     { legacyReads: !liveCoverageReads, coordinatedCaps: currentCoverage,
       matchExchanges: liveCoverageReads && coverageVersion >= 6, boxCarryNeedsLeverage: liveCoverageReads && coverageVersion >= 7,
       readPoachWheels: liveCoverageReads && coverageVersion >= 9, holdRipCrossers: liveCoverageReads && coverageVersion >= 10 });
-  const checkRelease = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
+  const calledCheck = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
+  const liveCheck = calledCheck && blockingVersion >= CHECK_RELEASE_BLOCKING_VERSION;
+  const checkRelease = calledCheck && (!liveCheck || carrier.player.path.length > 0);
   let checkComplete = false;
+  let checkThreat = null;
   let escortsReleased = false;
   let ballExchanged = false;
   let ball = [...snap.pos];
@@ -1232,7 +1238,7 @@ export function simulate(setup, {
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, runFitVersion, coverageVersion, fake: play.personnel === "00" ? 0 : preset.fake,
     pass: null, scramble: null, catchRun: null, takeaway: null, front, label, events, qbPlan, variation, roll, coverage, liveCoverageReads, backManRules,
-    blockingVersion, playVersion, rpo };
+    blockingVersion, playVersion, rpo, ...(liveCheck && checkRelease ? { checkBack: carrier } : {}) };
   const contact = hasPassRoutes ? startSnapContact(context, defense, screen) : null;
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
   context.runFits = runFits;
@@ -1280,6 +1286,7 @@ export function simulate(setup, {
     const name = front.scheme.slide === "man" ? "5-0 man" : (front.scheme.slide === "full" ? "Full" : "Half") + " slide " + direction;
     events.push({ time: 0, text: name + (front.point ? " · point " + label(front.point) : "") + " · " + blockers.length + " in protection." });
   }
+  if (liveCheck && !checkRelease) events.push({ time: 0, text: "RB stayed in protection with no release route drawn.", lineAction: "check" });
 
   let lastTick = 0;
   function record() {
@@ -1376,15 +1383,29 @@ export function simulate(setup, {
     if (checkRelease && !checkComplete && time >= 1.12 && !pass && !scramble) {
       if (carrier.tookBlock) {
         checkComplete = true;
-        events.push({ time, text: "RB stayed in after taking a rusher." });
-      } else if (!carrier.nextThreat) {
-        checkComplete = true;
-        carrier.isBlocking = false;
-        blockers.splice(blockers.indexOf(carrier), 1);
-        movers.push(carrier);
-        const spot = { x: carrier.pos[0], y: carrier.pos[1] };
-        snapped.set("RB", makeSampler(spot, carrier.player.path, carrier.speed, time));
-        events.push({ time, text: carrier.player.path.length ? "RB checked for pressure and released." : "RB found no immediate rusher." });
+        if (!liveCheck) events.push({ time, text: "RB stayed in after taking a rusher." });
+      } else {
+        const threat = carrier.nextThreat || (liveCheck ? closingCheckRush(carrier, blockers, defense, context, time) : null);
+        if (threat) {
+          if (liveCheck && checkThreat !== threat) {
+            checkThreat = threat;
+            events.push({ time, text: "RB held his check for " + label(threat.player) + ".",
+              lineAction: "check", links: [["RB", threat.player.id, true]] });
+          }
+        } else {
+          checkComplete = true;
+          carrier.isBlocking = false;
+          blockers.splice(blockers.indexOf(carrier), 1);
+          movers.push(carrier);
+          const spot = { x: carrier.pos[0], y: carrier.pos[1] };
+          snapped.set("RB", makeSampler(spot, carrier.player.path, carrier.speed, time));
+          const handled = checkThreat?.blocked?.blocker;
+          if (liveCheck) events.push({ time,
+            text: handled ? "RB released after " + handled.player.label + " picked up " + label(checkThreat.player) + "."
+              : "RB cleared the protection lane and released.",
+            lineAction: "release", fit: { id: "RB", team: "offense", point: [...carrier.pos] } });
+          else events.push({ time, text: carrier.player.path.length ? "RB checked for pressure and released." : "RB found no immediate rusher." });
+        }
       }
     }
     if (!context.takeaway) for (const blocker of blockers) {

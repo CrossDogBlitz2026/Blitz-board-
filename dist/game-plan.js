@@ -1,8 +1,8 @@
-import { installName } from "./formation-library.js?rev=65";
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, stockDefense, simulate } from "./simulation.js?rev=65";
+import { installName } from "./formation-library.js?rev=66";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, createPlay, stockDefense, simulate } from "./simulation.js?rev=66";
 import { QUICK_PRESSURE_TIME, dropbackPressure } from "./rep-stats.js?rev=23";
-import { bookMatchup, callName } from "./call-library.js?rev=65";
-import { applyHash, playSucceeded } from "./situation.js?rev=65";
+import { bookMatchup, callName } from "./call-library.js?rev=66";
+import { applyHash, playSucceeded } from "./situation.js?rev=66";
 import { csvRows, csvKey, csvHash, csvSpot } from "./csv.js?rev=29";
 
 export const LOOK_LIMIT = 120;

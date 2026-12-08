@@ -1,5 +1,5 @@
-import { practiceDocumentTable } from "./practice-document-table.js?rev=65";
-import { scannedPracticePage } from "./practice-scan-text.js?rev=65";
+import { practiceDocumentTable } from "./practice-document-table.js?rev=66";
+import { scannedPracticePage } from "./practice-scan-text.js?rev=66";
 
 const MAX_SIDE = 2300;
 const MAX_PIXELS = 3_800_000;
@@ -157,7 +157,7 @@ export async function readPracticeDocument(file, format, { signal, progress }) {
 
   try {
     if (format === "PDF") {
-      const [{ readPracticePDF }, data] = await Promise.all([import("./practice-pdf.js?rev=65"), file.arrayBuffer()]);
+      const [{ readPracticePDF }, data] = await Promise.all([import("./practice-pdf.js?rev=66"), file.arrayBuffer()]);
       return await readPracticePDF(data, signal, scanPage);
     }
     label = "Scanning practice photo";

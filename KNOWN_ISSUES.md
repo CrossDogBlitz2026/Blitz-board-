@@ -31,6 +31,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | An automatic jet bump pulls a box linebacker out of his run fit | tests/jet-run-fits.test.mjs |
 | Lead timing counts a block short of its turn or run blockers miss a defender who leaves his blitz delay | tests/delayed-run-fits.test.mjs |
 | The guard passes off a stunt before the free tackle reaches contact | tests/stunt-pickup.test.mjs |
+| A checking back releases before a visible late rusher reaches the protection lane | tests/check-release.test.mjs |
 | Defenders abandon fit or stop following a runner | tests/run-fits.test.mjs and tests/assignment-discipline.test.mjs |
 | Coverage reacts to the wrong route combination | tests/coverage.test.mjs and tests/assignment-discipline.test.mjs |
 | Set motion or formation strength fails to shift responsibilities | tests/run-fits.test.mjs and tests/formation-installs.test.mjs |

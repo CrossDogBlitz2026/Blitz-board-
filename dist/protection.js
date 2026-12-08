@@ -1,4 +1,4 @@
-import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION, TWIST_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=65";
+import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION, TWIST_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=66";
 
 export const PROTECTIONS = {
   five: { name: "Auto half-slide (5)", slide: "half" },
@@ -22,6 +22,8 @@ const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const LATE_RUSH_DELAY = .35;
 const CONTACT_REACH = 1.35;
+const PROTECTION_THREAT_DEPTH = 10.5;
+const BACK_FIT_WIDTH = 6.25;
 
 export function rushActive(athlete, time) {
   return Boolean(athlete.greenDog) || athlete.player.kind === "blitz" && !athlete.chuck && time >= (athlete.player.delay || 0);
@@ -72,7 +74,7 @@ function liveThreats(defense, time, passer, front) {
   for (const defender of defense) {
     if (!rushActive(defender, time)) continue;
     const [x, y] = defender.pos;
-    if (y > 10.5 || Math.abs(x - passer[0]) > 17) continue;
+    if (y > PROTECTION_THREAT_DEPTH || Math.abs(x - passer[0]) > 17) continue;
     const intent = defender.intent || passer;
     const anticipate = clamp((intent[0] - x) * .33, -1.35, 1.35);
     const lane = x + anticipate;
@@ -149,7 +151,7 @@ function fitCost(blocker, threat, context, time) {
   const setDx = Math.abs(blocker.setPoint[0] - lane);
   const sideMismatch = flank(blocker.player.x - center) !== flank(lane - center);
   const slideHelp = scheme.slide !== "man" && (scheme.slide === "full" || time >= .30);
-  const allowedWidth = blocker.player.role === "back" ? 6.25 : blocker.player.role !== "line" ? 3.65 : slideHelp ? 5.15 : 3.45;
+  const allowedWidth = blocker.player.role === "back" ? BACK_FIT_WIDTH : blocker.player.role !== "line" ? 3.65 : slideHelp ? 5.15 : 3.45;
   if (setDx > allowedWidth) return Infinity;
   if (blocker.player.role === "line" && Math.abs(blocker.player.x - center) >= 4.2 && sideMismatch
       && (scheme.slide === "man" || Math.abs(lane - center) > 2.8)) return Infinity;
@@ -378,6 +380,23 @@ function meetLateRush(blocker, rusher, passer) {
     if (arrival + .05 < timeToQb * share) return point;
   }
   return null;
+}
+
+export function closingCheckRush(back, blockers, defense, context, time) {
+  const passer = context.quarterback.pos;
+  const [scanX] = back.setPoint;
+  // Give a visible downhill rush time to reach the scan lane if the line still needs help.
+  const horizon = .35;
+  const closing = defense.filter(defender => {
+    const [x, y] = defender.pos;
+    const [vx, vy] = defender.velocity || [0, 0];
+    return rushActive(defender, time) && !defender.blocked && vy < -2.0
+      && y + vy * horizon <= PROTECTION_THREAT_DEPTH && Math.abs(x + vx * horizon - scanX) <= BACK_FIT_WIDTH
+      && meetLateRush(back, defender, passer)
+      && !blockers.some(blocker => blocker !== back && blocker.nextThreat === defender && meetLateRush(blocker, defender, passer));
+  });
+  const arrival = defender => distance(defender.pos, passer) / defender.speed;
+  return closing.sort((a, b) => arrival(a) - arrival(b))[0];
 }
 
 function redirectDouble(blockers, threat, context, time) {

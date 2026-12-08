@@ -93,8 +93,10 @@ Blocking v6 lets a blocker take a defender who leaves his blitz delay on a run k
 
 Blocking v7 keeps the guard on a stunt penetrator until the free tackle is in range. O-line review shows the setup for the looping end and the actual pickup. Tested the same T/E stunt on both high school hashes, a wider drawn tackle set and one-on-one blocks that can exchange the stunt. Two archived blocking v6 films keep their original replays. Independent coach grades are pending. [Stunt pickup review](README.md#review-a-tackle-end-stunt)
 
-- Next, extend the front comparisons to back check-release assignments. Compare a back who takes a late threat with a back who releases after his lane clears.
-- Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
+Blocking v8 keeps a checking back available for visible, reachable late pressure and lets him release when the lane clears. Tested a paired safety rush and drop, a guard who can pick up his threat, a back without a release route, and a green dog who keys the back until contact. Four archived blocking v7 replays keep their original film. Independent coach grades are pending. [Check-release review](README.md#review-rb-check-release)
+
+- Next, test the fit map and backside responsibilities against two tight ends, including which defender owns the edge on each side.
+- Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Check that the first step, acceleration and recovery follow a coach-recognizable cue.
 
 ## 4. Professional coaching tools
 

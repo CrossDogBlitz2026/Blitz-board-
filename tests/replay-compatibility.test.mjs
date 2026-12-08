@@ -171,3 +171,11 @@ for (const { name, setup, replay, digest } of stuntReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const checkReleaseReplays = JSON.parse(readFileSync(new URL("fixtures/v7-check-release-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of checkReleaseReplays.cases) {
+  test(`saved blocking v7 check-release keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 7);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

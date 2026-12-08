@@ -176,6 +176,15 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Independent coach grades are pending. [Stunt pickup regressions](tests/stunt-pickup.test.mjs)
 
+## Review RB check-release
+
+Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Both looks use Play-action Yankee against the same Tampa 2 alignment with **RB check-release**. Reps 1–2 use the left high school hash. Reps 3–4 use the right. [Check-release script](docs/examples/check-release-coach-review.json)
+
+- **Reps 1 and 3, safety rushes.** In **Tools → O-line**, jump to **1.13 s** to see the back hold his check for the safety already coming downhill. At **2.27 s**, the back picks him up and stays in.
+- **Reps 2 and 4, safety drops.** In **Film**, jump to **1.13 s** to see the back release with the lane clear. Follow him into the outlet and watch the QB find him underneath.
+
+Independent coach grades are pending. [Check-release regressions](tests/check-release.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
