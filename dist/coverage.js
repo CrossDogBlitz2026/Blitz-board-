@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=53";
-import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=71";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=71";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=71";
+import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=72";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=72";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=72";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -9,6 +9,10 @@ const sideOf = value => value < 0 ? "left" : "right";
 const direction = side => side === "left" ? -1 : 1;
 const namedSide = side => side === "left" ? "Left" : "Right";
 const otherSide = side => side === "left" ? "right" : "left";
+const wheelMatches = {
+  palms: { index: 1, safety: "palmsSafety", trap: "palmsCorner", name: "Palms" },
+  stubbie: { index: 2, safety: "specialSafety", trap: "specialApex", name: "Special" }
+};
 
 function formationRead(play) {
   const { left, right } = receiverDistribution(play.offense);
@@ -139,7 +143,7 @@ export function coveragePlan(play) {
 export function startCoverage(play, offense, defense, events, label,
   { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads,
     boxCarryNeedsLeverage = matchExchanges, readPoachWheels = matchExchanges, holdRipCrossers = matchExchanges,
-    readPalmsWheels = matchExchanges } = {}) {
+    readPalmsWheels = matchExchanges, readSpecialWheel = matchExchanges } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
     [athlete.player.id, { athlete, at: [...athlete.pos], vx: 0, vy: 0, branch: null }]));
@@ -152,9 +156,11 @@ export function startCoverage(play, offense, defense, events, label,
   if (read.text) emit({ notes, events }, 0, read.text + ".", []);
   const { front, goal } = gameSituation(play);
   const poachWheel = readPoachWheels && read.pattern === "poach" && read.checks ? read[read.strong][2].id : null;
-  const palmsWheels = readPalmsWheels && read.pattern === "palms" ? new Set([read.left[1]?.id, read.right[1]?.id]) : null;
+  const wheelMatch = (readPalmsWheels && read.pattern === "palms" || readSpecialWheel && read.pattern === "stubbie" && read.checks)
+    ? wheelMatches[read.pattern] : null;
+  const wheelRoutes = wheelMatch && new Set([read.left[wheelMatch.index]?.id, read.right[wheelMatch.index]?.id]);
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
-    front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, poachWheel, palmsWheels,
+    front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, poachWheel, wheelMatch, wheelRoutes,
     holdRipCrossers: holdRipCrossers && read.pattern === "ripLiz", releases: new Set() };
 }
 
@@ -182,13 +188,13 @@ function declare(unit, track, elapsed, threshold, time) {
   if (!track.branch && y >= threshold && (unit.legacyReads || track.vy > Math.max(1.3, Math.abs(track.vx) * .62))) track.branch = "up";
   if (!track.branch && y >= 1.8 && Math.hypot(track.vx, track.vy) < 1.3) track.branch = "sit";
   // Keep the out release and observe the turn as a separate read.
-  const palms = unit.palmsWheels?.has(athlete.player.id);
-  if ((athlete.player.id === unit.poachWheel || palms) && !track.turnedUp && track.branch === "out" && !athlete.chip
+  const wheelMatch = unit.wheelRoutes?.has(athlete.player.id) && unit.wheelMatch;
+  if ((athlete.player.id === unit.poachWheel || wheelMatch) && !track.turnedUp && track.branch === "out" && !athlete.chip
     && y >= Math.min(3.6, threshold) && track.vy > Math.max(3, Math.abs(track.vx) * 1.25)) {
     track.turnedUp = true;
-    const corner = palms && unit.units.find(p => p.coverage.key === "palmsCorner" && p.matched === athlete.player.id);
-    if (corner) emit(unit, time, unit.label(corner.player) + " turns with " + athlete.player.label + " after the Palms trap.",
-      [[corner.player.id, athlete.player.id]]);
+    const trap = wheelMatch && unit.units.find(p => p.coverage.key === wheelMatch.trap && p.matched === athlete.player.id);
+    if (trap) emit(unit, time, unit.label(trap.player) + " turns with " + athlete.player.label + " after the " + wheelMatch.name + " trap.",
+      [[trap.player.id, athlete.player.id]]);
   }
 }
 
@@ -432,18 +438,19 @@ function legacyUnderneath(unit, defender, base, time) {
   return [x + Math.sign(unit.read.center - x) * .65, Math.max(3.8, y + .68)];
 }
 
-function palmsVerticalGoal(unit, defender, matched) {
-  if (!unit.palmsWheels) return null;
+function wheelCoverageGoal(unit, defender, matched) {
+  if (!unit.wheelMatch) return null;
+  const { index, safety, trap } = unit.wheelMatch;
   const job = defender.coverage;
-  const [one, two] = unit.read[job.side];
-  if (job.key !== "palmsCorner" && job.key !== "palmsSafety") return null;
-  const wheel = receiver(unit, two?.id);
+  if (job.key !== trap && job.key !== safety) return null;
+  const group = unit.read[job.side];
+  const wheel = receiver(unit, group[index]?.id);
   if (!wheel?.turnedUp) return null;
-  const capOutside = job.key === "palmsSafety" && job.technique === "cap" && defender.matched === one?.id;
-  if (!capOutside && !(job.key === "palmsCorner" && matched === wheel)) return null;
+  const capPrimary = job.key === safety && job.technique === "cap" && defender.matched === group[index - 1]?.id;
+  if (!capPrimary && !(job.key === trap && matched === wheel)) return null;
 
   const [x, y] = matched.athlete.pos;
-  const helping = job.palmsHelp === wheel.athlete.player.id;
+  const helping = job.wheelHelp === wheel.athlete.player.id;
   const shade = helping ? clamp((wheel.athlete.pos[0] - x) * .30, -2.65, 2.65) : 0;
   const depth = helping ? Math.max(y, wheel.athlete.pos[1]) : y;
   const pace = Math.max(0, matched.vy, helping ? wheel.vy : 0);
@@ -457,8 +464,8 @@ export function coverageGoal(unit, defender, time) {
   const base = zoneAnchor(defender.player, job.zone);
   const matched = receiver(unit, defender.matched);
   if (matched) {
-    const palms = palmsVerticalGoal(unit, defender, matched);
-    if (palms) return palms;
+    const wheel = wheelCoverageGoal(unit, defender, matched);
+    if (wheel) return wheel;
     const [x, y] = matched.athlete.pos;
     const deep = job.technique === "cap" || job.key === "poach" || job.key === "specialSafety";
     return [x + Math.sign(unit.read.center - x) * .5 + matched.vx * .061, y + (deep ? 1.08 : .66) + Math.max(0, matched.vy) * .048];
@@ -488,8 +495,8 @@ export function coverageLinks(unit) {
 }
 
 export function zoneLinks(unit) {
-  return unit.units.filter(player => player.coverage.palmsHelp || !player.matched && player.coverage.focus)
-    .map(player => [player.player.id, player.coverage.palmsHelp || player.coverage.focus, player.coverage.technique]);
+  return unit.units.filter(player => player.coverage.wheelHelp || !player.matched && player.coverage.focus)
+    .map(player => [player.player.id, player.coverage.wheelHelp || player.coverage.focus, player.coverage.technique]);
 }
 
 export function coverageReview(unit) {

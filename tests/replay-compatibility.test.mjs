@@ -219,3 +219,11 @@ for (const { name, setup, replay, digest } of palmsReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const splitFieldWheelReplays = JSON.parse(readFileSync(new URL("fixtures/v12-wheel-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of splitFieldWheelReplays.cases) {
+  test(`saved coverage v12 keeps its original wheel review film (${name})`, () => {
+    assert.equal(replay.coverageVersion, 12);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

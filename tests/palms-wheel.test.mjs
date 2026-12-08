@@ -118,10 +118,10 @@ test("a trapped corner still in contact gives Palms no release cue", () => {
 });
 
 test("the safety helping on the wheel can break once the pass is in flight", () => {
-  const defender = { player: { kind: "zone", role: "safety" }, matched: "Z", pos: [8, 14], coverage: { palmsHelp: "Y" } };
+  const defender = { player: { kind: "zone", role: "safety" }, matched: "Z", pos: [8, 14], coverage: { wheelHelp: "Y" } };
   const pass = { start: 1.6, receiver: { player: { id: "Y" } }, targetPoint: [7.6, 13.3] };
   assert.equal(breaksOnPass(defender, pass, 1.75), false);
   assert.equal(breaksOnPass(defender, pass, 1.92), true);
-  defender.coverage.palmsHelp = null;
+  defender.coverage.wheelHelp = null;
   assert.equal(breaksOnPass(defender, pass, 1.92), false);
 });

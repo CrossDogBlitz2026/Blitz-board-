@@ -59,6 +59,16 @@ Import **Palms and the late out-and-up** through **Practice → Script settings 
 
 Grade the initial trap, the safety's depth on No. 1 and the corner's arrival on the wheel separately from the pass result. Independent coach grades are pending. [Palms regression tests](../tests/palms-wheel.test.mjs)
 
+## Review the Trips Special out-and-up
+
+Import **Trips Special · Seam and late wheel** through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The drawn Gun Trips reps mirror to the wide side from the offense's 30-yard line. No. 1 runs a go, No. 2 runs a seam and No. 3 breaks out. On the wheel reps No. 3 turns up, then widens to keep the vertical routes apart. All six use seed 27 and coverage v13. [Six-rep Trips Special script](examples/special-wheel-coach-review.json)
+
+- **Reps 1 and 4, out-and-up.** In **Coverage → Film events**, start at the nickel's trap at **0.47 s**. The safety stays on No. 2 and shades the wheel at **1.63 s** on the left or **1.80 s** on the right. Jump to the handoff at **1.88 s** on the left or **1.97 s** on the right. The nickel is over No. 3 and the safety still has No. 2.
+- **Reps 2 and 5, flat out.** Start at the same trap. No. 3 stays flat while the safety carries the seam.
+- **Reps 3 and 6, nickel locked on No. 2.** Jump to the same wheel shade as in the first pair. The nickel keeps his called lock and the safety stays over No. 2 with help on the wheel.
+
+Grade the initial trap, the safety's depth on the seam and the nickel's angle separately from the pass result. Independent coach grades are pending. [Trips Special regression tests](../tests/special-wheel.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |
@@ -67,7 +77,7 @@ Grade the initial trap, the safety's depth on No. 1 and the corner's arrival on 
 | Trips Sail vs. Cover 3 Match · Rip/Liz | Fast No. 3 pulls the seam defender out. The post caps No. 2 while the hook gains leverage on that seam. | A hook with the correct match but still underneath the seam leaves the post on No. 2. |
 | Bunch Switch Verticals vs. Bunch Box | The inside safety caps the point's live inside stem. Once the outside corner takes that route and reaches its top shoulder, the safety can take the other inside vertical. | The safety keeps the first stem when the corner has declared it from too far away. |
 | Bunch Spot vs. Bunch Box | The apex takes the quick out. The inside safety caps the vertical stem. | A wider split uses the existing Quarters fallback when the bunch check is absent. |
-| Trips Sail vs. Trips Special · Stubbie | An early No. 3 out goes to the apex. The safety stays over No. 2 vertical. | With No. 3 vertical, the safety carries No. 3 and the apex reads No. 2. |
+| Trips Sail vs. Trips Special · Stubbie | An early No. 3 out goes to the apex. The safety stays over No. 2 vertical and shades a late wheel until the apex is in position. | With No. 3 straight vertical, the safety carries No. 3 and the apex reads No. 2. |
 | Trips vs. Palms · 2 Read | An early No. 2 out sends the corner to No. 2 and the safety over No. 1. | With No. 2 and No. 1 vertical, the safety stays over No. 2 and the corner carries No. 1. |
 
 The model checks that the helper has the call’s match on that receiver, is free of a block, is within 4.4 yards laterally and is at least 0.12 yards deeper. These are the board’s thresholds for an over-the-top exchange. [Regression tests](../tests/trips-bunch-coverage.test.mjs) · [Coaching references](../FOOTBALL_ENGINE.md#coaching-references)

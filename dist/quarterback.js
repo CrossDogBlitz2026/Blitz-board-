@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=71";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=72";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -31,7 +31,7 @@ export function buildReadPlan(play, concept, offense, eligible, variation) {
 function keyedTo(defender, receiver) {
   return !defender.greenDog && (defender.matched === receiver.player.id ||
     defender.player.kind === "man" && defender.player.target === receiver.player.id ||
-    defender.coverage?.focus === receiver.player.id || defender.coverage?.palmsHelp === receiver.player.id);
+    defender.coverage?.focus === receiver.player.id || defender.coverage?.wheelHelp === receiver.player.id);
 }
 
 function throwReaction(defender) {
@@ -46,7 +46,7 @@ function holdingCoverage(defender, receiver, depth) {
   const job = defender.coverage;
   if (!job) return false;
   const target = receiver.player.id;
-  if (defender.matched) return defender.matched !== target && job.palmsHelp !== target;
+  if (defender.matched) return defender.matched !== target && job.wheelHelp !== target;
   // A zone shade guides the drop. Once the ball is in flight, a reachable throw is its new key.
   if ("focus" in job) return false;
   return job.technique === "cap" && job.target && job.target !== target && depth < defender.pos[1] - 2.5;

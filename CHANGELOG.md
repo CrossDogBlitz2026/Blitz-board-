@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Trips Special reads No. 3's turn upfield after the out. The safety carries No. 2 and shades the wheel until the nickel has leverage. Added six review reps across both high school hashes and preserved coverage v12 film.
 - Palms reads the turn upfield after a short out. The trap corner angles over the wheel and the safety shades it while carrying No. 1 until the corner has leverage. Added six review reps on both high school hashes.
 - Alley help can set replacement force on a pitch or wide zone when the primary defender is blocked and the helper can reach the edge. Run review shows the rotation, arrival and any return to the alley. Added six Toss Sweep reps across both high school hashes.
 - A force defender who sheds a block can widen to recover his outside shoulder before pursuing. Run review shows the shed, recovered leverage and pursuit cue. Six Toss Crack reps cover both high school hashes and preserve the prior saved film.
