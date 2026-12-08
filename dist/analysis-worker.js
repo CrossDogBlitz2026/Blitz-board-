@@ -1,4 +1,4 @@
-import { executeAnalysis } from "./analysis-jobs.js?rev=59";
+import { executeAnalysis } from "./analysis-jobs.js?rev=60";
 
 self.onmessage = async ({ data }) => {
   try {

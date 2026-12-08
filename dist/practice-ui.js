@@ -1,19 +1,19 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=59";
-import { FORMATIONS, simulate } from "./simulation.js?rev=59";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=60";
+import { FORMATIONS, simulate } from "./simulation.js?rev=60";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, duplicatePracticeRep, duplicatePracticeScript,
   importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=59";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=59";
-import { practiceImportChoices } from "./practice-import.js?rev=59";
-import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=59";
-import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=59";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=59";
-import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=59";
+} from "./practice.js?rev=60";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=60";
+import { practiceImportChoices } from "./practice-import.js?rev=60";
+import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=60";
+import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=60";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=60";
+import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=60";
 import { downloadText, exportStem } from "./download.js?rev=25";
-import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=59";
-import { groupCallSheet, groupCallSheetRows } from "./call-sheet.js?rev=59";
+import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=60";
+import { groupCallSheet, groupCallSheetRows } from "./call-sheet.js?rev=60";
 import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const $ = id => document.getElementById(id);
@@ -754,7 +754,7 @@ export function mountPractice({ read, save, board, book, show, openOnField, load
       cancelImport.hidden = !documentType;
       if (documentType) {
         banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
-        const { readPracticeDocument } = await import("./practice-ocr.js?rev=59");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=60");
         if (!canReview()) return;
         const table = await readPracticeDocument(file, documentType, {
           signal: request.signal,
@@ -768,7 +768,7 @@ export function mountPractice({ read, save, board, book, show, openOnField, load
       const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (!canReview()) return;
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=59");
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=60");
         if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;

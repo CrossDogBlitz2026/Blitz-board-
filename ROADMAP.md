@@ -81,7 +81,10 @@ Blocking v3 gives the full-slide back the backside edge and a chance to help acr
 
 Blocking v4 keeps a Duo double together until one blocker can keep the down lineman and the other can reach the assigned linebacker from his side. Tested Even Over, Odd and Tite on both high school hashes, including a cross-face linebacker, a called hold and four archived blocking v3 replays. Film marks the release and the contact. Independent coach grades are pending. [Duo review](README.md#review-duo-double-teams)
 
-- Next, validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
+Blocking v5 checks the actual kick-out and wrap positions on Counter. Tested a clear lane, a stalled wrap, and a kick-out that reaches the lane after contact on both high school hashes. Also tested nearby contact, the full-pace override, a called standard block, and four archived blocking v4 replays. Run review shows when the back moves on and whether he beats the wrap to the line. Independent coach grades are pending. [Counter review](README.md#review-counter-timing)
+
+- Next, compare box and spill against the same Counter call on both hashes. Check who holds force, fills the new lane after a wrong-arm and protects the cutback.
+- Extend lead-arrival and run-fit checks to other run calls, including jet, scrape exchange and delayed pressure.
 - Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 

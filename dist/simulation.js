@@ -1,20 +1,20 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=59";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=60";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=59";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=59";
-import { FORMATION_OFFENSE } from "./formation-offense.js?rev=56";
-import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=24";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=59";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=59";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=60";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=60";
+import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
+import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=60";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=60";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=59";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=60";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=59";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=13";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=59";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=60";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=60";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=60";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=59";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=60";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -153,7 +153,7 @@ export const OFFENSIVE_CALLS = {
     }
   },
   counter: {
-    name: "Counter Left", group: "run", type: "run", run: { shift: -.58, combinations: "gap", block: ["H"], landmarks: { LT: [-5.2, 1.25], LG: [-.8, 1.45] },
+    name: "Counter Left", group: "run", type: "run", run: { counter: true, shift: -.58, combinations: "gap", block: ["H"], landmarks: { LT: [-5.2, 1.25], LG: [-.8, 1.45] },
       downBlocks: { LT: [-3.95, 1.5], C: [1.45, 1.43] } },
     note: "The back takes a counter step while the backside guard and tackle pull left.",
     routes: {

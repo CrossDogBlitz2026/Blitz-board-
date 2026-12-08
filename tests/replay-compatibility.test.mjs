@@ -123,3 +123,11 @@ for (const { name, setup, replay, digest } of duoReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const counterReplays = JSON.parse(readFileSync(new URL("fixtures/v4-counter-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of counterReplays.cases) {
+  test(`saved blocking v4 Counter keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 4);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

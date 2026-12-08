@@ -93,7 +93,7 @@ const bunchFlood = pass("Bunch Flood", "dropback", 1.60, ["H", "Y", "Z", "X", "R
     Y: at([10.8, 1.9], [20.45, 3]), RB: at([-6.5, -.9], [-10.8, 1.15]) });
 
 const gt = rush("GT Counter", "The backside guard kicks the first edge threat and the tackle wraps for the linebacker. The back takes a counter step behind both pullers.",
-  { shift: .57, combinations: "gap", landmarks: { RT: [5.15, 1.35], RG: [.85, 1.65] }, downBlocks: { RT: [3.9, 1.5], C: [-1.3, 1.4] } },
+  { counter: true, shift: .57, combinations: "gap", landmarks: { RT: [5.15, 1.35], RG: [.85, 1.65] }, downBlocks: { RT: [3.9, 1.5], C: [-1.3, 1.4] } },
   { LG: at([-2.1, -1.6], [4.5, -1.58], [8.05, .65]), LT: at([-4.55, -2.15], [4.05, -2.12], [6.3, .05], [6.85, 3.75]),
     RB: at([-2.3, -5.7], [.55, -4.65], [4.8, -3.1], [6.75, -.4], [7.6, 8.5], [9.4, 29.75]),
     X: go(12), H: go(10), Y: go(11), Z: go(14) },

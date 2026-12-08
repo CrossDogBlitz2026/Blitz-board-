@@ -118,6 +118,16 @@ Import the eight-rep script through **Practice → Script settings and sharing �
 
 Grade the remaining blocker's leverage, the climber's path and when he makes contact. The eight snaps are modeled examples awaiting independent coach grades. [Duo regressions](tests/duo-blocking.test.mjs)
 
+## Review Counter timing
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Run the rep and tap **Run review** beneath the field. Tap a timed event to jump to that frame. Reps 1–3 use the left high school hash. Reps 4–6 repeat the looks on the right. [Counter practice script](docs/examples/counter-coach-review.json)
+
+- **Reps 1 and 4, Odd.** The tackle turns up at **1.77 s**. The back accelerates behind both pullers and crosses at **2.03 s**.
+- **Reps 2 and 5, Even Over.** Will ties up the tackle short of the wrap at **1.82 s**. The back moves on at **2.47 s** and crosses at **2.68 s** with the wrap still short.
+- **Reps 3 and 6, 3–4 Under.** The guard is tied up short of his kick-out at **1.22 s**. He reaches the lane while still engaged at **2.47 s**. The back is tackled short of the line.
+
+Grade each puller's location and the back's decision from the timed frames. Independent coach grades are pending. [Counter regressions](tests/counter-timing.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

@@ -1,3 +1,5 @@
+import { COUNTER_BLOCKING_VERSION } from "./situation.js?rev=60";
+
 const pullJobs = {
   power: { LG: "wrap" },
   counter: { RG: "kick", RT: "wrap" },
@@ -96,8 +98,10 @@ export function startRunAction(context, blockers, runnerRoute) {
   const gate = crossing(runnerTrack, .04);
   const nearby = leads.filter(lead => lead.type !== "sift" && gate && Math.abs(lead.turn.point[0] - gate.point[0]) <= 4.25);
   const pace = Boolean(nearby.length && !read && play.runTempo !== "direct");
+  const counter = context.blockingVersion >= COUNTER_BLOCKING_VERSION && context.run?.counter && carrier.player.id === "RB"
+    && nearby.some(lead => lead.type === "kick") && nearby.some(lead => lead.type === "wrap");
   const deadline = Math.max(exchange.end + .74, ...nearby.map(lead => lead.turn.distance / leadBlockSpeed(lead.blocker, 1) + .65));
-  return { leads, nearby, gate, runner: carrier, track: runnerTrack, pace, deadline, wait: runnerRoute.wait,
+  return { leads, nearby, gate, runner: carrier, track: runnerTrack, pace, counter, deadline, wait: runnerRoute.wait,
     topSpeed: runnerRoute.speed, progress: 0, speed: 0, slowedAt: null, releasedAt: null, gateTime: null, tookOff: false };
 }
 
@@ -148,26 +152,41 @@ export function stepRunAction(action, time, note, exchange, situation) {
   for (const lead of leads) {
     updateLeadBlock(lead);
     if (lead.readyAt !== null) continue;
-    const met = lead.blocker.opponent && isAtTurn(lead, 2.55) && lead.blocker.pos[1] >= -1.47;
-    if (!met && !isAtTurn(lead)) continue;
+    const { blocker, type } = lead;
+    const counterPull = action.counter && (type === "kick" || type === "wrap");
+    // Projected path progress can advance even when a puller gets pushed sideways.
+    const gap = counterPull ? distance(blocker.pos, lead.turn.point) : 0;
+    const met = blocker.opponent && isAtTurn(lead, 2.55) && blocker.pos[1] >= -1.47 && gap <= 1.10;
+    const arrived = isAtTurn(lead) && gap <= .65;
+    if (!met && !arrived) {
+      if (counterPull && blocker.opponent && !lead.loggedStall) {
+        lead.loggedStall = true;
+        note(time, blocker.player.label + " was tied up short of the " + (type === "kick" ? "kick-out landmark." : "wrap turn."),
+          blocker.player, blocker.pos);
+      }
+      continue;
+    }
     lead.readyAt = time;
-    const text = met ? "engaged a defender at the lane"
-      : { kick: "arrived to kick out", wrap: "turned up to lead", lead: "reached the lead lane", reach: "reached the edge", sift: "crossed to seal the backside" }[lead.type];
-    note(time, lead.blocker.player.label + " " + text + ".", lead.blocker.player, lead.blocker.pos);
+    const arrival = { kick: "arrived to kick out", wrap: "turned up to lead", lead: "reached the lead lane",
+      reach: "reached the edge", sift: "crossed to seal the backside" }[type];
+    const engagement = lead.loggedStall ? "reached the lane while engaged" : "engaged a defender at the lane";
+    note(time, blocker.player.label + " " + (met ? engagement : arrival) + ".", blocker.player, blocker.pos);
   }
   if (time < exchange.end) return;
   const waiting = nearby.filter(lead => lead.readyAt === null);
   if (action.pace && !action.tookOff && action.releasedAt === null && (!waiting.length || time >= action.deadline)) {
     action.releasedAt = time;
-    if (action.slowedAt !== null) note(time, runner.player.label + (waiting.length
-      ? " took the lane as the lead block stalled." : " accelerated behind the lead block" + (nearby.length === 1 ? "." : "s.")),
-    runner.player, runner.pos);
+    if (action.slowedAt !== null || action.counter && waiting.length) {
+      const stalled = action.counter ? " moved on while a puller was still short of the lane." : " took the lane as the lead block stalled.";
+      const acceleration = " accelerated behind the lead block" + (nearby.length === 1 ? "." : "s.");
+      note(time, runner.player.label + (waiting.length ? stalled : acceleration), runner.player, runner.pos);
+    }
   }
   if (!nearby.length || action.gateTime !== null || runner.pos[1] < Math.min(.04, situation.goal)) return;
   action.gateTime = time;
   const names = waiting.map(lead => lead.blocker.player.label).join(" and ");
-  note(time, runner.player.label + (waiting.length ? " crossed before " + names + " reached the lane." : " crossed behind the lead blocks."),
-    runner.player, runner.pos);
+  const text = action.counter ? " crossed after the pullers reached the lane." : " crossed behind the lead blocks.";
+  note(time, runner.player.label + (waiting.length ? " crossed before " + names + " reached the lane." : text), runner.player, runner.pos);
 }
 
 export function runActionReview(action) {

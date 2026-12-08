@@ -261,7 +261,7 @@ export const BUILT_IN_CONCEPTS = {
       Y: [[8.8, 1.15], [7.8, 3.4]], Z: [[20.4, 3.15]], H: [[-11.5, 7]], X: [[-22, 12]] }
   },
   counterRight: {
-    name: "GT Counter Right", group: "run", type: "run", run: { shift: .55, combinations: "gap", block: ["Y"], landmarks: { RT: [5.15, 1.35], RG: [.75, 1.65] },
+    name: "GT Counter Right", group: "run", type: "run", run: { counter: true, shift: .55, combinations: "gap", block: ["Y"], landmarks: { RT: [5.15, 1.35], RG: [.75, 1.65] },
       downBlocks: { RT: [3.9, 1.5], C: [-1.35, 1.35] } },
     note: "The backside guard kicks and the backside tackle wraps. The back takes a counter step and reads their blocks.",
     routes: { LG: [[-2.1, -1.52], [4.65, -1.52], [7.5, .68]], LT: [[-4.55, -2.05], [4.1, -2.04], [6.55, .12], [6.75, 2.95]],
