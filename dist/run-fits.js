@@ -1,5 +1,5 @@
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION } from "./situation.js?rev=67";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION } from "./situation.js?rev=68";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -701,14 +701,25 @@ function readFitGoal(unit, job, defender, context, time) {
   const close = range <= 1.85 && ry >= -.85;
   const wide = Math.abs(rx - unit.center) >= 8.8 && ((rx - unit.center) * vx > 8 || ry > .2);
   const force = forceHelp || job.role === "force" || job.role === "keeper" || job.option === "quarterback";
-  const edgeBeat = force && (flank > Math.abs(x - unit.center) + .95 || ry > 2.15);
+  const outside = force && flank > Math.abs(x - unit.center) + .95;
+  const edgeBeat = outside || force && ry > 2.15;
   const gate = cutback ? 1.70 : force ? 2.1 : 1.12;
   let release = behindDefender || close || ry >= gate || wide && (!cutback || ry > -.25 || time >= exchange.end + .64);
   if (force && playSide !== job.side && ry < 1.6 && !behindDefender) release = close;
   if (job.role === "dive" && carrier === quarterback && time < exchange.end + .18) return [x, .2];
+
+  const trackPursuit = unit.version >= RUN_PURSUIT_VERSION && !read && !context.rpo && (cutback || force);
+  if (trackPursuit && cutback) release = close || ry >= gate;
   unit.pursuing ??= new Set();
-  if (release || edgeBeat || unit.pursuing.has(job.id)) {
+  if (unit.pursuing.has(job.id) || ((release || edgeBeat) && (!trackPursuit || !defender.blocked))) {
     unit.pursuing.add(job.id);
+    if (trackPursuit && !defender.blocked && !defender.runPursuit) {
+      defender.runPursuit = true;
+      const fit = cutback ? "the cutback" : "force";
+      const reason = outside ? "the runner gets outside the fit" : close ? "the runner is within reach"
+        : ry >= gate || behindDefender ? "the runner clears the fit depth" : "the runner widens";
+      emit(unit, time, unit.label(job.player) + " leaves " + fit + " to pursue · " + reason + ".", job.player, [rx, ry]);
+    }
     const goal = pursuitPoint(defender, carrier);
     if (force && !behindDefender && ry < 2.7) goal[0] = safeX(goal[0] + job.side * .45);
     return goal;
@@ -786,6 +797,16 @@ export function pursuitPoint(defender, carrier) {
   const lead = clamp((range - 1.35) / (defender.speed * 1.6), 0, .51);
   const hip = Math.sign(defender.pos[0] - rx) * Math.min(.26, lead * .85);
   return [safeX(rx + vx * lead + hip), ry + vy * lead + Math.min(.28, lead * .80)];
+}
+
+export function advanceRunPursuit(defender, goal, speed, step) {
+  const [x, y] = defender.pos;
+  const remaining = distance(defender.pos, goal);
+  const acceleration = speed / .20;
+  const pace = Math.min(speed, remaining / step, Math.sqrt(2 * acceleration * remaining));
+  const target = remaining > 0 ? [(goal[0] - x) * pace / remaining, (goal[1] - y) * pace / remaining] : [0, 0];
+  const [vx, vy] = moveToward(defender.velocity, target, acceleration * step);
+  return [x + vx * step, y + vy * step];
 }
 
 export function runFitGoal(unit, defender, context, time) {

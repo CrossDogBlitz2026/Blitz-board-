@@ -187,3 +187,11 @@ for (const { name, setup, replay, digest } of twoTEReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const pursuitReplays = JSON.parse(readFileSync(new URL("fixtures/v8-run-pursuit-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of pursuitReplays.cases) {
+  test(`saved run-fit v8 keeps its original fit and pursuit film (${name})`, () => {
+    assert.equal(replay.runFitVersion, 8);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

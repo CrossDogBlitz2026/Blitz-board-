@@ -97,7 +97,9 @@ Blocking v8 keeps a checking back available for visible, reachable late pressure
 
 Run-fit v8 places the weak safety in the 4–3 Under Box alley or on 3–4 Under Spill force against two attached tight ends. Tested both D edges, the backside cutback, the open C gap in the Spill look, a detached tight end, coach overrides and a set shift. Four archived run-fit v7 replays keep their original film. Independent coach grades are pending. [Two-tight-end review](README.md#review-run-fits-against-two-tight-ends)
 
-- Next, work on the first step, acceleration and recovery after the ball bends. Keep spill, force, contain, alley, cutback and pursuit readable in Film.
+Run-fit v9 holds the cutback until the runner reaches his fit or clears the fit depth. Force and cutback defenders build speed from their current motion when they pursue. Tested Pin-and-Pull Left and Toss Crack on both high school hashes, a sharp change in pursuit direction, and four archived run-fit v8 films. Independent coach grades are pending. [Pursuit review](README.md#review-the-turn-from-run-fit-to-pursuit)
+
+- Next, test how an edge defender recovers leverage after shedding a block. Keep the recovery step, outside shoulder and decision to pursue visible in Film.
 
 ## 4. Professional coaching tools
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The backside linebacker holds his cutback while the back presses wide behind the line. Force and cutback defenders accelerate into pursuit, and Run review shows why they leave the fit. Added four high school hash reps and kept saved run-fit v8 film compatible.
 - Against two attached tight ends, Under fronts align the weak safety for his alley or force assignment. Run review shows his landmark and any open gap. Added four high school hash reps and preserved run-fit v7 film.
 - A checking back holds for a reachable rusher coming downhill and releases when his lane clears. Film records the threat, pickup or release. Added paired safety rush and drop reps on both high school hashes.
 - A free lineman can step into contact before taking a stunt penetrator. O-line review shows when the released blocker sets for the looper and when he makes contact.

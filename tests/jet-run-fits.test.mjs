@@ -69,7 +69,7 @@ for (const hash of ["left", "right"]) {
     const film = simulate(play, { seed: 27 });
     const plan = fitPlan(play, film);
     const before = frameAt(film, 1.40);
-    const after = frameAt(film, 1.80);
+    const after = frameAt(film, 1.88);
     const [willBefore] = defenderAt(play, before, "WILL");
     const [willAfter, depthAfter] = defenderAt(play, after, "WILL");
     const [forceX] = fitLandmark(plan.jobs.get("RE"));

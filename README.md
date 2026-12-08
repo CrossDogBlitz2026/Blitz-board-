@@ -194,6 +194,15 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Independent coach grades are pending. [Run-fit regressions](tests/two-te-run-fits.test.mjs)
 
+## Review the turn from run fit to pursuit
+
+Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Reps 1–2 use the left high school hash. Reps 3–4 repeat the looks on the right. [Run pursuit script](docs/examples/run-pursuit-coach-review.json)
+
+- **Reps 1 and 3, Pin-and-Pull Left vs. 4–3 Over Box.** Pause and scrub to **1.80 s**. The back is wide behind the line and Mike is home in the Right A cutback. In **Run review**, jump to Mike leaving the fit at **2.08 s** on the left hash or **2.37 s** on the right. Step forward to see him accelerate across the formation.
+- **Reps 2 and 4, Toss Crack vs. 4–3 Over Spill.** In **Run review**, jump to **1.83 s** to see the safety take a pursuit angle as the back gets outside his fit. Scrub to **2.00 s** to see Will still in the Left B cutback.
+
+Grade when each defender leaves his fit and how he builds speed separately from the gain. Independent coach grades are pending. [Pursuit regressions](tests/run-pursuit.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
