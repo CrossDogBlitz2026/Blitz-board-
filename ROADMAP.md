@@ -60,13 +60,15 @@ Coverage v10 corrects the early Rip/Liz hook exchange in Empty Mesh on both high
 
 Coverage v11 lines up Cover 0 man defenders on their targets and preserves their motion alignment through the 3–4 front reset. Tested all four installed Cover 0 calls against Empty on both high school hashes, with a Cover 1 post comparison and fixed, drawn, press and hold controls. Independent coach grades are pending. [Cover 0 review](docs/TRIPS_BUNCH_COVERAGE.md#review-cover-0)
 
+Coverage v12 recognizes a late out-and-up against Palms and keeps the safety's help on the wheel until the trap corner is in position. Tested both high school hashes, the plain out, a called corner lock and a blocked corner. Six archived coverage v11 replays keep their original film. Independent coach grades are pending. [Palms review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-palms-out-and-up)
+
 Play v3 checks the throwing lane on hot reads and links the triggering rusher in Film. Verified both high school hashes against Cover 0 and Cross Dog, including a seed-matched protection change and play v2 replay compatibility. Independent coach grades are pending. [QB hot answer review](README.md#review-qb-hot-answers)
 
 Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)
 
 Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble ball flight. Tested give, keep, throw, a held edge with a crashing apex, and a covered bubble. The scout card names both keys and batch review counts the three decisions separately. Independent coach grades are pending. [Zone Read Bubble review](README.md#review-the-zone-read-bubble)
 
-- Extend late-turn reads across the other match calls. Track safeties through rotations, vertical distribution and pattern-match or man-match exchanges. Assert that help has the call, leverage and arrival before a defender passes off a route.
+- Next, check the apex and safety exchange in Trips Special when No. 3 runs an out-and-up and No. 2 stays vertical. Extend the late-turn checks across the other match calls as coaches review the reads.
 - Extend RPOs with additional coach-observable keys after reviewing the installed give, keep and throw rules. Pair seed-matched positive and negative reads with explicit assignments for any defender left unblocked.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
@@ -102,8 +104,6 @@ Run-fit v9 holds the cutback until the runner reaches his fit or clears the fit 
 Run-fit v10 tests whether a force defender can regain outside leverage after shedding a block. Tested a back turning up, a wider runner who beats the reset, a free edge and an explicit spill job. The six Toss Crack reps cover both high school hashes and keep six archived run-fit v9 films compatible. Independent coach grades are pending. [Force recovery review](README.md#review-force-after-a-block-shed)
 
 Run-fit v11 lets reachable alley help take force on a pitch or wide zone when the primary is blocked and inside the lane. Tested the move, actual arrival, deep help, a cut back inside, a second block, inside pursuit after the shed and a called alley hold. Six archived run-fit v10 replays keep their original film. Independent coach grades are pending. [Perimeter support review](README.md#review-alley-support-on-the-perimeter)
-
-- Next, check a late out-and-up against Palms on both high school hashes. Use the existing match scenarios to verify when help has the call, leverage and time to take the vertical.
 
 ## 4. Professional coaching tools
 

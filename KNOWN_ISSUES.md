@@ -23,6 +23,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | Reported problem | Permanent regression file |
 | --- | --- |
 | Safety leaves a middle streak for an outside route | tests/coverage.test.mjs |
+| Palms loses the safety's help on a late wheel while the trap corner is still closing | tests/palms-wheel.test.mjs |
 | DE starts a rush before taking RB, including 3–4 stand-up edges | tests/back-coverage.test.mjs |
 | Two blockers lose their double, climb early or help the wrong gap | tests/offensive-line.test.mjs and tests/duo-blocking.test.mjs |
 | Counter back speeds up while a puller is tied up short of the turn | tests/counter-timing.test.mjs |

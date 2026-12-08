@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=53";
-import { FIELD } from "./situation.js?rev=70";
+import { FIELD } from "./situation.js?rev=71";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -317,6 +317,33 @@ function recordPass(unit, defender, support, released, time, emit, deep) {
     + " to " + unit.label(support.player) + ".", [[support.player.id, released.id]]);
 }
 
+function readPalmsWheelHelp(unit, threats, time, emit) {
+  for (const safety of unit.units) {
+    const job = safety.coverage;
+    if (job.key !== "palmsSafety" || job.technique !== "cap") continue;
+    const [one, two] = unit.read[job.side];
+    const wheel = unit.tracks.get(two?.id)?.turnedUp && threats.find(threat => threat.id === two.id && (threat.vertical || threat.carrying));
+    if (!wheel || safety.matched !== one?.id) {
+      job.palmsHelp = null;
+      continue;
+    }
+    const corner = unit.units.find(other => other.coverage.key === "palmsCorner" && other.coverage.side === job.side);
+    const ready = takingVertical(corner, wheel)
+      && corner.pos[1] - wheel.y + ((corner.velocity?.[1] || 0) - wheel.vy) * .16 >= .12;
+    if (ready) {
+      if (job.palmsHelp === wheel.id) recordPass(unit, safety, corner, wheel, time, emit, true);
+      job.palmsHelp = null;
+    } else {
+      job.palmsHelp = wheel.id;
+      const key = safety.player.id + ":palms-wheel:" + wheel.id;
+      if (unit.releases.has(key)) continue;
+      unit.releases.add(key);
+      emit(unit, time, unit.label(safety.player) + " shades " + wheel.label + "'s wheel while carrying " + one.label + ".",
+        [[safety.player.id, one.id], [safety.player.id, wheel.id]]);
+    }
+  }
+}
+
 function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   const job = defender.coverage;
   const { focus, split } = decision;
@@ -372,6 +399,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
 
 export function readZoneAssignments(unit, time, emit, commit) {
   const threats = readThreats(unit, time);
+  if (unit.palmsWheels) readPalmsWheelHelp(unit, threats, time, emit);
   const decisions = new Map();
   const walls = [];
   const seams = [];

@@ -49,6 +49,16 @@ Import **Empty verticals · Cover 0 and post help** through **Practice → Scrip
 
 Compare the assignments and leverage against the rules you teach. The automated review covers the player positions, links and events. Independent coach grades are pending. [Cover 0 regression tests](../tests/cover-zero.test.mjs)
 
+## Review the Palms out-and-up
+
+Import **Palms and the late out-and-up** through **Practice → Script settings and sharing → Import script** and tap **Open on field**. These drawn Gun Doubles looks put the routes to the wide side on each high school hash from the offense's 30-yard line. No. 1 runs a go and No. 2 breaks out. All six reps use seed 27 and coverage v12. [Six-rep Palms script](examples/palms-wheel-coach-review.json)
+
+- **Reps 1 and 4, out-and-up.** In **Coverage → Film events**, start at the trap at **0.72 s**. Jump to the safety shading the wheel while carrying No. 1 at **1.55 s** on the left or **1.47 s** on the right. The corner has outside-route leverage and the safety releases his help at **1.63 s** on the left or **2.13 s** on the right.
+- **Reps 2 and 5, flat out.** The corner takes the out at **0.72 s** and the safety takes the go at **1.05 s**. Follow the slot along the flat.
+- **Reps 3 and 6, corner locked on No. 1.** Jump to the same wheel shade as in reps 1 and 4. The corner keeps his called lock and the safety continues to shade the wheel.
+
+Grade the initial trap, the safety's depth on No. 1 and the corner's arrival on the wheel separately from the pass result. Independent coach grades are pending. [Palms regression tests](../tests/palms-wheel.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |

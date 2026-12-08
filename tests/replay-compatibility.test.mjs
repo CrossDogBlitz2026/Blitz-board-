@@ -211,3 +211,11 @@ for (const { name, setup, replay, digest } of perimeterReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const palmsReplays = JSON.parse(readFileSync(new URL("fixtures/v11-palms-wheel-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of palmsReplays.cases) {
+  test(`saved coverage v11 keeps its original Palms film (${name})`, () => {
+    assert.equal(replay.coverageVersion, 11);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

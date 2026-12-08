@@ -1,5 +1,6 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
-export const COVERAGE_VERSION = 11;
+export const PALMS_WHEEL_COVERAGE_VERSION = 12;
+export const COVERAGE_VERSION = PALMS_WHEEL_COVERAGE_VERSION;
 export const SPILL_SUPPORT_RUN_FIT_VERSION = 5;
 export const OPTION_EXCHANGE_RUN_FIT_VERSION = 6;
 export const JET_MOTION_RUN_FIT_VERSION = 7;

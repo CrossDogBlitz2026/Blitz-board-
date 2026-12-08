@@ -1,23 +1,24 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=70";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=71";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
+import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=70";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=70";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=71";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=71";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=70";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=70";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=71";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=71";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=70";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=71";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=70";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=70";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=70";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=71";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=71";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=71";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=70";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=71";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1220,7 +1221,8 @@ export function simulate(setup, {
   const coverage = legacyCoverage ? null : startCoverage(play, offense, defense, events, label,
     { legacyReads: !liveCoverageReads, coordinatedCaps: currentCoverage,
       matchExchanges: liveCoverageReads && coverageVersion >= 6, boxCarryNeedsLeverage: liveCoverageReads && coverageVersion >= 7,
-      readPoachWheels: liveCoverageReads && coverageVersion >= 9, holdRipCrossers: liveCoverageReads && coverageVersion >= 10 });
+      readPoachWheels: liveCoverageReads && coverageVersion >= 9, holdRipCrossers: liveCoverageReads && coverageVersion >= 10,
+      readPalmsWheels: liveCoverageReads && coverageVersion >= PALMS_WHEEL_COVERAGE_VERSION });
   const calledCheck = protectionJob(play, "RB") === "check" && carrier.player.kind !== "block";
   const liveCheck = calledCheck && blockingVersion >= CHECK_RELEASE_BLOCKING_VERSION;
   const checkRelease = calledCheck && (!liveCheck || carrier.player.path.length > 0);

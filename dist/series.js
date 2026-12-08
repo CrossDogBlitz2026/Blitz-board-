@@ -1,7 +1,7 @@
-import { OFFENSIVE_CALLS, callFitsPersonnel, stockOffense, simulate } from "./simulation.js?rev=70";
+import { OFFENSIVE_CALLS, callFitsPersonnel, stockOffense, simulate } from "./simulation.js?rev=71";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { applyDriveSnap, gameSituation } from "./situation.js?rev=70";
-import { bookMatchup, validMatchup } from "./call-library.js?rev=70";
+import { applyDriveSnap, gameSituation } from "./situation.js?rev=71";
+import { bookMatchup, validMatchup } from "./call-library.js?rev=71";
 
 export const SERIES_CALLERS = {
   manual: "Call each play myself",
