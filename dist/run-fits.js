@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=61";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION } from "./situation.js?rev=62";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -601,6 +601,34 @@ function readSpillSupport(unit, carrier, time, defense) {
   emit(unit, time, unit.label(help.player) + " replaces on force outside the wrong-arm. " + reason, help.player, point);
 }
 
+function scrapeExchangeGoal(unit, job, defender, context, time, live, outside) {
+  if (defender.blocked) return defender.pos;
+  const { carrier, quarterback, exchange } = context;
+  const [rx, ry] = carrier.pos;
+  const [qx, qy] = quarterback.pos;
+  const giving = live && carrier !== quarterback;
+  const released = unit.pursuing?.has(job.id);
+  const separated = (qx - rx) * job.side > 1.5 && ry > qy + 1;
+  if (giving && (released || time >= exchange.end + .16 && (separated || ry >= .35))) {
+    const goal = pursuitPoint(defender, carrier);
+    if ((defender.pos[0] - rx) * job.side > 2.2) goal[1] = Math.max(goal[1], Math.min(defender.pos[1], 3.35));
+    if (!released) {
+      unit.pursuing ??= new Set();
+      unit.pursuing.add(job.id);
+      emit(unit, time, unit.label(job.player) + " folds back in pursuit after the give.", job.player, goal);
+    }
+    return goal;
+  }
+  if (defender.scrapeTurned || live && !giving && ry >= -.8 && distance(defender.pos, carrier.pos) <= 1.85) return null;
+  const turn = unit.gaps[unit.edgeGaps[job.side]] - job.side * .45;
+  if ((turn - defender.pos[0]) * job.side > .16) {
+    return [safeX(turn), Math.max(3.4, defender.player.y - .45)];
+  }
+  defender.scrapeTurned = true;
+  emit(unit, time, unit.label(job.player) + " clears the dive fit and turns downhill for the QB.", job.player, [outside, .78]);
+  return null;
+}
+
 function readFitGoal(unit, job, defender, context, time) {
   const { carrier, quarterback, exchange, read, off } = context;
   const line = job.level === "line";
@@ -623,6 +651,10 @@ function readFitGoal(unit, job, defender, context, time) {
     const edge = unit.gaps[unit.edgeGaps[job.side]] + job.side * .9;
     const outside = safeX(Math.max(x * job.side, edge * job.side, quarterback.pos[0] * job.side + .9) * job.side);
     if (time < exchange.end - .16 && job.exchange) return [safeX(defender.player.x + job.side * .48), defender.player.y - .45];
+    if (job.exchange && unit.version >= OPTION_EXCHANGE_RUN_FIT_VERSION && !context.rpo) {
+      const goal = scrapeExchangeGoal(unit, job, defender, context, time, live, outside);
+      if (goal) return goal;
+    }
     if (!live || carrier === quarterback && flank < Math.abs(x - unit.center) - .8 && ry < -.9) return [outside, .78];
   }
   if (!live) {

@@ -85,8 +85,9 @@ Blocking v5 checks the actual kick-out and wrap positions on Counter. Tested a c
 
 Run-fit v5 lets an available alley defender replace force after a Counter spill. Tested paired Box and Spill against the same Tampa 2 look on both high school hashes. Tests cover a wide corner, a blocked corner, force with outside leverage through contact, a called alley role and help that cannot reach the lane. Will holds the cutback during the bounce. Two archived run-fit v4 replays keep their original film. Independent coach grades are pending. [Counter Box and Spill review](README.md#review-box-and-spill-on-counter)
 
-- Next, validate the scrape exchange on Read Option with paired give and keep looks on both hashes. Check the dive and QB assignments through the mesh and into pursuit.
-- Extend lead-arrival and run-fit checks to other run calls, including jet and delayed pressure.
+Run-fit v6 takes the scraper over the front before he turns to the QB, lets a free scraper fold after a confirmed give, and keeps a Pistol keeper on his drawn path. Tested paired give and keep looks on both high school hashes, a left-side Odd exchange, a blocked scraper, an explicit force assignment and six archived run-fit v5 replays. Independent coach grades are pending. [Read Option scrape review](README.md#review-the-scrape-exchange)
+
+- Next, test the force, pursuit and cutback reads when a run uses jet motion. Extend lead-arrival and run-fit checks to delayed pressure.
 - Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 

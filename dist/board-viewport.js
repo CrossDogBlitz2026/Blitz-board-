@@ -1,4 +1,4 @@
-import { FIELD } from "./situation.js?rev=61";
+import { FIELD } from "./situation.js?rev=62";
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 

@@ -139,3 +139,11 @@ for (const { name, setup, replay, digest } of spillReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const scrapeReplays = JSON.parse(readFileSync(new URL("fixtures/v5-scrape-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of scrapeReplays.cases) {
+  test(`saved run-fit v5 scrape exchange keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.runFitVersion, 5);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

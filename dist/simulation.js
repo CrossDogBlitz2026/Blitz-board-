@@ -1,20 +1,21 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=61";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=62";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=61";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=61";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
+  RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=62";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=62";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=61";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=61";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=62";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=62";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=61";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=62";
 import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=61";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=61";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=61";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=62";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=62";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=62";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=61";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=62";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -988,12 +989,17 @@ function readOption(context, time) {
   const edgeX = runFits?.gaps[runFits.edgeGaps[endJob.side]];
   const kept = runFits ? (defensiveEnd.pos[0] - edgeX) * endJob.side < (runFits.version >= 2 ? -.37 : .38)
     : defensiveEnd.pos[0] - quarterback.pos[0] < 5.9;
-  if (kept) keepOptionBall(context, time);
+  const currentExchange = context.liveRun && context.runFitVersion >= OPTION_EXCHANGE_RUN_FIT_VERSION;
+  if (kept) {
+    keepOptionBall(context, time);
+    if (currentExchange && context.cut) context.cut.decided = true;
+  }
   const action = kept ? "QB kept it" : "Handoff to RB";
   const readText = label(defensiveEnd.player) + (kept ? " closed inside." : " held width.");
   const swap = runFits && [...runFits.jobs.values()].find(job => job.role === "keeper");
   if (swap) {
-    const note = { time, text: action + " · " + readText + " " + label(swap.player) + " scrapes outside for the QB.",
+    const assignment = currentExchange && !kept ? " holds the QB edge through the mesh." : " scrapes outside for the QB.";
+    const note = { time, text: action + " · " + readText + " " + label(swap.player) + assignment,
       fit: { id: swap.id, point: [swap.x + swap.side * 1.25, .8] } };
     events.push(note);
     runFits.notes.push(note);

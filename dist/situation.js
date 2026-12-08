@@ -1,7 +1,8 @@
 export const FIELD = { left: -26.65, right: 26.65, back: -13, front: 31 };
 export const COVERAGE_VERSION = 11;
 export const SPILL_SUPPORT_RUN_FIT_VERSION = 5;
-export const RUN_FIT_VERSION = SPILL_SUPPORT_RUN_FIT_VERSION;
+export const OPTION_EXCHANGE_RUN_FIT_VERSION = 6;
+export const RUN_FIT_VERSION = OPTION_EXCHANGE_RUN_FIT_VERSION;
 export const LATE_PICKUP_BLOCKING_VERSION = 2;
 export const FULL_SLIDE_BLOCKING_VERSION = 3;
 export const DUO_BLOCKING_VERSION = 4;

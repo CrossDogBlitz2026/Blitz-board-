@@ -137,6 +137,16 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Compare the safety's path with the corner's position and the back's lane. Independent coach grades are pending. [Box and Spill regressions](tests/counter-spill.test.mjs)
 
+## Review the scrape exchange
+
+Import the six-rep script with **Practice → Script settings and sharing → Import script** and tap **Open on field**. Run each rep and open **Run review** beneath the field. Reps 1–3 are on the left high school hash. Reps 4–6 are on the right. [Read Option scrape script](docs/examples/read-option-scrape-coach-review.json)
+
+- **Reps 1 and 4, Keep.** The end squeezes the dive and the QB keeps at **0.57 s**. Mike scrapes across above the guard, turns down at **1.10 s** and makes first contact with the QB.
+- **Reps 2 and 5, Give.** The same end starts wider. The QB gives at **0.57 s**. Mike holds through the mesh and folds back at **0.77 s** as the back separates.
+- **Reps 3 and 6, Pistol Keep.** After the mesh, follow the QB to the edge along his drawn route while the back sells the dive.
+
+Grade the exchange separately from the result of the snap. Independent coach grades are pending. [Read Option regressions](tests/scrape-exchange.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.
