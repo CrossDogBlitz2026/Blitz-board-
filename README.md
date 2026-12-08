@@ -128,6 +128,15 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Grade each puller's location and the back's decision from the timed frames. Independent coach grades are pending. [Counter regressions](tests/counter-timing.test.mjs)
 
+## Review box and spill on Counter
+
+Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The offense, Tampa 2 defense and seed are paired on each high school hash. Run a rep and tap **Run review** under the field to jump to its fit events. [Counter Box and Spill script](docs/examples/counter-spill-coach-review.json)
+
+- **Reps 1 and 3, Box.** At **1.33 s**, the right end keeps his outside shoulder free against the kicking guard. Follow the back as he cuts inside.
+- **Reps 2 and 4, Spill.** The right end wrong-arms at **1.20 s**. The safety replaces on force at **1.32 s** as the back bounces. The left-hash corner is wide. The right-hash corner is blocked. Watch Will stay in the backside Left B gap through the bounce.
+
+Compare the safety's path with the corner's position and the back's lane. Independent coach grades are pending. [Box and Spill regressions](tests/counter-spill.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

@@ -1,15 +1,15 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=60";
-import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=60";
-import { MOTION_SPOTS } from "./motion.js?rev=60";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=60";
-import { callName } from "./call-library.js?rev=60";
-import { RUN_BLOCK_TYPES } from "./run-action.js?rev=60";
-import { RUN_COMBO_RULES } from "./run-blocking.js?rev=60";
-import { PASS_HELP_RULES } from "./protection.js?rev=60";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=61";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=61";
+import { MOTION_SPOTS } from "./motion.js?rev=61";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=61";
+import { callName } from "./call-library.js?rev=61";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=61";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=61";
+import { PASS_HELP_RULES } from "./protection.js?rev=61";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=26";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=60";
-export { matchupName } from "./call-library.js?rev=60";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=61";
+export { matchupName } from "./call-library.js?rev=61";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;

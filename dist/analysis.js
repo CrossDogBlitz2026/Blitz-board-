@@ -3,7 +3,7 @@ const NO_WORKER = Symbol("worker unavailable");
 function inWorker(request, { signal, onProgress, onGroup }) {
   let worker;
   try {
-    worker = new Worker(new URL("./analysis-worker.js?rev=60", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./analysis-worker.js?rev=61", import.meta.url), { type: "module" });
   } catch {
     return Promise.resolve(NO_WORKER);
   }
@@ -55,7 +55,7 @@ async function run(request, { signal, onProgress, onGroup = () => {} } = {}) {
   const result = await inWorker(request, { signal, onProgress: progress, onGroup });
   if (result !== NO_WORKER) return result;
   if (signal?.aborted) return null;
-  const { executeAnalysis } = await import("./analysis-jobs.js?rev=60");
+  const { executeAnalysis } = await import("./analysis-jobs.js?rev=61");
   let slice = 0;
   return executeAnalysis(request, {
     running: () => !signal?.aborted, onProgress: progress, onGroup,

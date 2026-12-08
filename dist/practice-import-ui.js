@@ -1,12 +1,12 @@
-import { matchupName } from "./call-library.js?rev=60";
-import { makeScript } from "./practice.js?rev=60";
+import { matchupName } from "./call-library.js?rev=61";
+import { makeScript } from "./practice.js?rev=61";
 import {
   PRACTICE_IMPORT_FIELDS, PRACTICE_CSV_TEMPLATE, practiceImportChoices, practiceImportFields, practiceImportMatchKey,
   readPracticeCSV, reviewPracticeRep
-} from "./practice-import.js?rev=60";
+} from "./practice-import.js?rev=61";
 import { downloadText } from "./download.js?rev=25";
-import { FORMATIONS } from "./simulation.js?rev=60";
-import { fieldPosition } from "./situation.js?rev=60";
+import { FORMATIONS } from "./simulation.js?rev=61";
+import { fieldPosition } from "./situation.js?rev=61";
 
 const $ = id => document.getElementById(id);
 const REVIEW_TITLES = { CSV: "Review practice CSV", Excel: "Review Excel practice script",

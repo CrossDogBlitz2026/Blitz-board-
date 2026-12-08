@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION } from "./situation.js?rev=60";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=61";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -473,9 +473,12 @@ export function startRunFits(play, context) {
   return unit;
 }
 
-export function readRunFlow(unit, context, time) {
+export function readRunFlow(unit, context, time, defense) {
   if (unit.version >= 2 && context.liveRun) {
     readFitKeys(unit, context, time);
+    if (unit.version >= SPILL_SUPPORT_RUN_FIT_VERSION && context.run?.counter && context.carrier.player.id === "RB") {
+      readSpillSupport(unit, context.carrier, time, defense);
+    }
     return;
   }
   if (time < context.exchange.end + .07) return;
@@ -561,6 +564,43 @@ function readFitKeys(unit, context, time) {
   fitCutback(unit, side, time);
 }
 
+function readSpillSupport(unit, carrier, time, defense) {
+  const { spill } = unit;
+  if (!spill || spill.forceHelp || time < spill.time + .10
+      || Math.abs(carrier.pos[0] - spill.x) > 3.7
+      || spill.defender?.blocked?.blocker.runLead?.type !== "kick") return;
+
+  const [rx, ry] = carrier.pos;
+  const [vx, vy] = carrier.velocity || [0, 0];
+  if (vy < 1) return;
+  const depth = .66;
+  const timeToLane = (depth - ry) / vy;
+  if (timeToLane < .12 || timeToLane > 1.25) return;
+  const runnerX = safeX(rx + vx * timeToLane);
+  if ((runnerX - spill.x) * spill.side < .45) return;
+
+  const point = [safeX(runnerX + spill.side * .82), depth];
+  const arrival = athlete => distance(athlete.pos, point) / athlete.speed;
+  const available = athlete => !athlete.blocked && arrival(athlete) <= timeToLane + .18;
+  const sameSide = defense.filter(athlete => unit.jobs.get(athlete.player.id).side === spill.side);
+  const force = sameSide.filter(athlete => unit.jobs.get(athlete.player.id).role === "force");
+  const hasLeverage = athlete => athlete.blocked && distance(athlete.pos, point) <= 1.34
+    && (athlete.pos[0] - runnerX) * spill.side >= .35
+    && (athlete.pos[0] - athlete.blocked.blocker.pos[0]) * spill.side >= .26;
+  if (!force.length || force.some(athlete => available(athlete) || hasLeverage(athlete))) return;
+
+  const help = sameSide.filter(athlete => {
+    const job = unit.jobs.get(athlete.player.id);
+    return job.role === "alley" && (!job.player.runRole || job.player.runRole === "auto")
+      && !unit.pursuing?.has(job.id) && available(athlete);
+  }).sort((a, b) => arrival(a) - arrival(b))[0];
+  if (!help) return;
+  spill.forceHelp = { id: help.player.id, point };
+  const primary = force[0];
+  const reason = unit.label(primary.player) + (primary.blocked ? " is blocked." : " is too far to set the edge.");
+  emit(unit, time, unit.label(help.player) + " replaces on force outside the wrong-arm. " + reason, help.player, point);
+}
+
 function readFitGoal(unit, job, defender, context, time) {
   const { carrier, quarterback, exchange, read, off } = context;
   const line = job.level === "line";
@@ -570,7 +610,8 @@ function readFitGoal(unit, job, defender, context, time) {
   const live = time >= exchange.end + (line ? .035 : defender.player.role === "safety" || job.role === "deep" ? .24 : .10)
     && (!read || read.decided);
   if (exchange.draw && time < (line ? .42 : .85)) return null;
-  const [x, y] = job.landmark;
+  const forceHelp = unit.spill?.forceHelp?.id === job.id;
+  const [x, y] = forceHelp ? unit.spill.forceHelp.point : job.landmark;
   const flank = (rx - unit.center) * job.side;
   const playSide = unit.flow || unit.cue?.side;
 
@@ -599,7 +640,7 @@ function readFitGoal(unit, job, defender, context, time) {
   const behindDefender = ry >= defender.pos[1] + .46 && ry >= -.35;
   const close = range <= 1.85 && ry >= -.85;
   const wide = Math.abs(rx - unit.center) >= 8.8 && ((rx - unit.center) * vx > 8 || ry > .2);
-  const force = job.role === "force" || job.role === "keeper" || job.option === "quarterback";
+  const force = forceHelp || job.role === "force" || job.role === "keeper" || job.option === "quarterback";
   const edgeBeat = force && (flank > Math.abs(x - unit.center) + .95 || ry > 2.15);
   const gate = cutback ? 1.70 : force ? 2.1 : 1.12;
   let release = behindDefender || close || ry >= gate || wide && (!cutback || ry > -.25 || time >= exchange.end + .64);
@@ -765,7 +806,7 @@ function leverageOnRunBlock(unit, job, blocker, defender, time) {
   const spill = job.role === "spill" || kick && unit.edge === "spill" && job.level === "line" && job.role === "gap";
   if (kick && (box || spill) && !unit.logged.has(job.id)) {
     unit.logged.add(job.id);
-    if (spill) unit.spill = { side: job.side, x: defender.pos[0], time };
+    if (spill) unit.spill = { side: job.side, x: defender.pos[0], time, defender };
     emit(unit, time, unit.label(job.player) + (spill ? " wrong-arms the kick-out by " : " boxes the kick-out by ") +
       blocker.player.label + ".", job.player, [...defender.pos]);
   }

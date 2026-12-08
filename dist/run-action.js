@@ -1,4 +1,4 @@
-import { COUNTER_BLOCKING_VERSION } from "./situation.js?rev=60";
+import { COUNTER_BLOCKING_VERSION } from "./situation.js?rev=61";
 
 const pullJobs = {
   power: { LG: "wrap" },

@@ -26,6 +26,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | DE starts a rush before taking RB, including 3–4 stand-up edges | tests/back-coverage.test.mjs |
 | Two blockers lose their double, climb early or help the wrong gap | tests/offensive-line.test.mjs and tests/duo-blocking.test.mjs |
 | Counter back speeds up while a puller is tied up short of the turn | tests/counter-timing.test.mjs |
+| Corner is too wide or blocked when Counter spills to his side | tests/counter-spill.test.mjs |
 | Defenders abandon fit or stop following a runner | tests/run-fits.test.mjs and tests/assignment-discipline.test.mjs |
 | Coverage reacts to the wrong route combination | tests/coverage.test.mjs and tests/assignment-discipline.test.mjs |
 | Set motion or formation strength fails to shift responsibilities | tests/run-fits.test.mjs and tests/formation-installs.test.mjs |

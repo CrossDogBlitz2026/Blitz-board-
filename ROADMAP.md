@@ -83,8 +83,10 @@ Blocking v4 keeps a Duo double together until one blocker can keep the down line
 
 Blocking v5 checks the actual kick-out and wrap positions on Counter. Tested a clear lane, a stalled wrap, and a kick-out that reaches the lane after contact on both high school hashes. Also tested nearby contact, the full-pace override, a called standard block, and four archived blocking v4 replays. Run review shows when the back moves on and whether he beats the wrap to the line. Independent coach grades are pending. [Counter review](README.md#review-counter-timing)
 
-- Next, compare box and spill against the same Counter call on both hashes. Check who holds force, fills the new lane after a wrong-arm and protects the cutback.
-- Extend lead-arrival and run-fit checks to other run calls, including jet, scrape exchange and delayed pressure.
+Run-fit v5 lets an available alley defender replace force after a Counter spill. Tested paired Box and Spill against the same Tampa 2 look on both high school hashes. Tests cover a wide corner, a blocked corner, force with outside leverage through contact, a called alley role and help that cannot reach the lane. Will holds the cutback during the bounce. Two archived run-fit v4 replays keep their original film. Independent coach grades are pending. [Counter Box and Spill review](README.md#review-box-and-spill-on-counter)
+
+- Next, validate the scrape exchange on Read Option with paired give and keep looks on both hashes. Check the dive and QB assignments through the mesh and into pursuit.
+- Extend lead-arrival and run-fit checks to other run calls, including jet and delayed pressure.
 - Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 

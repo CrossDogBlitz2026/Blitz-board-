@@ -131,3 +131,11 @@ for (const { name, setup, replay, digest } of counterReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const spillReplays = JSON.parse(readFileSync(new URL("fixtures/v4-counter-spill-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of spillReplays.cases) {
+  test(`saved run-fit v4 Counter Spill keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.runFitVersion, 4);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}
