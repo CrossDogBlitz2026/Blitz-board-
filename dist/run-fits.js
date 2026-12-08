@@ -1,5 +1,5 @@
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION } from "./situation.js?rev=68";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION } from "./situation.js?rev=69";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -66,6 +66,9 @@ const perimeterSupport = player => player.kind === "zone" && ["flat", "curl"].so
 const conventionalRush = { LE: "cLeft", NT: "aLeft", DT: "bRight", RE: "cRight" };
 const fitWidths = { force: .9, spill: -.55, keeper: 1.25, alley: -.7 };
 const fitDepths = { gap: .25, cutback: 1.3, dive: .2, force: .7, spill: .18, keeper: .85, alley: 3.3 };
+const forceDepth = .66;
+const forceWidth = .82;
+const pursuitRamp = .20;
 
 function lineGeometry(offense) {
   const x = id => offense.find(player => player.id === id).x;
@@ -657,6 +660,51 @@ function scrapeExchangeGoal(unit, job, defender, context, time, live, outside) {
   return null;
 }
 
+export function markForceShed(unit, defender) {
+  if (unit.version < FORCE_RECOVERY_RUN_FIT_VERSION) return;
+  const id = defender.player.id;
+  if (unit.jobs.get(id).role === "force" && !unit.pursuing?.has(id)) {
+    defender.forceRecovery = { blocker: defender.blocked.blocker.player.label };
+  }
+}
+
+function recoverForce(unit, job, defender, carrier, time, landmark, close) {
+  const recovery = defender.forceRecovery;
+  if (!recovery || defender.blocked || unit.pursuing?.has(job.id)) return null;
+  const { side } = job;
+  const [rx, ry] = carrier.pos;
+  if ((rx - unit.center) * side < 1) return null;
+  const [x, y] = defender.pos;
+  const hasShoulder = (x - rx) * side >= .65 && y >= ry + .35;
+  if (recovery.started && hasShoulder && !recovery.set) {
+    recovery.set = true;
+    emit(unit, time, unit.label(job.player) + " regains outside leverage.", job.player, [...defender.pos]);
+  }
+  if (close || ry >= forceDepth || (!recovery.started && hasShoulder)) return null;
+
+  const [vx, vy] = carrier.velocity || [0, 0];
+  const available = Math.min(.75, (forceDepth - ry) / Math.max(2.5, vy));
+  const projected = rx + vx * available;
+  const outside = Math.max(landmark * side, Math.max(rx * side, projected * side) + forceWidth);
+  const point = [safeX(outside * side), forceDepth];
+  if ((point[0] - projected) * side < .65) return null;
+
+  const remaining = distance(defender.pos, point);
+  const [defenderX, defenderY] = defender.velocity;
+  const projectedSpeed = (defenderX * (point[0] - x) + defenderY * (point[1] - y)) / Math.max(.001, remaining);
+  const approach = clamp(projectedSpeed, -defender.speed, defender.speed);
+  const acceleration = defender.speed / pursuitRamp;
+  const ramp = Math.min(available, (defender.speed - approach) / acceleration);
+  const reach = (approach + acceleration * ramp / 2) * ramp + defender.speed * (available - ramp);
+  if (remaining > reach) return null;
+
+  if (!recovery.started) {
+    recovery.started = true;
+    emit(unit, time, unit.label(job.player) + " works back outside after shedding " + recovery.blocker + ".", job.player, point);
+  }
+  return point;
+}
+
 function readFitGoal(unit, job, defender, context, time) {
   const { carrier, quarterback, exchange, read, off } = context;
   const line = job.level === "line";
@@ -699,6 +747,8 @@ function readFitGoal(unit, job, defender, context, time) {
   const cutback = job.id === unit.cutback?.id || job.role === "cutback" && (!playSide || job.side !== playSide);
   const behindDefender = ry >= defender.pos[1] + .46 && ry >= -.35;
   const close = range <= 1.85 && ry >= -.85;
+  const recovery = defender.forceRecovery && recoverForce(unit, job, defender, carrier, time, x, close);
+  if (recovery) return recovery;
   const wide = Math.abs(rx - unit.center) >= 8.8 && ((rx - unit.center) * vx > 8 || ry > .2);
   const force = forceHelp || job.role === "force" || job.role === "keeper" || job.option === "quarterback";
   const outside = force && flank > Math.abs(x - unit.center) + .95;
@@ -716,8 +766,9 @@ function readFitGoal(unit, job, defender, context, time) {
     if (trackPursuit && !defender.blocked && !defender.runPursuit) {
       defender.runPursuit = true;
       const fit = cutback ? "the cutback" : "force";
-      const reason = outside ? "the runner gets outside the fit" : close ? "the runner is within reach"
-        : ry >= gate || behindDefender ? "the runner clears the fit depth" : "the runner widens";
+      const recovered = defender.forceRecovery?.set;
+      const reason = outside && !recovered ? "the runner gets outside the fit" : close ? "the runner is within reach"
+        : ry >= gate || behindDefender || recovered && ry >= forceDepth ? "the runner clears the fit depth" : "the runner widens";
       emit(unit, time, unit.label(job.player) + " leaves " + fit + " to pursue · " + reason + ".", job.player, [rx, ry]);
     }
     const goal = pursuitPoint(defender, carrier);
@@ -725,7 +776,7 @@ function readFitGoal(unit, job, defender, context, time) {
     return goal;
   }
   if (cutback) return [x, 1.32];
-  if (force) return [safeX(unit.center + job.side * Math.max(Math.abs(x - unit.center), flank + .82)), .66];
+  if (force) return [safeX(unit.center + job.side * Math.max(Math.abs(x - unit.center), flank + forceWidth)), forceDepth];
   if (job.role === "alley") {
     const spill = unit.spill?.side === job.side ? unit.spill : null;
     const width = Math.max(job.gap ? Math.abs(x - unit.center) : 1.3,
@@ -802,7 +853,7 @@ export function pursuitPoint(defender, carrier) {
 export function advanceRunPursuit(defender, goal, speed, step) {
   const [x, y] = defender.pos;
   const remaining = distance(defender.pos, goal);
-  const acceleration = speed / .20;
+  const acceleration = speed / pursuitRamp;
   const pace = Math.min(speed, remaining / step, Math.sqrt(2 * acceleration * remaining));
   const target = remaining > 0 ? [(goal[0] - x) * pace / remaining, (goal[1] - y) * pace / remaining] : [0, 0];
   const [vx, vy] = moveToward(defender.velocity, target, acceleration * step);

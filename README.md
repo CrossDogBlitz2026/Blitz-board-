@@ -203,6 +203,16 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Grade when each defender leaves his fit and how he builds speed separately from the gain. Independent coach grades are pending. [Pursuit regressions](tests/run-pursuit.test.mjs)
 
+## Review force after a block shed
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Each rep is Toss Crack against the same 4–3 Over Tampa 2 call. Reps 1–3 use the left high school hash. Reps 4–6 repeat the looks on the right. [Force recovery script](docs/examples/force-recovery-coach-review.json)
+
+- **Reps 1 and 4, back turns up behind the line.** In **Run review**, jump to the right end shedding H and working back outside at **1.83 s**. At **2.23 s**, his outside shoulder is back in position. At **2.28 s**, he pursues as the runner comes within reach.
+- **Reps 2 and 5, back keeps stretching.** At **1.83 s**, the same end sheds H and takes a pursuit angle. The runner is already gaining width too quickly for the end to reset force.
+- **Reps 3 and 6, free edge.** H releases without blocking the end. Jump to the end's pursuit at **1.58 s** to compare his first steps with the blocked rep.
+
+Check the end's outside shoulder and timing separately from the tackle result. Independent coach grades are pending. [Force recovery regressions](tests/force-recovery.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

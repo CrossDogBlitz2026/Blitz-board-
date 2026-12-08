@@ -99,7 +99,9 @@ Run-fit v8 places the weak safety in the 4–3 Under Box alley or on 3–4 Under
 
 Run-fit v9 holds the cutback until the runner reaches his fit or clears the fit depth. Force and cutback defenders build speed from their current motion when they pursue. Tested Pin-and-Pull Left and Toss Crack on both high school hashes, a sharp change in pursuit direction, and four archived run-fit v8 films. Independent coach grades are pending. [Pursuit review](README.md#review-the-turn-from-run-fit-to-pursuit)
 
-- Next, test how an edge defender recovers leverage after shedding a block. Keep the recovery step, outside shoulder and decision to pursue visible in Film.
+Run-fit v10 tests whether a force defender can regain outside leverage after shedding a block. Tested a back turning up, a wider runner who beats the reset, a free edge and an explicit spill job. The six Toss Crack reps cover both high school hashes and keep six archived run-fit v9 films compatible. Independent coach grades are pending. [Force recovery review](README.md#review-force-after-a-block-shed)
+
+- Next, check when an available alley defender can replace force on a perimeter run while the primary defender remains blocked. Build on the existing Counter Spill support logic and grade the replacement separately from the tackle.
 
 ## 4. Professional coaching tools
 

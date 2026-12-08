@@ -195,3 +195,11 @@ for (const { name, setup, replay, digest } of pursuitReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const forceReplays = JSON.parse(readFileSync(new URL("fixtures/v9-force-recovery-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of forceReplays.cases) {
+  test(`saved run-fit v9 keeps its original force film (${name})`, () => {
+    assert.equal(replay.runFitVersion, 9);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}
