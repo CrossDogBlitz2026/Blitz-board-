@@ -1,4 +1,4 @@
-import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=62";
+import { FIELD, hashOffset, shiftedPlayer } from "./situation.js?rev=63";
 
 export const MOTION_SPOTS = {
   leftNumbers: { name: "Left numbers", x: -18.5 },
@@ -51,7 +51,7 @@ export function matchReceiver(key, distribution) {
   return receivers[rule.index]?.id;
 }
 
-export function buildMotion(play, { keepZoneSpots = false } = {}) {
+export function buildMotion(play, { keepZoneSpots = false, runFitHolds } = {}) {
   const call = play.motion;
   if (!call?.player) return null;
   const player = motionPlayers(play).find(player => player.id === call.player);
@@ -69,7 +69,8 @@ export function buildMotion(play, { keepZoneSpots = false } = {}) {
   const bumps = play.defense.filter(p => p.kind === "zone" && p.y < 10
     && Math.abs(p.x - landmark.x) <= 14 && !p.path.length && !(keepZoneSpots && p.fixedAlignment));
   const travelers = call.response === "hold" ? [] : man;
-  const adjustingZones = call.response === "hold" ? [] : bumps;
+  const adjustingZones = call.response === "hold" ? [] : bumps.filter(defender => !runFitHolds?.has(defender.id));
+  const heldFits = call.response !== "hold" && adjustingZones.length < bumps.length;
   const plans = new Map();
 
   for (const defender of travelers) {
@@ -98,8 +99,12 @@ export function buildMotion(play, { keepZoneSpots = false } = {}) {
   if (travellersMoved(travelers, defense)) {
     calls.push({ time: -duration + Math.min(duration, .32), text: travelers.map(p => p.label).join(", ") + " tracked the motion in man." });
   }
-  if (adjustingZones.length && duration > .40) {
-    calls.push({ time: -duration + .40, text: "The underneath zones bumped toward the new strength." });
+  if (duration > .40 && (adjustingZones.length || heldFits)) {
+    const details = [];
+    if (adjustingZones.length) details.push(runFitHolds
+      ? "The perimeter bumped with the jet motion." : "The underneath zones bumped toward the new strength.");
+    if (heldFits) details.push("Box defenders held their gaps through the jet motion.");
+    calls.push({ time: -duration + .40, text: details.join(" ") });
   }
   if (hold) calls.push({ time: -hold, text: player.label + " got set for one second." });
   calls.sort((a, b) => a.time - b.time);

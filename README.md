@@ -147,6 +147,16 @@ Import the six-rep script with **Practice → Script settings and sharing → Im
 
 Grade the exchange separately from the result of the snap. Independent coach grades are pending. [Read Option regressions](tests/scrape-exchange.test.mjs)
 
+## Review run fits against jet motion
+
+Import the six-rep script with **Practice → Script settings and sharing → Import script**, then tap **Open on field**. Reps 1–3 start on the left high school hash. Reps 4–6 repeat the looks on the right hash. [Jet motion run-fit script](docs/examples/jet-run-fits-coach-review.json)
+
+- **Reps 1 and 4, GT Counter Left with an adjustment.** Watch H jet right and the perimeter bump while Will and Mike stay in the box. In **Run review**, jump to the right guard pulling left at **0.28 s** and then to the back bending left at **1.57 s**. Will fits the Right B cutback and the strong safety owns right force.
+- **Reps 2 and 5, GT Counter Left with a hold.** Compare the same look with the defense holding its pre-snap alignment. Follow the same guard read and backside fit.
+- **Reps 3 and 6, Duo.** Scrub to **1.40 s** to see Will in the Left B cutback and the right end holding force. Scrub to **1.80 s** to see them pursue once the runner clears those fits.
+
+Independent coach grades are pending. [Jet motion regressions](tests/jet-run-fits.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

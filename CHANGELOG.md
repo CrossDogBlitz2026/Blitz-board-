@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Jet motion on a run lets the perimeter adjust while box defenders hold their gap and cutback fits. Added paired GT Counter and Duo examples for both high school hashes and preserved saved run-fit v6 film.
 - On Read Option, the scrape linebacker stays above the front before turning downhill. He holds the QB edge through the mesh and folds after a confirmed give. The quarterback follows his drawn path on a keep. Added paired reps on both high school hashes.
 - On a Counter bounce after a wrong-arm, an available alley defender can take outside leverage when the called force defender is out of reach or tied up. Added paired Box and Spill reps on both high school hashes.
 - Counter timing uses the guard’s and tackle’s positions at their turns. Run review shows when either puller gets tied up, when the lane becomes ready, and whether the back crosses before the missing block arrives.

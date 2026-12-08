@@ -87,7 +87,9 @@ Run-fit v5 lets an available alley defender replace force after a Counter spill.
 
 Run-fit v6 takes the scraper over the front before he turns to the QB, lets a free scraper fold after a confirmed give, and keeps a Pistol keeper on his drawn path. Tested paired give and keep looks on both high school hashes, a left-side Odd exchange, a blocked scraper, an explicit force assignment and six archived run-fit v5 replays. Independent coach grades are pending. [Read Option scrape review](README.md#review-the-scrape-exchange)
 
-- Next, test the force, pursuit and cutback reads when a run uses jet motion. Extend lead-arrival and run-fit checks to delayed pressure.
+Run-fit v7 keeps box defenders in their gap and cutback fits through the automatic jet bump. Tested force and pursuit on GT Counter and Duo on both high school hashes, with hold, set-shift and explicit-assignment controls. Four archived run-fit v6 replays keep their original film. Independent coach grades are pending. [Jet motion run-fit review](README.md#review-run-fits-against-jet-motion)
+
+- Next, extend lead-arrival and run-fit checks to delayed pressure. Compare a runner's actual timing behind the lead blocker with the late rusher's arrival and the defender's called gap.
 - Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 

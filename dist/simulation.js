@@ -1,21 +1,21 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=62";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=63";
 import { repRoll } from "./rep-stats.js?rev=23";
-import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=62";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=62";
+import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
+  RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=63";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=63";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=62";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=62";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=63";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=63";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=62";
-import { alignRunFront, checkMotionFront, optionReadDefender, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=62";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=62";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=62";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=63";
+import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=63";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=63";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=63";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=62";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=63";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1102,7 +1102,17 @@ export function planMotion(standing, {
   coverageVersion = COVERAGE_VERSION, runFitVersion = RUN_FIT_VERSION, legacyCoverage = false, legacyRun = false
 } = {}) {
   const adjustCoverage = !legacyCoverage && coverageVersion >= 8;
-  const planned = buildMotion(standing, { keepZoneSpots: adjustCoverage });
+  const call = OFFENSIVE_CALLS[standing.offenseCall];
+  const motionCall = standing.motion;
+  let runFitHolds;
+  if (!legacyRun && runFitVersion >= JET_MOTION_RUN_FIT_VERSION && call?.type === "run"
+      && motionCall?.player && motionCall.style !== "set" && motionCall.response !== "hold") {
+    const { jobs } = runFitPlan(standing, { prepared: true, readID: call.run.read,
+      version: runFitVersion, coverageVersion, backManRules: !legacyCoverage && coverageVersion >= 3 });
+    // A jet bump can move coverage outside the box without redistributing the interior fits.
+    runFitHolds = new Set([...jobs.values()].filter(job => job.role === "gap" || job.role === "cutback").map(job => job.id));
+  }
+  const planned = buildMotion(standing, { keepZoneSpots: adjustCoverage, runFitHolds });
   const motion = adjustCoverage ? checkMotionCoverage(standing, planned) : planned;
   return !legacyRun && runFitVersion >= 3
     ? checkMotionFront(standing, motion, { keepManAlignments: usesCoverZeroAlignment(standing, coverageVersion, legacyCoverage) })
