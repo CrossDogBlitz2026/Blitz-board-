@@ -1,7 +1,7 @@
-import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=63";
-import { playSucceeded } from "./situation.js?rev=63";
-import { RUN_PACKAGES } from "./run-fits.js?rev=63";
-import { callName } from "./call-library.js?rev=63";
+import { OFFENSIVE_CALLS, makeOffense, callFitsPersonnel } from "./simulation.js?rev=64";
+import { playSucceeded } from "./situation.js?rev=64";
+import { RUN_PACKAGES } from "./run-fits.js?rev=64";
+import { callName } from "./call-library.js?rev=64";
 
 const MENU = ["inside", "stretch", "duo", "power", "counter", "read", "qbPower", "buckSweep", "pistolLead"];
 

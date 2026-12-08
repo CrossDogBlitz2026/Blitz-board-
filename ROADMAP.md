@@ -89,8 +89,9 @@ Run-fit v6 takes the scraper over the front before he turns to the QB, lets a fr
 
 Run-fit v7 keeps box defenders in their gap and cutback fits through the automatic jet bump. Tested force and pursuit on GT Counter and Duo on both high school hashes, with hold, set-shift and explicit-assignment controls. Four archived run-fit v6 replays keep their original film. Independent coach grades are pending. [Jet motion run-fit review](README.md#review-run-fits-against-jet-motion)
 
-- Next, extend lead-arrival and run-fit checks to delayed pressure. Compare a runner's actual timing behind the lead blocker with the late rusher's arrival and the defender's called gap.
-- Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
+Blocking v6 lets a blocker take a defender who leaves his blitz delay on a run key. It checks the actual turn for a lead blocker tied up by delayed pressure, including after contact changes. Tested Wing Power and Fullback Insert Zone on both high school hashes, an immediate rush, a reachable turn and a pass that keeps its delay. Four archived blocking v5 replays keep their original film. Independent coach grades are pending. [Delayed run-fit review](README.md#review-lead-blocks-against-delayed-pressure)
+
+- Next, compare free-lineman help against stunts on both high school hashes. Then extend the front comparisons to back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 
 ## 4. Professional coaching tools

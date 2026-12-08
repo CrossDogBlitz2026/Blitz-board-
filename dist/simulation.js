@@ -1,21 +1,22 @@
 import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=63";
+import { PROTECTIONS, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=64";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
-  RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=63";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=63";
+  DELAYED_RUN_FIT_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION, FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=64";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=64";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=63";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=63";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=64";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=64";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=63";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=64";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage, rateRunLane,
-  runContact, logRunRead, logRunContact, runFitReview, logRunAction, pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=63";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=63";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=63";
+  runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=64";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=64";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=64";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=63";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=64";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -567,6 +568,9 @@ function defensiveGoal(athlete, playContext, time) {
       const optionSettled = (!playContext.read || playContext.read.decided) && (!playContext.rpo || playContext.rpo.review);
       const runKey = fits.cue || time >= exchange.end + .06;
       if (fits.version < 4 || !optionSettled || !runKey) return pos;
+      if (!athlete.readRunBeforeRush && playContext.liveRun && playContext.blockingVersion >= DELAYED_RUN_FIT_BLOCKING_VERSION) {
+        logDelayedRunFit(fits, athlete, time);
+      }
       athlete.readRunBeforeRush = true;
     }
     const job = fits.jobs.get(player.id);
@@ -757,6 +761,7 @@ function runBlockPoint(block, time, defender = false) {
 
 function assignRunBlocks(blockers, defense, time, context) {
   const combo = context.runLine?.combos.length ? coordinateRunLine(context.runLine, time, context, engage) : null;
+  const readsEarlyFits = context.liveRun && context.blockingVersion >= DELAYED_RUN_FIT_BLOCKING_VERSION;
   const candidates = [];
   for (const blocker of blockers) {
     if (blocker.opponent || combo?.jobs.has(blocker)) continue;
@@ -776,7 +781,7 @@ function assignRunBlocks(blockers, defense, time, context) {
     for (const defender of defense) {
       if (context.read?.defender === defender || context.rpo?.key === defender || defender.blocked
           || defender.beaten.has(blocker.player.id) || combo?.reserved.has(defender)) continue;
-      if (!rushActive(defender, time) && time < .60) continue;
+      if (!rushActive(defender, time) && time < .60 && !(readsEarlyFits && defender.readRunBeforeRush)) continue;
       const [dx, dy] = defender.pos;
       if (Math.abs(dx - bx) > maxReach || Math.abs(dy - by) > maxReach) continue;
       const distanceNow = distance(blocker.pos, defender.pos);

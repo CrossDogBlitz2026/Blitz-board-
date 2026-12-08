@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=53";
-import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=63";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=63";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=63";
+import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=64";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=64";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=64";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -157,6 +157,16 @@ Import the six-rep script with **Practice → Script settings and sharing → Im
 
 Independent coach grades are pending. [Jet motion regressions](tests/jet-run-fits.test.mjs)
 
+## Review lead blocks against delayed pressure
+
+Import the six-rep script with **Practice → Script settings and sharing → Import script**, then tap **Open on field**. Reps 1–3 use the left high school hash. Reps 4–6 use the right. [Delayed run-fit script](docs/examples/delayed-run-fits-coach-review.json)
+
+- **Reps 1 and 4, Wing Power.** In **Run review**, jump to the right end reading the pull and breaking to Right C at **0.27 s**. In **Film**, the right tackle takes him at **0.28 s**. The pulling guard reaches the lane at **1.45 s**, ahead of the back.
+- **Reps 2 and 5, Fullback Insert Zone.** Mike fills Right A on the guard steps. At **0.83 s**, the fullback is tied up short of his turn. The back keeps pressing the track and moves on at **1.50 s** with the lead block still short.
+- **Reps 3 and 6, Fullback Insert Zone with a tighter track.** The fullback gets to the turn and takes Mike at **0.77 s**. The back crosses after the block at **1.55 s**.
+
+Independent coach grades are pending. [Delayed run-fit regressions](tests/delayed-run-fits.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

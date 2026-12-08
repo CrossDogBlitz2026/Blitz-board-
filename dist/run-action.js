@@ -1,4 +1,4 @@
-import { COUNTER_BLOCKING_VERSION } from "./situation.js?rev=63";
+import { COUNTER_BLOCKING_VERSION, DELAYED_RUN_FIT_BLOCKING_VERSION } from "./situation.js?rev=64";
 
 const pullJobs = {
   power: { LG: "wrap" },
@@ -17,6 +17,7 @@ const pullJobs = {
 };
 
 const depthAtTurn = { kick: -.36, wrap: .08, lead: .08, reach: .08, sift: -.3 };
+const turnNames = { kick: "kick-out landmark", wrap: "wrap turn", lead: "lead lane", reach: "edge", sift: "backside seal" };
 export const RUN_BLOCK_TYPES = {
   auto: { name: "From call or path" },
   standard: { name: "Standard block" },
@@ -102,6 +103,7 @@ export function startRunAction(context, blockers, runnerRoute) {
     && nearby.some(lead => lead.type === "kick") && nearby.some(lead => lead.type === "wrap");
   const deadline = Math.max(exchange.end + .74, ...nearby.map(lead => lead.turn.distance / leadBlockSpeed(lead.blocker, 1) + .65));
   return { leads, nearby, gate, runner: carrier, track: runnerTrack, pace, counter, deadline, wait: runnerRoute.wait,
+    checkDelayedContact: context.blockingVersion >= DELAYED_RUN_FIT_BLOCKING_VERSION,
     topSpeed: runnerRoute.speed, progress: 0, speed: 0, slowedAt: null, releasedAt: null, gateTime: null, tookOff: false };
 }
 
@@ -154,14 +156,18 @@ export function stepRunAction(action, time, note, exchange, situation) {
     if (lead.readyAt !== null) continue;
     const { blocker, type } = lead;
     const counterPull = action.counter && (type === "kick" || type === "wrap");
+    const opponent = blocker.opponent?.player;
+    // Keep checking the turn if a delayed rush knocks the lead off his track and then sheds.
+    if (action.checkDelayedContact && opponent?.kind === "blitz" && opponent.delay > 0) lead.delayedContact = true;
+    const checkPosition = counterPull || lead.delayedContact;
     // Projected path progress can advance even when a puller gets pushed sideways.
-    const gap = counterPull ? distance(blocker.pos, lead.turn.point) : 0;
+    const gap = checkPosition ? distance(blocker.pos, lead.turn.point) : 0;
     const met = blocker.opponent && isAtTurn(lead, 2.55) && blocker.pos[1] >= -1.47 && gap <= 1.10;
     const arrived = isAtTurn(lead) && gap <= .65;
     if (!met && !arrived) {
-      if (counterPull && blocker.opponent && !lead.loggedStall) {
+      if (checkPosition && blocker.opponent && !lead.loggedStall) {
         lead.loggedStall = true;
-        note(time, blocker.player.label + " was tied up short of the " + (type === "kick" ? "kick-out landmark." : "wrap turn."),
+        note(time, blocker.player.label + " was tied up short of the " + turnNames[type] + ".",
           blocker.player, blocker.pos);
       }
       continue;
@@ -176,7 +182,7 @@ export function stepRunAction(action, time, note, exchange, situation) {
   const waiting = nearby.filter(lead => lead.readyAt === null);
   if (action.pace && !action.tookOff && action.releasedAt === null && (!waiting.length || time >= action.deadline)) {
     action.releasedAt = time;
-    if (action.slowedAt !== null || action.counter && waiting.length) {
+    if (action.slowedAt !== null || waiting.length && (action.counter || waiting.some(lead => lead.delayedContact))) {
       const stalled = action.counter ? " moved on while a puller was still short of the lane." : " took the lane as the lead block stalled.";
       const acceleration = " accelerated behind the lead block" + (nearby.length === 1 ? "." : "s.");
       note(time, runner.player.label + (waiting.length ? stalled : acceleration), runner.player, runner.pos);

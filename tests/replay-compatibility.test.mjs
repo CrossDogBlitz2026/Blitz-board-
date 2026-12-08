@@ -155,3 +155,11 @@ for (const { name, setup, replay, digest } of jetRunReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const delayedFitReplays = JSON.parse(readFileSync(new URL("fixtures/v5-delayed-run-fit-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of delayedFitReplays.cases) {
+  test(`saved blocking v5 lead timing keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 5);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

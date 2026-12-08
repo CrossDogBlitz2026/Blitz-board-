@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Run blockers can now take a delayed blitzer when he steps into his fit. Lead timing checks whether the blocker actually reaches the turn after delayed contact. Added Wing Power and Fullback Insert Zone review reps on both high school hashes.
 - Jet motion on a run lets the perimeter adjust while box defenders hold their gap and cutback fits. Added paired GT Counter and Duo examples for both high school hashes and preserved saved run-fit v6 film.
 - On Read Option, the scrape linebacker stays above the front before turning downhill. He holds the QB edge through the mesh and folds after a confirmed give. The quarterback follows his drawn path on a keep. Added paired reps on both high school hashes.
 - On a Counter bounce after a wrong-arm, an available alley defender can take outside leverage when the called force defender is out of reach or tied up. Added paired Box and Spill reps on both high school hashes.

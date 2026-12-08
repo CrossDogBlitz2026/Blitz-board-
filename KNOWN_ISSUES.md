@@ -29,6 +29,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | Corner is too wide or blocked when Counter spills to his side | tests/counter-spill.test.mjs |
 | Scraper runs into a guard before clearing the front or the Pistol keep follows the back's cut | tests/scrape-exchange.test.mjs |
 | An automatic jet bump pulls a box linebacker out of his run fit | tests/jet-run-fits.test.mjs |
+| Lead timing counts a block short of its turn or run blockers miss a defender who leaves his blitz delay | tests/delayed-run-fits.test.mjs |
 | Defenders abandon fit or stop following a runner | tests/run-fits.test.mjs and tests/assignment-discipline.test.mjs |
 | Coverage reacts to the wrong route combination | tests/coverage.test.mjs and tests/assignment-discipline.test.mjs |
 | Set motion or formation strength fails to shift responsibilities | tests/run-fits.test.mjs and tests/formation-installs.test.mjs |

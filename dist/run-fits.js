@@ -1,4 +1,4 @@
-import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION } from "./situation.js?rev=63";
+import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION } from "./situation.js?rev=64";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -910,6 +910,14 @@ export function logRunAction(unit, time, text, player, point) {
   const event = { time, text, fit: { id: player.id, point: [...point], team: "offense" } };
   unit.notes.push(event);
   unit.events.push(event);
+}
+
+export function logDelayedRunFit(unit, defender, time) {
+  const { player, pos } = defender;
+  const job = unit.jobs.get(player.id);
+  const key = unit.cue?.player ? unit.cue.player.label + " pulling" : unit.cue ? "the guard steps" : "the ball after the exchange";
+  emit(unit, time, unit.label(player) + " reads " + key + " and leaves the blitz delay · " + jobText(job) + ".",
+    player, job.gap ? job.landmark : [...pos]);
 }
 
 export function runFitReview(unit, action) {

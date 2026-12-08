@@ -1,7 +1,7 @@
-import { bookMatchup, callName, callNameKey } from "./call-library.js?rev=63";
+import { bookMatchup, callName, callNameKey } from "./call-library.js?rev=64";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
-import { changePracticeRep, setupPracticeRep } from "./practice.js?rev=63";
-import { stockDefense } from "./simulation.js?rev=63";
+import { changePracticeRep, setupPracticeRep } from "./practice.js?rev=64";
+import { stockDefense } from "./simulation.js?rev=64";
 
 export function practiceCopyPeriods(script) {
   const periods = new Map();
