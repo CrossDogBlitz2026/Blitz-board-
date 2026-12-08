@@ -1,3 +1,5 @@
+import { DUO_BLOCKING_VERSION } from "./situation.js?rev=59";
+
 export const RUN_COMBO_RULES = {
   auto: { name: "Read the linebacker" },
   stay: { name: "Stay on double teams" },
@@ -13,6 +15,8 @@ export const COMBO_STYLES = {
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const heading = value => Math.sign(value) || 1;
+const contactRange = 1.26;
+const duoReadTime = .24;
 
 function blockingSurface(offense) {
   const line = offense.filter(player => player.role === "line").sort((a, b) => a.x - b.x);
@@ -148,13 +152,48 @@ const power = {
   zone: { push: .62, width: .28 }, stretch: { push: .22, width: 1.0 }
 };
 
-function splitCombo(pair, block, time, context) {
+function calledClimber(pair, block, style) {
   const { post, helper, down, backer } = pair;
-  const activeHelp = block.helper === helper;
-  const takeover = activeHelp && distance(post.pos, backer.pos) + .45 < distance(helper.pos, backer.pos)
+  if (!threatensCombo(pair, style) || backer.beaten.has(helper.player.id)) return null;
+  const takeover = block.helper === helper && distance(post.pos, backer.pos) + .45 < distance(helper.pos, backer.pos)
     && Math.abs(helper.pos[0] - down.pos[0]) <= 1.10;
-  const climber = takeover ? post : helper;
-  if (activeHelp) {
+  return takeover ? post : helper;
+}
+
+function duoReleaseDistance(climber, owner, down, backer, point) {
+  const shoulder = heading(climber.pos[0] - down.pos[0]);
+  if (distance(owner.pos, down.pos) > contactRange || owner.pos[1] > down.pos[1] - .35
+      || backer.beaten.has(climber.player.id) || (point[0] - down.pos[0]) * shoulder < -.20
+      || point[1] < climber.pos[1] - .25) return Infinity;
+  const gap = distance(climber.pos, point);
+  return gap <= contactRange + climber.speed * 1.10 * duoReadTime ? gap : Infinity;
+}
+
+function reachableDuoClimber(pair, block, time) {
+  const { post, helper, down, backer } = pair;
+  if (block.helper !== helper || time - block.runDouble.start < .10 || block.until - time < duoReadTime
+      || !backer || backer.blocked) return null;
+  const [x, y] = backer.pos;
+  const [vx, vy] = backer.velocity || [0, 0];
+  const depth = y - down.pos[1];
+  const downhill = vy < -.75;
+  const inGap = depth < .8 && Math.abs(vx) < 1.3;
+  if (depth < -.45 || depth > 2.85 || !downhill && !inGap) return null;
+
+  // Use the steps already taken and cap the projection at the current landmark.
+  const speed = Math.hypot(vx, vy);
+  const ahead = speed && backer.intent ? Math.min(duoReadTime, distance(backer.pos, backer.intent) / speed) : duoReadTime;
+  const point = [x + vx * ahead, y + vy * ahead];
+  const helpGap = duoReleaseDistance(helper, post, down, backer, point);
+  const postGap = duoReleaseDistance(post, helper, down, backer, point);
+  if (postGap + .45 < helpGap) return post;
+  return Number.isFinite(helpGap) ? helper : null;
+}
+
+function splitCombo(pair, block, climber, time, context, liveDuo) {
+  const { post, helper, down, backer } = pair;
+  const takeover = climber === post;
+  if (block.helper === helper) {
     block.runDouble.end = time;
     block.helper = null;
   }
@@ -162,12 +201,21 @@ function splitCombo(pair, block, time, context) {
     block.blocker = helper;
     helper.opponent = down;
     post.opponent = null;
+    if (liveDuo) {
+      // Keep the defender's anchor and leave the new owner on his fitted shoulder.
+      const anchor = block.runAnchor;
+      const lateral = down.pos[0] - helper.pos[0];
+      anchor.point[0] += anchor.lateral - lateral;
+      anchor.lateral = lateral;
+    }
   }
   pair.climber = climber;
   const owner = block.blocker;
+  const climbLink = [climber.player.id, backer.player.id];
+  if (liveDuo) climbLink.push(true);
   lineEvent(context, time, "climb", owner.player.label + (takeover ? " took over " : " stayed on ") + context.label(down.player)
-    + ". " + climber.player.label + " climbed to " + context.label(backer.player) + ".",
-    [[owner.player.id, down.player.id], [climber.player.id, backer.player.id]]);
+    + ". " + climber.player.label + " climbed to " + context.label(backer.player) + (liveDuo ? " as the fit opened." : "."),
+    [[owner.player.id, down.player.id], climbLink]);
 }
 
 function climb(pair, time, context, engage, jobs, reserved) {
@@ -179,7 +227,7 @@ function climb(pair, time, context, engage, jobs, reserved) {
   }
   runFit(climber, backer, 0, jobs);
   reserved.add(backer);
-  if (distance(climber.pos, backer.pos) <= 1.26) {
+  if (distance(climber.pos, backer.pos) <= contactRange) {
     engage(climber, backer, time, context, "climb-fit");
     pair.finished = true;
   }
@@ -189,6 +237,7 @@ export function coordinateRunLine(line, time, context, engage) {
   const jobs = new Set();
   const reserved = new Set();
   const { style, rule } = line.plan;
+  const liveDuo = style === "duo" && context.blockingVersion >= DUO_BLOCKING_VERSION;
   for (const pair of line.combos) {
     if (pair.finished) continue;
     if (pair.climber) {
@@ -206,7 +255,7 @@ export function coordinateRunLine(line, time, context, engage) {
     const side = heading(helper.player.x - post.player.x);
     if (!block) {
       runFit(post, down, -side * .18, jobs);
-      if (distance(post.pos, down.pos) <= 1.26) {
+      if (distance(post.pos, down.pos) <= contactRange) {
         engage(post, down, time, context);
         block = down.blocked;
       }
@@ -225,13 +274,14 @@ export function coordinateRunLine(line, time, context, engage) {
 
     const settled = block && time - block.start >= (style === "duo" || style === "gap" ? .23 : .13)
       && distance(post.pos, down.pos) <= 1.60 && block.until - time >= .21;
-    if (rule !== "stay" && settled && (pair.attached || style === "zone" || style === "stretch")
-        && threatensCombo(pair, style) && !pair.backer.beaten.has(helper.player.id)) {
-      splitCombo(pair, block, time, context);
-      climb(pair, time, context, engage, jobs, reserved);
-    } else {
-      runFit(helper, down, side * .80, jobs);
+    if (rule !== "stay" && settled && (pair.attached || style === "zone" || style === "stretch")) {
+      const climber = liveDuo ? reachableDuoClimber(pair, block, time) : calledClimber(pair, block, style);
+      if (climber) {
+        splitCombo(pair, block, climber, time, context, liveDuo);
+        climb(pair, time, context, engage, jobs, reserved);
+      }
     }
+    if (!pair.climber) runFit(helper, down, side * .80, jobs);
     reserved.add(down);
   }
   return { jobs, reserved };

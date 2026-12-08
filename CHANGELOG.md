@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Duo keeps the double team together until a blocker has leverage and his partner can reach the linebacker from his side. Film shows which lineman stays on the down defender, who climbs, and when contact occurs. Added an eight-rep review on both high school hashes.
 - In full slide, the back reads the backside edge first and can help on an uncovered inside rush when that side clears. Added both-hash scan and pickup examples in Film.
 - An attached helper can take over a pass-protection double so the lineman can meet a delayed rusher. Film shows the handoff and the actual pickup. Added a six-rep review on both high school hashes.
 - Added Zone Read Bubble RPO in Gun Trips Right and Left. Film shows the edge and apex reads, the QB can give, keep or throw, and the ball follows the bubble pass. Staff cards and batch review show the two keys and three decisions.

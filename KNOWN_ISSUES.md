@@ -24,7 +24,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | --- | --- |
 | Safety leaves a middle streak for an outside route | tests/coverage.test.mjs |
 | DE starts a rush before taking RB, including 3–4 stand-up edges | tests/back-coverage.test.mjs |
-| Two blockers lose their double, climb early or help the wrong gap | tests/offensive-line.test.mjs |
+| Two blockers lose their double, climb early or help the wrong gap | tests/offensive-line.test.mjs and tests/duo-blocking.test.mjs |
 | Defenders abandon fit or stop following a runner | tests/run-fits.test.mjs and tests/assignment-discipline.test.mjs |
 | Coverage reacts to the wrong route combination | tests/coverage.test.mjs and tests/assignment-discipline.test.mjs |
 | Set motion or formation strength fails to shift responsibilities | tests/run-fits.test.mjs and tests/formation-installs.test.mjs |

@@ -1,4 +1,4 @@
-import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=58";
+import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=59";
 
 export const PROTECTIONS = {
   five: { name: "Auto half-slide (5)", slide: "half" },

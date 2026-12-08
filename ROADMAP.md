@@ -79,8 +79,10 @@ Blocking v2 handles a delayed rush after a set shift when an attached helper can
 
 Blocking v3 gives the full-slide back the backside edge and a chance to help across once the backside clears. Tested the late edge, the inside pressure with a live edge, a matched coverage drop and drawn sets. Film marks the scan and pickup on both high school hashes. Independent coach grades are pending. [Full-slide review](README.md#review-full-slide-protection)
 
-- Next, test Duo against Even, Odd and Tite fronts. Check double-team ownership, help from free linemen, stunts, check-release, and combo exits when the first blocker has leverage and the linebacker becomes reachable.
-- Validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
+Blocking v4 keeps a Duo double together until one blocker can keep the down lineman and the other can reach the assigned linebacker from his side. Tested Even Over, Odd and Tite on both high school hashes, including a cross-face linebacker, a called hold and four archived blocking v3 replays. Film marks the release and the contact. Independent coach grades are pending. [Duo review](README.md#review-duo-double-teams)
+
+- Next, validate lead and pulling lineman arrival against running back pace, kick and wrap paths, and open or closed second-level tracks. Test jet, counter, scrape and delayed pressure reacting to runs.
+- Extend the front comparisons to free-lineman help, stunts and back check-release assignments.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 
 ## 4. Professional coaching tools

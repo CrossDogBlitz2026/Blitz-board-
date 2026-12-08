@@ -108,6 +108,16 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 You can also open **Tools → O-line** and tap the same scan and pickup events to highlight the back's assignment. Independent coach grades are pending. [Full-slide regressions](tests/full-slide.test.mjs)
 
+## Review Duo double teams
+
+Import the eight-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Run the rep you want to watch, then open **Film → Play breakdown** or **Tools → O-line**. Reps 1–4 start on the left high school hash. Reps 5–8 start on the right. [Duo practice script](docs/examples/duo-coach-review.json)
+
+- **Reps 1 and 5, Even Over.** The left guard controls the nose tackle while the center climbs to Mike at **0.38 s** and makes contact at **0.57 s**.
+- **Reps 2, 3, 6 and 7, Odd.** Compare the nose double against a stock fit and a linebacker who crosses the center's face. In rep 7, the right guard takes over the nose and the center picks up Mike at **0.53 s**.
+- **Reps 4 and 8, Tite.** Mike moves sideways at **0.70 s**. The right guard stays on the double through those steps, climbs at **0.72 s** and contacts Mike at **0.93 s**.
+
+Grade the remaining blocker's leverage, the climber's path and when he makes contact. The eight snaps are modeled examples awaiting independent coach grades. [Duo regressions](tests/duo-blocking.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

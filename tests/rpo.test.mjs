@@ -148,8 +148,9 @@ test("the play version gate preserves v27 run and pass film", () => {
   for (const [offense, defense, hash, seed, digest] of cases) {
     const play = createPlay(offense, defense);
     applyHash(play, hash, "hs");
-    assert.equal(filmDigest(simulate(play, { seed, coverageVersion: 5, playVersion: 1 })), digest);
-    assert.equal(filmDigest(simulate(play, { seed, coverageVersion: 5 })), digest);
+    const replay = { seed, coverageVersion: 5, runFitVersion: 4, blockingVersion: 1 };
+    assert.equal(filmDigest(simulate(play, { ...replay, playVersion: 1 })), digest);
+    assert.equal(filmDigest(simulate(play, replay)), digest);
   }
   const previous = simulate(practiceLook("overload", "left"), { playVersion: 1 });
   assert.equal(previous.rpo, undefined);

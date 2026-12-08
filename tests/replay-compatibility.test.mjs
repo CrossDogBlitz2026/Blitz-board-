@@ -115,3 +115,11 @@ for (const { name, setup, replay, digest } of fullSlideReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const duoReplays = JSON.parse(readFileSync(new URL("fixtures/v3-duo-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of duoReplays.cases) {
+  test(`saved blocking v3 Duo keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 3);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}
