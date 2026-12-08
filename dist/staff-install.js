@@ -1,5 +1,5 @@
-import { STEP } from "./simulation.js?rev=64";
-import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=64";
+import { STEP } from "./simulation.js?rev=65";
+import { gameSituation, HASH_PROFILES, hashOffset } from "./situation.js?rev=65";
 import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const round = value => Math.round(value * 100) / 100;

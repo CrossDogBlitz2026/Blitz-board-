@@ -1,4 +1,4 @@
-import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=64";
+import { FULL_SLIDE_BLOCKING_VERSION, LATE_PICKUP_BLOCKING_VERSION, TWIST_PICKUP_BLOCKING_VERSION } from "./situation.js?rev=65";
 
 export const PROTECTIONS = {
   five: { name: "Auto half-slide (5)", slide: "half" },
@@ -257,6 +257,7 @@ function scanForHelp(blockers, threats, defense, context, time) {
 
 function sortTwists(blockers, threats, context, time) {
   if (time < .28 || time > 2.18) return;
+  const livePickup = context.blockingVersion >= TWIST_PICKUP_BLOCKING_VERSION;
   for (const { defender: penetrator, lane } of threats) {
     const hold = penetrator.blocked;
     const post = hold?.blocker;
@@ -277,6 +278,14 @@ function sortTwists(blockers, threats, context, time) {
       if (!loop) continue;
       const looper = loop.defender;
       const loopHold = looper.blocked;
+      const freeTakeover = livePickup && !take.opponent;
+      if (freeTakeover && (penetrator.beaten.has(take.player.id) || looper.beaten.has(post.player.id))) continue;
+      if (freeTakeover && distance(take.pos, penetrator.pos) > CONTACT_REACH) {
+        // Close to the outside shoulder while the guard stays on the penetrator.
+        take.nextThreat = penetrator;
+        take.fit = [penetrator.pos[0] + side * .45, penetrator.pos[1] - .68];
+        return null;
+      }
       if (hold.helper) releasePassHelp(hold.helper, context, time);
       if (loopHold?.helper) releasePassHelp(loopHold.helper, context, time);
       if (post.helping) releasePassHelp(post, context, time);
@@ -291,10 +300,13 @@ function sortTwists(blockers, threats, context, time) {
         loopHold.blocker = post;
         loopHold.passed = true;
       }
+      const reachingLoop = freeTakeover && distance(post.pos, looper.pos) > CONTACT_REACH;
+      if (reachingLoop) post.redirecting = looper;
+      const loopLink = reachingLoop ? [post.player.id, looper.player.id, true] : [post.player.id, looper.player.id];
       context.events.push({ time,
         text: post.player.label + " and " + take.player.label + " sorted the twist. " + take.player.label + " took " + context.label(penetrator.player)
-          + " and " + post.player.label + " picked up the loop by " + context.label(looper.player) + ".",
-        lineAction: "twist", links: [[take.player.id, penetrator.player.id], [post.player.id, looper.player.id]] });
+          + " and " + post.player.label + (reachingLoop ? " set for the loop by " : " picked up the loop by ") + context.label(looper.player) + ".",
+        lineAction: "twist", links: [[take.player.id, penetrator.player.id], loopLink] });
       return { post, loop };
     }
   }
@@ -314,7 +326,8 @@ function takeBlock(blocker, threat, time, context, engage) {
   blocker.fit = threat.fit;
   if (distance(blocker.pos, rusher.pos) <= CONTACT_REACH) {
     const latePickup = context.blockingVersion >= LATE_PICKUP_BLOCKING_VERSION && rusher.player.delay >= LATE_RUSH_DELAY;
-    engage(blocker, rusher, time, context, latePickup || usesFullSlideScan(blocker, context) ? "pickup" : undefined);
+    const redirectPickup = context.blockingVersion >= TWIST_PICKUP_BLOCKING_VERSION && blocker.redirecting === rusher;
+    engage(blocker, rusher, time, context, latePickup || redirectPickup || usesFullSlideScan(blocker, context) ? "pickup" : undefined);
   }
 }
 

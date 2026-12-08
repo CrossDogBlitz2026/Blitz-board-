@@ -167,6 +167,15 @@ Import the six-rep script with **Practice → Script settings and sharing → Im
 
 Independent coach grades are pending. [Delayed run-fit regressions](tests/delayed-run-fits.test.mjs)
 
+## Review a tackle-end stunt
+
+Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Reps 1–2 start on the left high school hash. Reps 3–4 repeat the looks on the right. [Stunt pickup script](docs/examples/stunt-pickup-coach-review.json)
+
+- **Reps 1 and 3, automatic half slide.** After running the rep, open **Tools → O-line**. At **0.68 s**, the left tackle takes the nose and the left guard sets for the looping end. The dotted link marks the guard's assignment. Jump to **0.70 s** to see the pickup.
+- **Reps 2 and 4, drawn tackle set.** The left tackle keeps the wider set. In **Film**, jump to the center taking the looping end at **1.03 s**.
+
+Independent coach grades are pending. [Stunt pickup regressions](tests/stunt-pickup.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

@@ -91,7 +91,9 @@ Run-fit v7 keeps box defenders in their gap and cutback fits through the automat
 
 Blocking v6 lets a blocker take a defender who leaves his blitz delay on a run key. It checks the actual turn for a lead blocker tied up by delayed pressure, including after contact changes. Tested Wing Power and Fullback Insert Zone on both high school hashes, an immediate rush, a reachable turn and a pass that keeps its delay. Four archived blocking v5 replays keep their original film. Independent coach grades are pending. [Delayed run-fit review](README.md#review-lead-blocks-against-delayed-pressure)
 
-- Next, compare free-lineman help against stunts on both high school hashes. Then extend the front comparisons to back check-release assignments.
+Blocking v7 keeps the guard on a stunt penetrator until the free tackle is in range. O-line review shows the setup for the looping end and the actual pickup. Tested the same T/E stunt on both high school hashes, a wider drawn tackle set and one-on-one blocks that can exchange the stunt. Two archived blocking v6 films keep their original replays. Independent coach grades are pending. [Stunt pickup review](README.md#review-a-tackle-end-stunt)
+
+- Next, extend the front comparisons to back check-release assignments. Compare a back who takes a late threat with a back who releases after his lane clears.
 - Keep spill, force, contain, alley, cutback and pursuit readable after the ball bends. Extend run-fit gaps to two-TE surfaces and check that the first step, acceleration and recovery follow a coach-recognizable cue.
 
 ## 4. Professional coaching tools

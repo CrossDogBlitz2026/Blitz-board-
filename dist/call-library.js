@@ -1,7 +1,7 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=64";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=64";
-import { applyHash, gameSituation } from "./situation.js?rev=64";
-import { motionPlayers } from "./motion.js?rev=64";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=65";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=65";
+import { applyHash, gameSituation } from "./situation.js?rev=65";
+import { motionPlayers } from "./motion.js?rev=65";
 import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=26";
 
 export const CALL_KINDS = {

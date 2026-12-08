@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A free lineman can step into contact before taking a stunt penetrator. O-line review shows when the released blocker sets for the looper and when he makes contact.
 - Run blockers can now take a delayed blitzer when he steps into his fit. Lead timing checks whether the blocker actually reaches the turn after delayed contact. Added Wing Power and Fullback Insert Zone review reps on both high school hashes.
 - Jet motion on a run lets the perimeter adjust while box defenders hold their gap and cutback fits. Added paired GT Counter and Duo examples for both high school hashes and preserved saved run-fit v6 film.
 - On Read Option, the scrape linebacker stays above the front before turning downhill. He holds the QB edge through the mesh and folds after a confirmed give. The quarterback follows his drawn path on a keep. Added paired reps on both high school hashes.

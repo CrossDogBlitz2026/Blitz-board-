@@ -163,3 +163,11 @@ for (const { name, setup, replay, digest } of delayedFitReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const stuntReplays = JSON.parse(readFileSync(new URL("fixtures/v6-stunt-blocking-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of stuntReplays.cases) {
+  test(`saved blocking v6 stunt film keeps its frames, decisions and result (${name})`, () => {
+    assert.equal(replay.blockingVersion, 6);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}
