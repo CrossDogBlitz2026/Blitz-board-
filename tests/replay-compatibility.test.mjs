@@ -203,3 +203,11 @@ for (const { name, setup, replay, digest } of forceReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const perimeterReplays = JSON.parse(readFileSync(new URL("fixtures/v10-perimeter-force-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of perimeterReplays.cases) {
+  test(`saved run-fit v10 keeps its original perimeter film (${name})`, () => {
+    assert.equal(replay.runFitVersion, 10);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

@@ -41,7 +41,9 @@ for (const hash of ["left", "right"]) {
     assert.equal(engagedBy(play, shed, index), undefined);
     assert.ok(before.defense[index][0] < shed.ball[0] && shed.ball[0] > calledEdge + .95 && shed.ball[1] < -3);
     assert.ok(reset.fit.point[0] > shed.ball[0] + .8);
-    assert.deepEqual(before, frameAt(previous, reset.time - STEP));
+    const priorShed = frameAt(previous, reset.time - STEP);
+    assert.deepEqual(before.ball, priorShed.ball);
+    assert.deepEqual(before.defense[index], priorShed.defense[index]);
     assert.equal(cue(previous, "the runner gets outside the fit")?.time, reset.time);
 
     const braking = velocity(frameAt(film, reset.time - 2 * STEP).defense[index], before.defense[index]);

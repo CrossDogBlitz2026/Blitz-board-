@@ -213,6 +213,16 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Check the end's outside shoulder and timing separately from the tackle result. Independent coach grades are pending. [Force recovery regressions](tests/force-recovery.test.mjs)
 
+## Review alley support on the perimeter
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Each rep runs Toss Sweep Right against 4–2–5 Over Tampa 2 at the offense's 30-yard line. Reps 1–3 use the left high school hash. Reps 4–6 repeat the looks on the right. [Alley support script](docs/examples/perimeter-force-coach-review.json)
+
+- **Reps 1 and 4, nickel replaces force.** In **Run review**, jump to the nickel widening at **1.32 s** and setting the edge at **2.02 s**. RT still has the end, and Will holds Left B. In rep 4, Y picks up the nickel and takes him out of the fit at **2.05 s**.
+- **Reps 2 and 5, help starts deep.** Scrub to **1.32 s**. Both alley defenders are too far from the force point to get there before the runner.
+- **Reps 3 and 6, runner cuts inside.** Jump to the nickel widening at **1.28 s**. At **1.57 s**, the back plants and the nickel returns to the alley.
+
+Grade the replacement's outside leverage and arrival separately from the tackle. Independent coach grades are pending. [Perimeter force regressions](tests/perimeter-force.test.mjs)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

@@ -1,5 +1,5 @@
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION } from "./situation.js?rev=69";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=70";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -509,6 +509,9 @@ export function readRunFlow(unit, context, time, defense) {
     readFitKeys(unit, context, time);
     if (unit.version >= SPILL_SUPPORT_RUN_FIT_VERSION && context.run?.counter && context.carrier.player.id === "RB") {
       readSpillSupport(unit, context.carrier, time, defense);
+    } else if (unit.version >= PERIMETER_SUPPORT_RUN_FIT_VERSION && !context.read && !context.rpo
+        && (context.exchange.pitch || context.run?.combinations === "stretch")) {
+      readPerimeterSupport(unit, context, time, defense);
     }
     return;
   }
@@ -595,6 +598,15 @@ function readFitKeys(unit, context, time) {
   fitCutback(unit, side, time);
 }
 
+const canLeaveAlley = (unit, job) => job.role === "alley" && (!job.player.runRole || job.player.runRole === "auto")
+  && !unit.pursuing?.has(job.id);
+
+function controlsForce(athlete, point, runnerX, side) {
+  return athlete.blocked && distance(athlete.pos, point) <= 1.34
+    && (athlete.pos[0] - runnerX) * side >= .35
+    && (athlete.pos[0] - athlete.blocked.blocker.pos[0]) * side >= .26;
+}
+
 function readSpillSupport(unit, carrier, time, defense) {
   const { spill } = unit;
   if (!spill || spill.forceHelp || time < spill.time + .10
@@ -615,21 +627,86 @@ function readSpillSupport(unit, carrier, time, defense) {
   const available = athlete => !athlete.blocked && arrival(athlete) <= timeToLane + .18;
   const sameSide = defense.filter(athlete => unit.jobs.get(athlete.player.id).side === spill.side);
   const force = sameSide.filter(athlete => unit.jobs.get(athlete.player.id).role === "force");
-  const hasLeverage = athlete => athlete.blocked && distance(athlete.pos, point) <= 1.34
-    && (athlete.pos[0] - runnerX) * spill.side >= .35
-    && (athlete.pos[0] - athlete.blocked.blocker.pos[0]) * spill.side >= .26;
-  if (!force.length || force.some(athlete => available(athlete) || hasLeverage(athlete))) return;
+  if (!force.length || force.some(athlete => available(athlete) || controlsForce(athlete, point, runnerX, spill.side))) return;
 
-  const help = sameSide.filter(athlete => {
-    const job = unit.jobs.get(athlete.player.id);
-    return job.role === "alley" && (!job.player.runRole || job.player.runRole === "auto")
-      && !unit.pursuing?.has(job.id) && available(athlete);
-  }).sort((a, b) => arrival(a) - arrival(b))[0];
+  const help = sameSide.filter(athlete => canLeaveAlley(unit, unit.jobs.get(athlete.player.id)) && available(athlete))
+    .sort((a, b) => arrival(a) - arrival(b))[0];
   if (!help) return;
   spill.forceHelp = { id: help.player.id, point };
   const primary = force[0];
   const reason = unit.label(primary.player) + (primary.blocked ? " is blocked." : " is too far to set the edge.");
   emit(unit, time, unit.label(help.player) + " replaces on force outside the wrong-arm. " + reason, help.player, point);
+}
+
+function perimeterLane(unit, carrier, side) {
+  const edge = unit.gaps[unit.edgeGaps[side]];
+  const [rx, ry] = carrier.pos;
+  const [vx, vy] = carrier.velocity || [0, 0];
+  if (vy < 1 || vx * side < -.9 || (rx - edge) * side < -2) return null;
+  const seconds = (forceDepth - ry) / vy;
+  if (seconds < .12 || seconds > 1.05) return null;
+  const runnerX = rx + vx * seconds;
+  const x = safeX(runnerX + side * forceWidth);
+  if ((runnerX - edge) * side < .35 || (x - runnerX) * side < .65) return null;
+  return { point: [x, forceDepth], runnerX, seconds };
+}
+
+function inPositionForForce(athlete, point, runnerX, side, runnerDepth) {
+  return distance(athlete.pos, point) <= 1.12 && (athlete.pos[0] - runnerX) * side >= .35
+    && athlete.pos[1] >= runnerDepth + .35;
+}
+
+function readPerimeterSupport(unit, { carrier, exchange }, time, defense) {
+  const side = unit.flow;
+  if (!side || time < exchange.end + .24) return;
+  const lane = perimeterLane(unit, carrier, side);
+  const active = unit.perimeterHelp;
+  if (active) {
+    const { athlete, primary } = active;
+    if (active.side === side && lane) active.point = lane.point;
+    const runnerX = active.point[0] - active.side * forceWidth;
+    const beforeEdge = carrier.pos[1] < forceDepth;
+    const lost = beforeEdge && athlete.blocked && !controlsForce(athlete, active.point, runnerX, active.side);
+    const originalReady = beforeEdge && !active.set && !primary.blocked
+      && !unit.pursuing?.has(primary.player.id)
+      && inPositionForForce(primary, active.point, runnerX, active.side, carrier.pos[1]);
+    const cutsInside = beforeEdge && !active.set && (carrier.velocity?.[0] || 0) * active.side < -.9;
+    if (active.side === side && !lost && !originalReady && !cutsInside) {
+      if (beforeEdge && !active.set && !unit.pursuing?.has(athlete.player.id)
+          && inPositionForForce(athlete, active.point, runnerX, side, carrier.pos[1])) {
+        active.set = true;
+        emit(unit, time, unit.label(athlete.player) + " sets replacement force.", athlete.player, [...athlete.pos]);
+      }
+      return;
+    }
+    if (lost && active.side === side) {
+      emit(unit, time, unit.label(athlete.player) + " is blocked out of the force fit.", athlete.player, [...athlete.pos]);
+    } else if (originalReady && active.side === side) {
+      emit(unit, time, unit.label(primary.player) + " reclaims force · " + unit.label(athlete.player) + " returns to the alley.",
+        primary.player, [...primary.pos]);
+    } else if (cutsInside && active.side === side) {
+      emit(unit, time, unit.label(athlete.player) + " returns to the alley as the runner cuts inside.", athlete.player, [...athlete.pos]);
+    }
+    unit.perimeterHelp = null;
+  }
+  if (!lane) return;
+
+  const { point, runnerX, seconds } = lane;
+  const sameSide = defense.filter(athlete => unit.jobs.get(athlete.player.id).side === side);
+  const force = sameSide.filter(athlete => unit.jobs.get(athlete.player.id).role === "force");
+  if (!force.length || force.some(athlete => !athlete.blocked || controlsForce(athlete, point, runnerX, side))) return;
+
+  const arrival = athlete => distance(athlete.pos, point) / athlete.speed;
+  const help = sameSide.filter(athlete => {
+    const job = unit.jobs.get(athlete.player.id);
+    return canLeaveAlley(unit, job) && !job.gap && !job.player.path.length && !athlete.blocked
+      && canReachForcePoint(athlete, point, seconds);
+  }).sort((a, b) => arrival(a) - arrival(b))[0];
+  if (!help) return;
+  const primary = force[0];
+  unit.perimeterHelp = { athlete: help, primary, side, point };
+  emit(unit, time, unit.label(help.player) + " widens to replace force · " + primary.blocked.blocker.player.label
+    + " has " + unit.label(primary.player) + " blocked.", help.player, point);
 }
 
 function scrapeExchangeGoal(unit, job, defender, context, time, live, outside) {
@@ -689,20 +766,25 @@ function recoverForce(unit, job, defender, carrier, time, landmark, close) {
   const point = [safeX(outside * side), forceDepth];
   if ((point[0] - projected) * side < .65) return null;
 
-  const remaining = distance(defender.pos, point);
-  const [defenderX, defenderY] = defender.velocity;
-  const projectedSpeed = (defenderX * (point[0] - x) + defenderY * (point[1] - y)) / Math.max(.001, remaining);
-  const approach = clamp(projectedSpeed, -defender.speed, defender.speed);
-  const acceleration = defender.speed / pursuitRamp;
-  const ramp = Math.min(available, (defender.speed - approach) / acceleration);
-  const reach = (approach + acceleration * ramp / 2) * ramp + defender.speed * (available - ramp);
-  if (remaining > reach) return null;
+  if (!canReachForcePoint(defender, point, available)) return null;
 
   if (!recovery.started) {
     recovery.started = true;
     emit(unit, time, unit.label(job.player) + " works back outside after shedding " + recovery.blocker + ".", job.player, point);
   }
   return point;
+}
+
+function canReachForcePoint(defender, point, seconds) {
+  const [x, y] = defender.pos;
+  const remaining = distance(defender.pos, point);
+  const [vx, vy] = defender.velocity;
+  const projectedSpeed = (vx * (point[0] - x) + vy * (point[1] - y)) / Math.max(.001, remaining);
+  const approach = clamp(projectedSpeed, -defender.speed, defender.speed);
+  const acceleration = defender.speed / pursuitRamp;
+  const ramp = Math.min(seconds, (defender.speed - approach) / acceleration);
+  const reach = (approach + acceleration * ramp / 2) * ramp + defender.speed * (seconds - ramp);
+  return remaining <= reach;
 }
 
 function readFitGoal(unit, job, defender, context, time) {
@@ -714,8 +796,10 @@ function readFitGoal(unit, job, defender, context, time) {
   const live = time >= exchange.end + (line ? .035 : defender.player.role === "safety" || job.role === "deep" ? .24 : .10)
     && (!read || read.decided);
   if (exchange.draw && time < (line ? .42 : .85)) return null;
-  const forceHelp = unit.spill?.forceHelp?.id === job.id;
-  const [x, y] = forceHelp ? unit.spill.forceHelp.point : job.landmark;
+  const perimeter = unit.perimeterHelp;
+  const replacing = perimeter?.athlete === defender;
+  const forceHelp = replacing || unit.spill?.forceHelp?.id === job.id;
+  const [x, y] = replacing ? perimeter.point : forceHelp ? unit.spill.forceHelp.point : job.landmark;
   const flank = (rx - unit.center) * job.side;
   const playSide = unit.flow || unit.cue?.side;
 
@@ -747,6 +831,19 @@ function readFitGoal(unit, job, defender, context, time) {
   const cutback = job.id === unit.cutback?.id || job.role === "cutback" && (!playSide || job.side !== playSide);
   const behindDefender = ry >= defender.pos[1] + .46 && ry >= -.35;
   const close = range <= 1.85 && ry >= -.85;
+  if (replacing && ry < forceDepth && !close && !unit.pursuing?.has(job.id)) return [x, y];
+  if (perimeter?.set && perimeter.primary === defender && !defender.blocked && (!job.player.runRole || job.player.runRole === "auto")) {
+    const goal = pursuitPoint(defender, carrier);
+    goal[0] = safeX(Math.min(goal[0] * job.side, rx * job.side - .55) * job.side);
+    if (!unit.logged.has("inside-force:" + job.id)) {
+      unit.logged.add("inside-force:" + job.id);
+      unit.pursuing ??= new Set();
+      unit.pursuing.add(job.id);
+      defender.runPursuit = true;
+      emit(unit, time, unit.label(job.player) + " folds inside the replacement force.", job.player, goal);
+    }
+    return goal;
+  }
   const recovery = defender.forceRecovery && recoverForce(unit, job, defender, carrier, time, x, close);
   if (recovery) return recovery;
   const wide = Math.abs(rx - unit.center) >= 8.8 && ((rx - unit.center) * vx > 8 || ry > .2);
@@ -756,6 +853,7 @@ function readFitGoal(unit, job, defender, context, time) {
   const gate = cutback ? 1.70 : force ? 2.1 : 1.12;
   let release = behindDefender || close || ry >= gate || wide && (!cutback || ry > -.25 || time >= exchange.end + .64);
   if (force && playSide !== job.side && ry < 1.6 && !behindDefender) release = close;
+  if (replacing && ry >= forceDepth) release = true;
   if (job.role === "dive" && carrier === quarterback && time < exchange.end + .18) return [x, .2];
 
   const trackPursuit = unit.version >= RUN_PURSUIT_VERSION && !read && !context.rpo && (cutback || force);
@@ -768,7 +866,7 @@ function readFitGoal(unit, job, defender, context, time) {
       const fit = cutback ? "the cutback" : "force";
       const recovered = defender.forceRecovery?.set;
       const reason = outside && !recovered ? "the runner gets outside the fit" : close ? "the runner is within reach"
-        : ry >= gate || behindDefender || recovered && ry >= forceDepth ? "the runner clears the fit depth" : "the runner widens";
+        : ry >= gate || behindDefender || (recovered || replacing) && ry >= forceDepth ? "the runner clears the fit depth" : "the runner widens";
       emit(unit, time, unit.label(job.player) + " leaves " + fit + " to pursue · " + reason + ".", job.player, [rx, ry]);
     }
     const goal = pursuitPoint(defender, carrier);

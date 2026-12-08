@@ -35,6 +35,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | The weak safety lines up on the strong side of an Under front against two attached tight ends | tests/two-te-run-fits.test.mjs |
 | A backside defender leaves the cutback while the runner is wide behind the line and reaches full pursuit speed in his first step | tests/run-pursuit.test.mjs |
 | A force defender chases from inside on the block shed when he can still recover outside leverage | tests/force-recovery.test.mjs |
+| An available alley defender stays inside when a pitch or wide zone beats the blocked force defender | tests/perimeter-force.test.mjs |
 | Defenders abandon fit or stop following a runner | tests/run-fits.test.mjs and tests/assignment-discipline.test.mjs |
 | Coverage reacts to the wrong route combination | tests/coverage.test.mjs and tests/assignment-discipline.test.mjs |
 | Set motion or formation strength fails to shift responsibilities | tests/run-fits.test.mjs and tests/formation-installs.test.mjs |

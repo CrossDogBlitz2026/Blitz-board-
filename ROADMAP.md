@@ -101,7 +101,9 @@ Run-fit v9 holds the cutback until the runner reaches his fit or clears the fit 
 
 Run-fit v10 tests whether a force defender can regain outside leverage after shedding a block. Tested a back turning up, a wider runner who beats the reset, a free edge and an explicit spill job. The six Toss Crack reps cover both high school hashes and keep six archived run-fit v9 films compatible. Independent coach grades are pending. [Force recovery review](README.md#review-force-after-a-block-shed)
 
-- Next, check when an available alley defender can replace force on a perimeter run while the primary defender remains blocked. Build on the existing Counter Spill support logic and grade the replacement separately from the tackle.
+Run-fit v11 lets reachable alley help take force on a pitch or wide zone when the primary is blocked and inside the lane. Tested the move, actual arrival, deep help, a cut back inside, a second block, inside pursuit after the shed and a called alley hold. Six archived run-fit v10 replays keep their original film. Independent coach grades are pending. [Perimeter support review](README.md#review-alley-support-on-the-perimeter)
+
+- Next, check a late out-and-up against Palms on both high school hashes. Use the existing match scenarios to verify when help has the call, leverage and time to take the vertical.
 
 ## 4. Professional coaching tools
 
