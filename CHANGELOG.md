@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rip/Liz keeps the post over both inside routes when fast No. 3 turns upfield and the seam defender is still closing. Film shows both links and the wheel handoff when the seam defender can hold depth. Added six review reps on both high school hashes and preserved coverage v13 film.
 - Trips Special reads No. 3's turn upfield after the out. The safety carries No. 2 and shades the wheel until the nickel has leverage. Added six review reps across both high school hashes and preserved coverage v12 film.
 - Palms reads the turn upfield after a short out. The trap corner angles over the wheel and the safety shades it while carrying No. 1 until the corner has leverage. Added six review reps on both high school hashes.
 - Alley help can set replacement force on a pitch or wide zone when the primary defender is blocked and the helper can reach the edge. Run review shows the rotation, arrival and any return to the alley. Added six Toss Sweep reps across both high school hashes.

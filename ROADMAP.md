@@ -64,13 +64,15 @@ Coverage v12 recognizes a late out-and-up against Palms and keeps the safety's h
 
 Coverage v13 keeps the Trips Special safety over No. 2 with help on the late No. 3 wheel until the nickel is in position. Tested both high school hashes, the flat and straight vertical releases, an explicit nickel lock and a late or blocked helper. Eight archived coverage v12 replays keep their original film. Independent coach grades are pending. [Trips Special review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-trips-special-out-and-up)
 
+Coverage v14 keeps the Rip/Liz post over the late No. 3 wheel until the seam defender can hold depth. The post stays over No. 2 while the hook is still closing, and film shows both responsibilities during the overlap. Tested both high school hashes, the flat out, slower and blocked help, and an explicit lock. Eight archived coverage v13 replays keep their original film. Independent coach grades are pending. [Rip/Liz wheel review](docs/TRIPS_BUNCH_COVERAGE.md#review-the-ripliz-out-and-up)
+
 Play v3 checks the throwing lane on hot reads and links the triggering rusher in Film. Verified both high school hashes against Cover 0 and Cross Dog, including a seed-matched protection change and play v2 replay compatibility. Independent coach grades are pending. [QB hot answer review](README.md#review-qb-hot-answers)
 
 Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)
 
 Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble ball flight. Tested give, keep, throw, a held edge with a crashing apex, and a covered bubble. The scout card names both keys and batch review counts the three decisions separately. Independent coach grades are pending. [Zone Read Bubble review](README.md#review-the-zone-read-bubble)
 
-- Next, check Rip/Liz when the seam defender pushes to fast No. 3, No. 3 turns upfield and the hook is carrying No. 2. Trace the post safety's help and test when the seam defender can take the wheel on both high school hashes.
+- Next, check a defensive end or stand-up outside linebacker assigned to a chip-and-release tight end when a rush path remains on the defender. Compare the chip and an immediate release on both high school hashes.
 - Extend RPOs with additional coach-observable keys after reviewing the installed give, keep and throw rules. Pair seed-matched positive and negative reads with explicit assignments for any defender left unblocked.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.

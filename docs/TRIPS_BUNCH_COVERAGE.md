@@ -69,12 +69,22 @@ Import **Trips Special · Seam and late wheel** through **Practice → Script se
 
 Grade the initial trap, the safety's depth on the seam and the nickel's angle separately from the pass result. Independent coach grades are pending. [Trips Special regression tests](../tests/special-wheel.test.mjs)
 
+## Review the Rip/Liz out-and-up
+
+Import **Rip/Liz · Fast No. 3 turns upfield** through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The six pinned Gun Trips reps mirror to the wide side from the offense's 30-yard line. The seam defender pushes with No. 3's out and the hook carries No. 2 up the seam. All six use seed 27 and coverage v14. [Six-rep Rip/Liz script](examples/rip-wheel-coach-review.json)
+
+- **Reps 1 and 4, out-and-up.** In **Coverage → Film events**, tap the push at **0.47 s**. Jump to FS over both routes at **1.72 s** on the left or **1.88 s** on the right. The wheel hands off to SS at **1.88 s** on the left or to the nickel at **1.97 s** on the right. FS still caps No. 2 while the hook closes.
+- **Reps 2 and 5, flat out.** No. 3 stays flat. Watch the same push and the post's help on the seam.
+- **Reps 3 and 6, slower seam defender.** Pause at **2.13 s**. FS still has both routes while the seam defender is closing on the wheel. Only the seam defender's speed changes from reps 1 and 4.
+
+Grade the push, the post's depth on both routes and the seam defender's arrival separately from the pass result. Independent coach grades are pending. [Rip/Liz wheel regression tests](../tests/rip-wheel.test.mjs)
+
 ## Base exchange rules
 
 | Matchup | Read and expected film | Control |
 | --- | --- | --- |
 | Trips Four Verticals vs. Trips Poach · Solo | The trips-side safety stays over No. 3 and can shade No. 2 while the backside safety closes. When the backside safety is over No. 3 and in reach, the trips-side safety can carry No. 2. | A backside safety who is wide, underneath, blocked or assigned to the single receiver gives no release cue. |
-| Trips Sail vs. Cover 3 Match · Rip/Liz | Fast No. 3 pulls the seam defender out. The post caps No. 2 while the hook gains leverage on that seam. | A hook with the correct match but still underneath the seam leaves the post on No. 2. |
+| Trips Sail vs. Cover 3 Match · Rip/Liz | Fast No. 3 pulls the seam defender out. The post caps No. 2 while the hook gains leverage and shades a late wheel until the seam defender can hold depth. | The post keeps helping on any inside vertical whose assigned defender is still out of position. |
 | Bunch Switch Verticals vs. Bunch Box | The inside safety caps the point's live inside stem. Once the outside corner takes that route and reaches its top shoulder, the safety can take the other inside vertical. | The safety keeps the first stem when the corner has declared it from too far away. |
 | Bunch Spot vs. Bunch Box | The apex takes the quick out. The inside safety caps the vertical stem. | A wider split uses the existing Quarters fallback when the bunch check is absent. |
 | Trips Sail vs. Trips Special · Stubbie | An early No. 3 out goes to the apex. The safety stays over No. 2 vertical and shades a late wheel until the apex is in position. | With No. 3 straight vertical, the safety carries No. 3 and the apex reads No. 2. |

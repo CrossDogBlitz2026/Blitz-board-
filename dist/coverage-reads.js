@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=53";
-import { FIELD } from "./situation.js?rev=72";
+import { FIELD } from "./situation.js?rev=73";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -29,8 +29,9 @@ function readThreats(unit, time) {
     const aheadY = clamp(stepAhead(y, vy), FIELD.back, unit.front);
     const rising = vy > Math.max(2.4, Math.abs(vx) * .72);
     const vertical = y >= -.95 && aheadY >= Math.min(4.35, Math.max(1.7, unit.goal * .5 + 1)) && rising;
+    const carryDepth = id === unit.ripWheel && turnedUp ? 3.6 : 5.25;
     const carrying = unit.coordinatedCaps && (branch === "up" || turnedUp === true) && vy >= -1.25
-      && y >= Math.min(5.25, unit.goal + 1.25);
+      && y >= Math.min(carryDepth, unit.goal + 1.25);
     const deep = vertical || carrying || y >= Math.min(10.4, unit.goal + 4.75);
     threats.push({ id, label: athlete.player.label, x, y, vx, vy, branch, deep, vertical, carrying,
       aheadX: stepAhead(x, vx), aheadY });
@@ -98,9 +99,9 @@ function capRead(unit, defender, threats, decisions) {
   return { goal: [x, y], focus, split };
 }
 
-function matchCap(unit, defender, focus, next) {
+function matchCap(unit, defender, focus, next, keepSplit = false) {
   const base = zoneAnchor(defender.player, defender.coverage.zone);
-  const split = next && Math.abs(next.aheadX - focus.aheadX) >= 3.1 ? next : undefined;
+  const split = next && (keepSplit || Math.abs(next.aheadX - focus.aheadX) >= 3.1) ? next : undefined;
   const x = focus.aheadX + (split ? clamp((split.aheadX - focus.aheadX) * .30, -2.65, 2.65) : 0);
   const margin = .9 + Math.min(1.9, Math.max(0, focus.vy * .19));
   const y = Math.min(unit.front, Math.max(base[1] - 1.35, defender.pos[1] - .16,
@@ -109,6 +110,9 @@ function matchCap(unit, defender, focus, next) {
 }
 
 const takingVertical = (defender, threat) => defender?.matched === threat.id && inPhase(defender, threat);
+// An accelerating receiver can get past a defender who is only briefly ahead.
+const takingWheel = (defender, threat) => takingVertical(defender, threat)
+  && defender.pos[1] - threat.y + ((defender.velocity?.[1] || 0) - threat.vy) * .16 >= .12;
 
 function readPoach(unit, safety, two, three, threats) {
   const helper = unit.units.find(other => other.coverage.key === "poach");
@@ -127,7 +131,7 @@ function readPoach(unit, safety, two, three, threats) {
   else if (two) decision = matchCap(unit, safety, two);
   else decision = capRead(unit, safety, threats.filter(threat => threat !== three));
   if (taking && (safety.coverage.focus === three.id || out && safety.coverage.split === three.id)) {
-    decision.handoff = { helper, threat: three };
+    decision.handoffs = [{ helper, threat: three }];
   }
   return decision;
 }
@@ -147,21 +151,22 @@ function readBoxSafety(unit, safety, verticals, threats) {
     decision = { match: focus, reason: "Box inside vertical" };
   } else if (focus) decision = matchCap(unit, safety, focus, inside);
   else decision = capRead(unit, safety, threats.filter(threat => !takingVertical(corner, threat)));
-  if (exchanged) decision.handoff = { helper: corner, threat: previous };
+  if (exchanged) decision.handoffs = [{ helper: corner, threat: previous }];
   return decision;
 }
 
 function readRipPost(unit, safety, keys, threats) {
   if (!keys.length) return;
-  const carrier = threat => unit.units.find(other => ["ripCorner", "ripSeam", "ripHook"].includes(other.coverage.key)
-    && takingVertical(other, threat));
-  const previous = keys.find(threat => threat.id === safety.coverage.focus);
-  const help = previous && carrier(previous);
-  const open = keys.filter(threat => !carrier(threat));
-  const focus = previous && !help ? previous : open[0];
-  const decision = focus ? matchCap(unit, safety, focus, open.find(threat => threat !== focus))
+  const { focus: priorFocus, split: priorSplit } = safety.coverage;
+  const wheel = unit.tracks.get(unit.ripWheel)?.turnedUp && keys.find(threat => threat.id === unit.ripWheel);
+  const reads = keys.map(threat => ({ threat, helper: unit.units.find(other => threat === wheel
+    ? other.coverage.key === "ripSeam" && other.coverage.side === unit.read.strong && other.coverage.fastThree && takingWheel(other, threat)
+    : ["ripCorner", "ripSeam", "ripHook"].includes(other.coverage.key) && takingVertical(other, threat)) }));
+  const open = reads.filter(read => !read.helper).map(read => read.threat);
+  const focus = open.find(threat => threat.id === priorFocus) || open[0];
+  const decision = focus ? matchCap(unit, safety, focus, open.find(threat => threat !== focus), Boolean(wheel))
     : capRead(unit, safety, threats.filter(threat => !keys.includes(threat)));
-  if (help) decision.handoff = { helper: help, threat: previous };
+  decision.handoffs = reads.filter(({ threat, helper }) => helper && (threat.id === priorFocus || wheel && threat.id === priorSplit));
   return decision;
 }
 
@@ -331,10 +336,7 @@ function readWheelHelp(unit, threats, time, emit) {
       continue;
     }
     const teammate = unit.units.find(other => other.coverage.key === trap && other.coverage.side === job.side);
-    // Measure current leverage and whether the teammate can hold it as the receiver accelerates.
-    const ready = takingVertical(teammate, wheel)
-      && teammate.pos[1] - wheel.y + ((teammate.velocity?.[1] || 0) - wheel.vy) * .16 >= .12;
-    if (ready) {
+    if (takingWheel(teammate, wheel)) {
       if (job.wheelHelp === wheel.id) recordPass(unit, safety, teammate, wheel, time, emit, true);
       job.wheelHelp = null;
     } else {
@@ -412,7 +414,7 @@ export function readZoneAssignments(unit, time, emit, commit) {
     if (defender.matched) continue;
     const job = defender.coverage;
     const exchange = unit.matchExchanges && job.technique === "cap" && readMatchCap(unit, defender, threats);
-    if (exchange?.handoff) recordPass(unit, defender, exchange.handoff.helper, exchange.handoff.threat, time, emit, true);
+    for (const { helper, threat } of exchange?.handoffs || []) recordPass(unit, defender, helper, threat, time, emit, true);
     if (exchange?.match) {
       commit(unit, defender, unit.tracks.get(exchange.match.id), time, exchange.reason);
       continue;
