@@ -185,6 +185,16 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Independent coach grades are pending. [Check-release regressions](tests/check-release.test.mjs)
 
+## Review green dog after check-release
+
+Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Run Four Verticals from Gun Doubles against a 3–4 Odd front. Reps 1–3 start on the left high school hash at the offense's 30-yard line. Reps 4–6 use the right. [Green-dog review script](docs/examples/green-dog-coach-review.json)
+
+- **Reps 1 and 4, green dog with late pressure.** Let the rep finish, open **Film → Play breakdown** and tap the back's hold at **1.13 s**. He takes Mike at **1.67 s** on the left or **1.48 s** on the right. The rush outside linebacker joins at **1.78 s** or **1.60 s**, respectively, after the block has held for at least 0.10 s.
+- **Reps 2 and 5, Mike drops.** Tap the RB's release at **1.13 s**. The linebacker travels with the back into the outlet.
+- **Reps 3 and 6, Man on RB.** The back takes Mike again. The linebacker stays with the back through the pickup.
+
+The contact window is a teaching-model timing. Independent coach grades are pending. [Green-dog regressions](tests/green-dog-check.test.mjs)
+
 ## Review edge man coverage on a tight end
 
 Import **Edge man coverage · TE chip and release** through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The eight pinned Wing TE Chip Sail reps use both high school hashes from the offense's 30-yard line. An older rush path remains on the defender assigned to Y. [Edge man review script](docs/examples/edge-tight-end-coach-review.json)

@@ -1,25 +1,25 @@
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=74";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=74";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=75";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=75";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  EDGE_TIGHT_END_COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=74";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=74";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=75";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=75";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=74";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=74";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=75";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=75";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=74";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=75";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=74";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=74";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=74";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=75";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=75";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=75";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=74";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=75";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1031,15 +1031,21 @@ function readBackProtection(context, dogs, time) {
       continue;
     }
     if (defender.greenDog || !protecting) continue;
-    const block = back.opponent?.blocked;
+    const rusher = back.opponent;
+    const block = rusher?.blocked;
     const engaged = block?.blocker === back && time >= block.start + .10;
-    const stillChecking = context.checkBack === back && !back.tookBlock;
-    const stayed = !stillChecking && time >= 1.23 && back.pos[1] < -1.2;
+    const checking = context.checkBack === back;
+    const confirmPickup = checking && context.coverageVersion >= GREEN_DOG_CHECK_COVERAGE_VERSION;
+    // The depth of a check-release back does not establish whether he has stayed in to block.
+    const stayed = !confirmPickup && (!checking || back.tookBlock) && time >= 1.23 && back.pos[1] < -1.2;
     if ((!engaged && !stayed) || distance(back.pos, defender.pos) > 9.3) continue;
     defender.greenDog = true;
     defender.addedToRush = true;
-    context.events.push({ time, text: label(defender.player) + " added to the rush after " + back.player.label + " stayed in.",
-      technique: "green-dog", links: [[defender.player.id, back.player.id]] });
+    const links = [[defender.player.id, back.player.id]];
+    if (confirmPickup) links.push([rusher.player.id, back.player.id]);
+    const reason = confirmPickup ? " held the block on " + label(rusher.player) : " stayed in";
+    context.events.push({ time, text: label(defender.player) + " added to the rush after " + back.player.label + reason + ".",
+      technique: "green-dog", links });
   }
 }
 

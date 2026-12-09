@@ -68,14 +68,15 @@ Coverage v14 keeps the Rip/Liz post over the late No. 3 wheel until the seam def
 
 Coverage v15 keeps ends and stand-up outside linebackers with the tight end through a chip and release when a saved rush path remains. Tested the chip and immediate release in both fronts on both high school hashes. Deliberately drawn man steps and called rushes retain their behavior. Eight archived coverage v14 replays keep their original film. Independent coach grades are pending. [Edge man review](README.md#review-edge-man-coverage-on-a-tight-end)
 
+Coverage v16 keeps the 3–4 stand-up outside linebacker on a checking back until the back holds his block and the call permits a green dog. Tested a late pickup, an outlet release, plain man coverage and a called stay-in on both high school hashes. Eight archived coverage v15 replays keep their original film. Independent coach grades are pending. [Green-dog review](README.md#review-green-dog-after-check-release)
+
 Play v3 checks the throwing lane on hot reads and links the triggering rusher in Film. Verified both high school hashes against Cover 0 and Cross Dog, including a seed-matched protection change and play v2 replay compatibility. Independent coach grades are pending. [QB hot answer review](README.md#review-qb-hot-answers)
 
 Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)
 
 Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble ball flight. Tested give, keep, throw, a held edge with a crashing apex, and a covered bubble. The scout card names both keys and batch review counts the three decisions separately. Independent coach grades are pending. [Zone Read Bubble review](README.md#review-the-zone-read-bubble)
 
-- Next, check a stand-up outside linebacker assigned to a back who checks late pressure. Pair the release and the block with an explicit green-dog control on both high school hashes.
-- Extend RPOs with additional coach-observable keys after reviewing the installed give, keep and throw rules. Pair seed-matched positive and negative reads with explicit assignments for any defender left unblocked.
+- Next, review a glance RPO as an additional coach-observable key alongside the current bubble reads. Pair a linebacker stepping into the fit with the same defender staying under the glance on both high school hashes. Use the same seed and record the assignment of any defender left unblocked.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
