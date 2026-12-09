@@ -1,25 +1,25 @@
-import { startManReads, observeManReleases, manLeverage } from "./man-coverage.js?rev=27";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=73";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=74";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=74";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=73";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=73";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=74";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=74";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=73";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=73";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=74";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=74";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=73";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=74";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=73";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=73";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=73";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=74";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=74";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=74";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=73";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=74";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -447,9 +447,12 @@ function containPoint(player, offenseCenterX, runner) {
   return clampPoint([offenseCenterX + side * Math.max(8.4, runnerWidth + 1.1), clamp(runner[1] + 1.2, -10.7, .85)]);
 }
 
-export function defensePath(player, offense) {
+export function defensePath(player, offense, { personnel, defensePackage, coverageVersion = COVERAGE_VERSION, legacyCoverage = false } = {}) {
   if (player.kind === "zone") return player.path.length ? player.path : [zonePoint(player)];
-  if (player.kind === "man") return backCoverageTarget(player, offense) ? [] : player.path;
+  if (player.kind === "man") {
+    return backCoverageTarget(player, offense) || !legacyCoverage && coverageVersion >= EDGE_TIGHT_END_COVERAGE_VERSION
+      && inheritedTightEndRush(player, { offense, personnel, defensePackage }) ? [] : player.path;
+  }
   const quarterback = offense.find(player => player.id === "QB");
   if (player.kind === "spy") return player.path.length ? player.path : [spyPoint(player, quarterback.x)];
   const center = offense.find(player => player.id === "C");
@@ -624,7 +627,7 @@ function defensiveGoal(athlete, playContext, time) {
     const shadow = spyPoint(player, quarterback.pos[0]);
     return rushRoute(athlete, player.path, shadow);
   }
-  if (player.path.length && athlete.next < player.path.length) {
+  if (!athlete.ignoreManPath && athlete.next < player.path.length) {
     return rushRoute(athlete, player.path, player.kind === "zone" ? zonePoint(player) : off.get(player.target).pos);
   }
   if (player.kind === "man") {
@@ -1265,6 +1268,17 @@ export function simulate(setup, {
         runFits.notes.push(event);
       }
       events.push(event);
+    }
+  }
+  if (liveCoverageReads && coverageVersion >= EDGE_TIGHT_END_COVERAGE_VERSION) {
+    for (const defender of defense) {
+      const target = edgeTightEndTarget(defender.player, play);
+      if (!target) continue;
+      defender.ignoreManPath = inheritedTightEndRush(defender.player, play, target);
+      if (defender.player.path.length && !defender.ignoreManPath) continue;
+      const link = [defender.player.id, target.id];
+      (context.tightEndManLinks ??= []).push(link);
+      events.push({ time: 0, text: label(defender.player) + " keyed " + target.label + " at the snap.", technique: "te-man", links: [link] });
     }
   }
   const manReads = hasPassRoutes && !legacyCoverage && coverageVersion >= 5 ? startManReads(defense, off, STEP) : null;

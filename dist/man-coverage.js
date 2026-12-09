@@ -1,3 +1,21 @@
+import { defaultDefenderType } from "./defense-personnel.js?rev=26";
+import { isTightEnd } from "./snap-contact.js?rev=74";
+
+export function edgeTightEndTarget(player, play) {
+  if (player.kind !== "man") return;
+  const type = player.defenderType || player.baseDefenderType || defaultDefenderType(play, player);
+  if (!["LE", "RE"].includes(player.id) && !["DE", "OLB"].includes(type)) return;
+  return play.offense.find(receiver => receiver.id === player.target && receiver.role === "receiver" && isTightEnd(play, receiver));
+}
+
+export function inheritedTightEndRush(player, play, target = edgeTightEndTarget(player, play)) {
+  const finish = player.path.at(-1);
+  if (!target || !finish || player.drawnManSteps === true || finish[1] > -3) return false;
+  // Older boards can carry the rush waypoints into man coverage. Look for a path into the pocket.
+  const quarterback = play.offense.find(receiver => receiver.id === "QB");
+  return quarterback && Math.abs(finish[0] - quarterback.x) < Math.abs(target.x - quarterback.x);
+}
+
 // Movements after press, chuck and chip are observed in this ring. One route can
 // be shared by multiple man defenders with different recognition delays.
 const reaction = player => player.role === "linebacker" ? .19 : .12;

@@ -1,5 +1,5 @@
-import { FORMATIONS } from "./simulation.js?rev=73";
-import { callNameKey } from "./call-library.js?rev=73";
+import { FORMATIONS } from "./simulation.js?rev=74";
+import { callNameKey } from "./call-library.js?rev=74";
 
 export function wristbandCalls(reps, repNumbers = []) {
   const byCode = new Map();

@@ -27,6 +27,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | Trips Special leaves the nickel underneath a late wheel without help over the top | tests/special-wheel.test.mjs |
 | Rip/Liz releases help on the No. 3 wheel when the seam defender is only briefly ahead | tests/rip-wheel.test.mjs |
 | DE starts a rush before taking RB, including 3–4 stand-up edges | tests/back-coverage.test.mjs |
+| An end or outside linebacker follows an inherited rush path while film says he has the tight end in man | tests/edge-tight-end.test.mjs |
 | Two blockers lose their double, climb early or help the wrong gap | tests/offensive-line.test.mjs and tests/duo-blocking.test.mjs |
 | Counter back speeds up while a puller is tied up short of the turn | tests/counter-timing.test.mjs |
 | Corner is too wide or blocked when Counter spills to his side | tests/counter-spill.test.mjs |

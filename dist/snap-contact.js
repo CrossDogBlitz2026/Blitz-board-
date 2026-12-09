@@ -1,4 +1,4 @@
-import { receiverDistribution } from "./motion.js?rev=73";
+import { receiverDistribution } from "./motion.js?rev=74";
 
 export const CHIP_TIMINGS = [
   [.16, "Quick chip · 0.16 s"],
@@ -150,7 +150,8 @@ function finishChip(chipper, context, time, makeSampler, note) {
   chipper.isBlocking = false;
   chipper.chip = null;
   context.snapped.set(player.id, makeSampler({ x: pos[0], y: pos[1] }, player.path, speed, time));
-  context.events.push({ time, text: player.label + " " + note });
+  const links = context.tightEndManLinks?.filter(([, receiver]) => receiver === player.id);
+  context.events.push({ time, text: player.label + " " + note, ...(links?.length ? { technique: "te-man", links } : {}) });
 }
 
 function stepChip(chipper, context, time, dt, makeSampler) {

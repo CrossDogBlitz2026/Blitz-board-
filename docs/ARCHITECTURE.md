@@ -33,7 +33,7 @@ flowchart TD
 | Record | Key fields or format | Compatibility |
 | --- | --- | --- |
 | Setup | offenseCall, defenseCall, eleven players per side, personnel, formation, protection, front/edge, motion, ball spot, hash/profile, down and distance | Stable player and call IDs connect UI, assignments, imports and film. A saved play snapshots actual positions and paths. |
-| Player | id, label, role, x/y, speed, kind, path and optional role-specific fields | Defense retains stable slot IDs across packages. The assigned position type can change speed and blocking anchor. |
+| Player | id, label, role, x/y, speed, kind, path and optional role-specific fields | Defense retains stable slot IDs across packages. The assigned position type can change speed and blocking anchor. Paths drawn under Man carry an optional `drawnManSteps` flag. |
 | Replay | setup, seed, coverageVersion, runFitVersion, blockingVersion, playVersion and legacy flags | Preserve the model used to create counted film and pinned practice. The main frame grid runs at 60 Hz. |
 | Drive | start, caller, seed, entries, status | Stores play setup and replay metadata for counted or automatically generated snaps. The current drive is a separate browser record. |
 | Practice script | id, name, hashProfile, reps with title, cue, setup and optional replay | Editable JSON uses a versioned wrapper. A duplicate has new script and rep IDs and carries the replay metadata. Editing setup or field situation removes the old replay pin. |

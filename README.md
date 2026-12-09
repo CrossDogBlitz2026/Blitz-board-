@@ -185,6 +185,16 @@ Import the four-rep script through **Practice → Script settings and sharing �
 
 Independent coach grades are pending. [Check-release regressions](tests/check-release.test.mjs)
 
+## Review edge man coverage on a tight end
+
+Import **Edge man coverage · TE chip and release** through **Practice → Script settings and sharing → Import script** and tap **Open on field**. The eight pinned Wing TE Chip Sail reps use both high school hashes from the offense's 30-yard line. An older rush path remains on the defender assigned to Y. [Edge man review script](docs/examples/edge-tight-end-coach-review.json)
+
+- **Reps 1 and 5, 4–3 end.** Run the rep and open **Coverage → Film events**. Tap the man key at the snap, Y's chip on Sam at **0.07 s** and Y's release at **0.47 s**. Follow the end on Y through the contact.
+- **Reps 3 and 7, 3–4 outside linebacker.** The linebacker carries Y while Y chips the end. Watch the same cue times.
+- **Reps 2, 4, 6 and 8, immediate release.** Compare the same man defender at **0.82 s** when Y has had more time to climb the seam.
+
+Grade the man defender's first steps and leverage through the release separately from the result. Independent coach grades are pending. [Edge man regressions](tests/edge-tight-end.test.mjs)
+
 ## Review run fits against two tight ends
 
 Import the four-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Both tight ends are attached in Singleback Ace. Reps 1–2 use the left high school hash. Reps 3–4 use the right. [Two-tight-end review script](docs/examples/two-te-run-fits-coach-review.json)

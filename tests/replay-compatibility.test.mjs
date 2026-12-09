@@ -235,3 +235,11 @@ for (const { name, setup, replay, digest } of ripWheelReplays.cases) {
     assert.equal(filmDigest(simulate(setup, replay)), digest);
   });
 }
+
+const tightEndReplays = JSON.parse(readFileSync(new URL("fixtures/v14-edge-tight-end-replays.json", import.meta.url), "utf8"));
+for (const { name, setup, replay, digest } of tightEndReplays.cases) {
+  test(`saved coverage v14 keeps its original edge and tight end film (${name})`, () => {
+    assert.equal(replay.coverageVersion, 14);
+    assert.equal(filmDigest(simulate(setup, replay)), digest);
+  });
+}

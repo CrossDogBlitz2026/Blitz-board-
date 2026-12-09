@@ -1,12 +1,12 @@
-import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=73";
-import { gameSituation, hashOffset } from "./situation.js?rev=73";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=73";
-import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=73";
-import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=73";
-import { planRunLine } from "./run-blocking.js?rev=73";
-import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=73";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=74";
+import { gameSituation, hashOffset } from "./situation.js?rev=74";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=74";
+import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=74";
+import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=74";
+import { planRunLine } from "./run-blocking.js?rev=74";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=74";
 import { defenderName } from "./defense-personnel.js?rev=26";
-import { rpoApex, rpoEnabled } from "./rpo.js?rev=73";
+import { rpoApex, rpoEnabled } from "./rpo.js?rev=74";
 
 const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
@@ -169,7 +169,7 @@ export function drawScoutCard(canvas, play, focus, assignments = scoutAssignment
       path([origin(p), back ? origin(back) : fitLandmark(fitted)], ink.defense, { head: !back, dash: [6, 4], width: 2.3 });
     } else {
       const zone = coverage?.get(p.id)?.zone;
-      const route = defensePath(zone ? { ...p, zone } : p, snap.offense);
+      const route = defensePath(zone ? { ...p, zone } : p, snap.offense, snap);
       path([origin(p), ...route], ink.defense, { head: true, dash: p.kind === "blitz" ? [] : [5, 4], width: 2.15 });
       if (!run && p.chuckTarget) {
         const target = chuckTargetFor(snap, p, receiver => protectionJob(snap, receiver.id) !== "block");
