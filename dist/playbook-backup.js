@@ -1,8 +1,8 @@
-import { readCallLibrary } from "./call-library.js?rev=75";
-import { readGamePlans } from "./game-plan.js?rev=75";
-import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=75";
-import { SERIES_CALLERS } from "./series.js?rev=75";
-import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, PLAY_VERSION, RUN_FIT_VERSION } from "./situation.js?rev=75";
+import { readCallLibrary } from "./call-library.js?rev=76";
+import { readGamePlans } from "./game-plan.js?rev=76";
+import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=76";
+import { SERIES_CALLERS } from "./series.js?rev=76";
+import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, PLAY_VERSION, RUN_FIT_VERSION } from "./situation.js?rev=76";
 
 const format = "blitz-board-backup";
 export const BACKUP_FILE_LIMIT = 32_000_000;

@@ -1,5 +1,5 @@
 import { GlobalWorkerOptions, PasswordException, Util, VerbosityLevel, getDocument } from "./pdfjs-6.5.438.js";
-import { pageNumberLine, positionedLines, practiceDocumentTable } from "./practice-document-table.js?rev=75";
+import { pageNumberLine, positionedLines, practiceDocumentTable } from "./practice-document-table.js?rev=76";
 
 const PAGE_LIMIT = 24;
 const PAGE_ITEM_LIMIT = 10_000;

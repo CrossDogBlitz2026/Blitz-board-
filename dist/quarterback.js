@@ -1,5 +1,5 @@
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=75";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=76";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -41,6 +41,8 @@ function throwReaction(defender) {
 const BREAK_RANGE = 5.85;
 const OBSTRUCTED_LANE = .47;
 const MARKER_TOLERANCE = .10;
+const RPO_MIN_SEPARATION = 2.15;
+const RPO_MAX_LANE = .38;
 
 function holdingCoverage(defender, receiver, depth) {
   const job = defender.coverage;
@@ -71,6 +73,7 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
   const span = x * x + y * y || 1;
   let separation = 8;
   let lane = 0;
+  let nearest, obstruction;
   for (const defender of defense) {
     if (defender.blocked) continue;
     const [dx, dy] = defender.velocity || [0, 0];
@@ -81,15 +84,23 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
     const occupied = holdingCoverage(defender, receiver, targetPoint[1]);
     const canBreak = !occupied && defender.player.kind !== "blitz" && !defender.greenDog && (range < BREAK_RANGE || keyedTo(defender, receiver));
     const closing = canBreak ? clamp((airTime - reaction) * defender.speed * .56, 0, 3.25) : 0;
-    separation = Math.min(separation, Math.max(.12, range - closing));
+    const gap = Math.max(.12, range - closing);
+    if (gap < separation) {
+      separation = gap;
+      nearest = defender.player;
+    }
 
     const fraction = ((atReaction[0] - origin[0]) * x + (atReaction[1] - origin[1]) * y) / span;
     const withinReach = targetPoint[1] <= 6.5 ? fraction >= .27 : fraction >= (targetPoint[1] > 15 ? .74 : .54);
     if (!withinReach || fraction > .92) continue;
     const inLane = distance(atReaction, [origin[0] + x * fraction, origin[1] + y * fraction]);
-    lane = Math.max(lane, clamp((1.55 - inLane) / 1.55, 0, 1));
+    const risk = clamp((1.55 - inLane) / 1.55, 0, 1);
+    if (risk > lane) {
+      lane = risk;
+      obstruction = defender.player;
+    }
   }
-  return { separation, lane };
+  return { separation, lane, nearest, obstruction };
 }
 
 function scoutWindows(context, defense, time, hot) {
@@ -107,7 +118,11 @@ function scoutWindows(context, defense, time, hot) {
     }
     const flight = flightWindow(quarterback.pos, receiver.pos, snapped.get(id), time);
     const [x, depth] = flight.targetPoint;
-    const { separation, lane } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime);
+    const { separation, lane, nearest, obstruction } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime);
+    if (context.rpo?.route === "glance") {
+      if (separation < RPO_MIN_SEPARATION) flight.closedBy = nearest;
+      else if (lane > RPO_MAX_LANE) flight.closedBy = obstruction;
+    }
     const boundary = Math.min(x - FIELD.left, FIELD.right - x, play.goal + 10 - depth, depth - play.ownGoal + 10);
     const [lateral, retreat] = quarterback.velocity || [0, 0];
     const onMove = Math.hypot(lateral, retreat) > 1.6;
@@ -171,6 +186,30 @@ export function rpoBubbleWindow(context, defense, time, hot = false) {
   if (!window?.targetPoint || context.quarterback.pos[1] >= -.55) return null;
   const [x, depth] = window.targetPoint;
   return Math.abs(x) < FIELD.right - .35 && depth <= -.35 && depth >= context.quarterback.pos[1] + .35 ? window : null;
+}
+
+export function rpoGlanceWindow(context, defense, time, hot = false) {
+  const [window] = scoutWindows(context, defense, time, hot);
+  if (!window?.targetPoint || context.quarterback.pos[1] >= -.55) return null;
+  const { side, tackleX, key } = context.rpo;
+  const [x, depth] = window.targetPoint;
+  if ((window.receiver.player.x - tackleX) * side <= 0 || Math.abs(x) >= FIELD.right - .35
+      || depth < 4 || depth > 12 || depth <= key.pos[1]) return null;
+  // The receiver must actually be breaking inside at the projected catch, including on an edited route.
+  const prior = context.snapped.get(window.id)(time + window.airTime - .12);
+  const inside = (prior[0] - x) * side;
+  return inside >= .25 && depth > prior[1] ? window : null;
+}
+
+export function rpoWindowOpen(window) {
+  return Boolean(window && window.separation >= RPO_MIN_SEPARATION && window.lane <= RPO_MAX_LANE && window.expected >= .48);
+}
+
+export function releaseRpoGlance(context, defense, time, hot) {
+  if (context.rpo.downfield) return null;
+  const window = rpoGlanceWindow(context, defense, time, hot);
+  if (!rpoWindowOpen(window)) return null;
+  return releasePass(window, [window], context, time, hot, "RPO glance after the mesh");
 }
 
 export function releaseRpoBubble(context, defense, time, hot) {

@@ -1,4 +1,4 @@
-import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=36";
+import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=76";
 
 const at = (...points) => () => points;
 const stem = (depth, endX, endY, release = 0) => x => [[x + release, depth], [endX, endY]];
@@ -70,6 +70,12 @@ const tripsReadBubble = rush("Zone Read Bubble RPO",
     RB: at([1.35, -4.85], [-1.35, -4.3], [-2.7, -.65], [-3.6, 7.1], [-4.65, 28.5]) },
   { rpo: { target: "Y" }, reference: source.bubbleRpo });
 const readBubbleSpots = { RB: [2.35, -5.1] };
+const tripsGlance = rush("Inside Zone Glance RPO",
+  "Run inside zone toward trips. Leave the backside linebacker for the QB. If he fits downhill and the glance opens behind him, pull and throw. Give if he holds or help closes the window.",
+  inside.run,
+  { ...inside.routes, QB: at([-.8, -4]), X: stem(5, -4.3, 13) },
+  { rpo: { target: "X", route: "glance" }, reference: source.glanceRpo });
+const glanceSpots = { X: [-13.5, -.35], RB: [-3.2, -5.2] };
 
 const bunchSpot = pass("Bunch Spot", "quick", 1.22, ["H", "Y", "Z", "X", "RB"],
   "The middle receiver sits at the spot, the inside receiver runs to the flat and the point takes the corner.",
@@ -272,5 +278,7 @@ export const FORMATION_OFFENSE = {
   ...formationCalls("emptyBunchL", "emptyBunchLeft", emptyBunch, { personnel: "00", mirrored: true }),
   ...formationCalls("tripsR", "tripsRight", { BubbleRPO: tripsBubbleRpo }),
   ...formationCalls("tripsR", "tripsRight", { ReadBubbleRPO: tripsReadBubble }, { spots: readBubbleSpots }),
-  ...formationCalls("tripsL", "tripsLeft", { ReadBubbleRPO: tripsReadBubble }, { mirrored: true, swaps: tripsMirror, spots: readBubbleSpots })
+  ...formationCalls("tripsL", "tripsLeft", { ReadBubbleRPO: tripsReadBubble }, { mirrored: true, swaps: tripsMirror, spots: readBubbleSpots }),
+  ...formationCalls("tripsR", "tripsRight", { GlanceRPO: tripsGlance }, { spots: glanceSpots }),
+  ...formationCalls("tripsL", "tripsLeft", { GlanceRPO: tripsGlance }, { mirrored: true, swaps: tripsMirror, spots: glanceSpots })
 };

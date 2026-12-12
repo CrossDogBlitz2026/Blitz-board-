@@ -100,6 +100,25 @@ for (const { name, setup, replay, digest } of bubbleReplays.cases) {
   });
 }
 
+test("all six saved play v5 Zone Read Bubble pins retain their original film", () => {
+  const file = new URL("../docs/examples/zone-read-bubble-coach-review.json", import.meta.url);
+  const script = importPractice(JSON.parse(readFileSync(file, "utf8")));
+  // Captured on 3b72ade before adding the glance tag.
+  const digests = [
+    "bc7428c38bdbb4dd20d68274851440ee25ca78a72194dcc3ae7dd509c3935abe",
+    "5b534ce29396882c30ae759262aad43cf87ba42b44c3fde4e9f26a4aa9d93c3f",
+    "f65a00fe43dcc869b4d4ed51abaf3fa53072a1dcd58de22b514d23810e2f3e08",
+    "13326afa6549aa629e2b88bec7182deff3ca4d639f87b3ff626cae34f974d7c4",
+    "d9db0b2176b8c8a7154541f1c0d59c4fc75566ad7e31c113ff834c0b958b5533",
+    "68d570e9d8ed0c6702a617d5cfda680cbee1a150a573ecc0eb78bb137a83a3d6"
+  ];
+  assert.equal(script.reps.length, digests.length);
+  for (const [index, rep] of script.reps.entries()) {
+    assert.equal(rep.replay.playVersion, 5);
+    assert.equal(filmDigest(simulate(setupPracticeRep(script, rep), rep.replay)), digests[index], rep.title);
+  }
+});
+
 const protectionReplays = JSON.parse(readFileSync(new URL("fixtures/v1-late-pressure-replays.json", import.meta.url), "utf8"));
 for (const { name, setup, replay, digest } of protectionReplays.cases) {
   test(`saved blocking v1 overload keeps its frames, decisions and result (${name})`, () => {

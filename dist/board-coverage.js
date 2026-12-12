@@ -1,4 +1,4 @@
-import { zoneAnchor } from "./defense-book.js?rev=53";
+import { zoneAnchor } from "./defense-book.js?rev=76";
 
 const zoneLabels = {
   flatLeft: "Flat", flatRight: "Flat",

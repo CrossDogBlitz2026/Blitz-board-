@@ -6,6 +6,7 @@ export const FOOTBALL_REFERENCES = {
   eaglesDrive: { label: "Eagles Drive film", url: "https://www.philadelphiaeagles.com/news/eagle-eye-a-favorite-bradford-moment-16602680" },
   eaglesZone: { label: "Eagles inside zone film", url: "https://www.philadelphiaeagles.com/news/eagle-eye-all-22-review-of-ravens-win-15739177" },
   bubbleRpo: { label: "USA Football · Inside zone and the post-snap bubble read", url: "https://blogs.usafootball.com/blog/3078/breaking-down-doug-patterson-s-repo-play" },
+  glanceRpo: { label: "X&O Labs · 3×1 glance tags in the run game", url: "https://www.xandolabs.com/the-lab/offense/rpos/post-snap-manipulations/3x1-counter-trey-glance-rpo/" },
   eaglesCounter: { label: "Eagles counter film", url: "https://www.philadelphiaeagles.com/video/tape-study-how-the-eagles-utilize-counter-in-all-phases-of-the-offense" },
   shanahanRun: { label: "49ers wide zone and play-pass", url: "https://www.49ers.com/news/what-the-seahawks-are-saying-about-richard-sherman-and-the-49ers" },
   underFront: { label: "Under front technique", url: "https://scoutingacademy.com/itp-glossary-4-3-under-front/" },

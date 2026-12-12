@@ -1,4 +1,4 @@
-import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=36";
+import { FOOTBALL_REFERENCES as source } from "./football-references.js?rev=76";
 
 export const DEFENSE_INSTALLS = {
   "odd34:oddUnder": { name: "3–4 Under", note: "Shade the nose to the tight-end side, put the 3-technique away from it and set Sam outside the strength." },

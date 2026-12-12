@@ -1,5 +1,5 @@
 import { defaultDefenderType } from "./defense-personnel.js?rev=26";
-import { isTightEnd } from "./snap-contact.js?rev=75";
+import { isTightEnd } from "./snap-contact.js?rev=76";
 
 export function edgeTightEndTarget(player, play) {
   if (player.kind !== "man") return;

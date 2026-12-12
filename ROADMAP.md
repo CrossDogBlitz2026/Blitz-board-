@@ -76,7 +76,9 @@ Play v4 distinguishes a third-down conversion opportunity from a short outlet. T
 
 Play v5 adds Zone Read Bubble in both Gun Trips alignments and fixes the bubble ball flight. Tested give, keep, throw, a held edge with a crashing apex, and a covered bubble. The scout card names both keys and batch review counts the three decisions separately. Independent coach grades are pending. [Zone Read Bubble review](README.md#review-the-zone-read-bubble)
 
-- Next, review a glance RPO as an additional coach-observable key alongside the current bubble reads. Pair a linebacker stepping into the fit with the same defender staying under the glance on both high school hashes. Use the same seed and record the assignment of any defender left unblocked.
+Play v6 adds Inside Zone Glance in both Gun Trips alignments. Six seed-matched reps test a downhill fit, a drop and a tight corner on both high school hashes. The O-line view and scout card name the unblocked linebacker. Film marks the read at the mesh. Tests cover a late closure, drawn climbs, B-gap overrides and six archived play v5 bubble replays. Independent coach grades are pending. [Glance review](README.md#review-inside-zone-glance)
+
+- Next, check half-slide protection against a late edge overload during live motion on both high school hashes. Compare the same look with five protectors and with a scanning back. Track the unblocked threat, who takes him and when the QB needs a hot answer.
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 

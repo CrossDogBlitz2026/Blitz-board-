@@ -22,7 +22,7 @@ flowchart TD
 | Geometry and input | dist/board-stroke.js, dist/board-viewport.js, dist/film-step.js | Waypoints, scrub and frame stepping, viewport transforms and markers. |
 | Stock calls | dist/playbook.js, dist/formation-offense.js, dist/defense-book.js, dist/formation-defense.js, dist/formation-library.js, dist/defense-personnel.js | Known play IDs, formations, positions, patterns, calls and role metadata. |
 | Snap and play | dist/simulation.js, dist/situation.js, dist/motion.js, dist/snap-contact.js | Setup, game state, motion, actors, step loop, ball, result and version metadata. |
-| Pass decisions | dist/quarterback.js, dist/protection.js, dist/man-coverage.js, dist/coverage.js, dist/coverage-reads.js | Protection, reads, man tracking, release classification, zone and match. |
+| Pass decisions | dist/quarterback.js, dist/rpo.js, dist/protection.js, dist/man-coverage.js, dist/coverage.js, dist/coverage-reads.js | Protection, progressions, RPO mesh keys, throwing windows, man tracking, release classification, zone and match. |
 | Run decisions | dist/run-fits.js, dist/run-action.js, dist/run-blocking.js, dist/run-lab.js | Front alignment, force and cutback, runner and puller timing, combos and fit comparisons. |
 | Batch analysis | dist/analysis.js, dist/analysis-worker.js, dist/analysis-jobs.js, dist/game-plan.js, dist/series.js, dist/rep-stats.js | Matched seeds, worker and fallback, opponent look analysis, drive calling and benchmarks. |
 | Save and export | dist/call-library.js, dist/call-library-ui.js, dist/practice.js, dist/practice-ui.js, dist/scout-card.js, dist/staff-install.js, dist/playbook-backup.js, dist/download.js | Saved items, portable scripts, pinned replays, scout boards, staff packaging and backup merge. |

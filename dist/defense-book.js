@@ -1,4 +1,4 @@
-import { buildDefenseInstalls } from "./formation-defense.js?rev=36";
+import { buildDefenseInstalls } from "./formation-defense.js?rev=76";
 
 export const ZONES = {
   flatLeft: { name: "Left flat", point: [-18.5, 4] },

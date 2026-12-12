@@ -1,12 +1,12 @@
-import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=75";
-import { gameSituation, hashOffset } from "./situation.js?rev=75";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=75";
-import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=75";
-import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=75";
-import { planRunLine } from "./run-blocking.js?rev=75";
-import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=75";
+import { FIELD, GAPS, OFFENSIVE_CALLS, ZONES, alignPassCoverage, blockingPath, blockingPoint, defensePath, planMotion, protectionFront, protectionJob } from "./simulation.js?rev=76";
+import { gameSituation, hashOffset } from "./situation.js?rev=76";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=76";
+import { RUN_GAPS, alignRunFront, fitLandmark, jobText, optionReadDefender, runFitPlan } from "./run-fits.js?rev=76";
+import { usesChipRelease, chipTargetFor, chuckTargetFor, pressTargetFor } from "./snap-contact.js?rev=76";
+import { planRunLine } from "./run-blocking.js?rev=76";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=76";
 import { defenderName } from "./defense-personnel.js?rev=26";
-import { rpoApex, rpoEnabled } from "./rpo.js?rev=75";
+import { rpoRead, rpoEnabled } from "./rpo.js?rev=76";
 
 const ink = { offense: "#27473f", defense: "#365286", combo: "#87551a", field: "#d5ddd8", numbers: "#62746c" };
 const origin = player => [player.x, player.y];
@@ -21,13 +21,13 @@ export function scoutAssignments(play, replay = null) {
   const run = call.run;
   const readID = optionReadDefender(snap, run?.read);
   const isRpo = rpoEnabled(call, replay ? replay.playVersion ?? 0 : undefined);
-  const apex = isRpo && rpoApex(snap, call, readID).key;
+  const key = isRpo && rpoRead(snap, call, readID).key;
   const fits = run && !replay?.legacyRun ? runFitPlan(snap, {
     readID, prepared: true, ...(replay ? { version: replay.runFitVersion, backManRules: !replay.legacyCoverage && replay.coverageVersion >= 3, coverageVersion: replay.coverageVersion } : {})
   }) : null;
   const coverage = !run ? coveragePlan(snap).jobs : null;
   const line = run && (!replay || replay.blockingVersion >= 1 && !replay.legacyRun && !replay.legacyRunTiming)
-    ? planRunLine(snap, run, readID, apex?.id) : null;
+    ? planRunLine(snap, run, readID, key?.id) : null;
   const byID = id => snap.defense.find(player => player.id === id);
   const pairs = (line?.combos || []).map(({ post, helper, down, backer }) => ({
     post: snap.offense.find(player => player.id === post), helper: snap.offense.find(player => player.id === helper),
@@ -42,8 +42,13 @@ export function scoutAssignments(play, replay = null) {
     if (routeJob) blocks.push([player.label, RUN_BLOCK_TYPES[routeJob].name]);
   }
   if (readID) blocks.push(["QB", "Read " + defenderName(byID(readID)) + (isRpo ? " at the mesh · give or keep" : "")]);
-  if (apex) blocks.push(["QB", "Read " + defenderName(apex) + (readID
-    ? " on the pull · keep or throw the bubble" : " at the mesh · give or throw the bubble")]);
+  if (isRpo && call.rpo.route === "glance") {
+    blocks.push(["QB", key ? "Read " + defenderName(key) + " at the mesh · give or throw the glance to " + call.rpo.target
+      : "Give inside zone · no backside linebacker to read"]);
+  } else if (key) {
+    blocks.push(["QB", "Read " + defenderName(key) + (readID
+      ? " on the pull · keep or throw the bubble" : " at the mesh · give or throw the bubble")]);
+  }
   if (!run) {
     const front = protectionFront(snap);
     const direction = front.scheme.slide === "man" ? "" : " · slide " + (front.direction < 0 ? "left" : "right");

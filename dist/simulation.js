@@ -1,25 +1,25 @@
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=75";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=75";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=76";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=76";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
   EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=75";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=75";
-import { FORMATION_OFFENSE } from "./formation-offense.js?rev=60";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=76";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=76";
+import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble } from "./quarterback.js?rev=75";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=75";
-import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=53";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=75";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=76";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=76";
+import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=76";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=75";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=75";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=75";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=76";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=76";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=76";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=75";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=76";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1434,9 +1434,15 @@ export function simulate(setup, {
         }
       }
     }
+    // Keep the automatic zone climb close to the line while the downfield tag is live.
+    const glancePending = rpo?.route === "glance" && !pass && (!rpo.review || rpo.review.decision === "pull");
     if (!context.takeaway) for (const blocker of blockers) {
       updateBlocker(blocker, isRun || escortsReleased && blocker.screenEscort, time);
       blocker.pos = keepInField(blocker.pos);
+      if (glancePending && blocker.player.role === "line") {
+        if (!blocker.blockRoute.length) blocker.pos[1] = Math.min(blocker.pos[1], 1.65, situation.goal - .05);
+        if (blocker.pos[1] > 2 || blocker.pos[1] >= situation.goal) rpo.downfield ??= blocker.player.label;
+      }
     }
     if (runAction) stepRunAction(runAction, time, (at, text, player, point) => logRunAction(runFits, at, text, player, point), exchange, situation);
 
@@ -1572,11 +1578,14 @@ export function simulate(setup, {
         result = spotResult({ code: "sack", yards, kind: "defense", title: "Sack · " + yardsLabel(yards), note }, quarterback.pos[1], situation);
       } else if (rpo) {
         if (time >= rpo.review.time + RPO_PULL_TIME) {
-          pass = releaseRpoBubble(context, defense, time, nearest.range <= 2.65);
+          const glance = rpo.route === "glance";
+          const release = glance ? releaseRpoGlance : releaseRpoBubble;
+          pass = release(context, defense, time, nearest.range <= 2.65);
           context.pass = pass;
           if (pass) rpo.review.releaseAt = time;
           else {
-            const reason = "The bubble left the legal window behind the line.";
+            const reason = rpo.downfield ? rpo.downfield + " was downfield before the glance release."
+              : glance ? "The glance window closed after the pull." : "The bubble left the legal window behind the line.";
             finishRead(context, defense, time, reason);
             result = { code: "throwaway", yards: 0, kind: "defense", title: "Throwaway", note: reason };
           }

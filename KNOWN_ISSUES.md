@@ -5,7 +5,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | Priority | Finding | Evidence and next test |
 | --- | --- | --- |
 | P0 | Assignment accuracy needs independent film review, especially against two live inside verticals, late route changes and bunch traffic. | The existing safety fixtures cover important cases and the route classifier uses threshold branches. Build a mirrored Trips/Bunch set with a second coach checking each key, overlap and exchange. Assert safety leverage and teammate readiness. |
-| P1 | Most stock calls declare run or pass before the snap. | Inside Zone Bubble and Zone Read Bubble use live mesh reads. Additional RPO families need their own assignment and timing fixtures. [Zone Read Bubble review](README.md#review-the-zone-read-bubble) |
+| P1 | Most stock calls declare run or pass before the snap. | Inside Zone Bubble, Zone Read Bubble and Inside Zone Glance use live mesh reads. Coaches still need to grade the linebacker fit, release timing and downfield blocking limits. [Glance review](README.md#review-inside-zone-glance) |
 | P0 | Team identity, authorization and cloud data lifecycle require implementation before shared access. | Current app is browser-local with host-level private access. Add team isolation, revisioned records and restore drills before storing school material on a server. |
 | P1 | Contact and recovery use heuristics. Unusual overload and delayed games can still leave late gaps in help. | Protection and run line use separate geometry and thresholds. Add slide and twist fixtures as the coordinator extracts stable protection states. Test uncovered help, handoff timing and handling multiple threats per gap. |
 | P1 | Run and pass decisions share approximated reactions and speed. | Force recovery and pursuit use the current velocity and a modeled acceleration limit. Generic path sampling and default speed archetypes still approximate contact and recovery. Have coaches grade first steps and outside leverage in actual film. |
@@ -22,6 +22,7 @@ Priorities refer to order of development. The first release is an owner-private 
 
 | Reported problem | Permanent regression file |
 | --- | --- |
+| An outward step into the backside B gap could look like a drop on Glance. A guard could climb beyond two yards before release. | [Glance reads, blocking depth and coverage help](tests/rpo-glance.test.mjs) |
 | Safety leaves a middle streak for an outside route | tests/coverage.test.mjs |
 | Palms loses the safety's help on a late wheel while the trap corner is still closing | tests/palms-wheel.test.mjs |
 | Trips Special leaves the nickel underneath a late wheel without help over the top | tests/special-wheel.test.mjs |

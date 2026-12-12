@@ -1,6 +1,6 @@
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=75";
-import { DEFENSIVE_CALLS } from "./defense-book.js?rev=53";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=76";
+import { DEFENSIVE_CALLS } from "./defense-book.js?rev=76";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
 export const RUN_FRONTS = {
@@ -567,7 +567,8 @@ function readFitKeys(unit, context, time) {
     if (unit.cue) {
       const { player, side } = unit.cue;
       emit(unit, time, (player ? player.label + " pulls " : "Guard steps show flow ") + (side < 0 ? "left." : "right."));
-      if (!read) fitCutback(unit, side, time);
+      // An underneath drop can still take the backside linebacker out of the fit before a glance read.
+      if (!read && context.rpo?.route !== "glance") fitCutback(unit, side, time);
     }
   }
   if (time < exchange.end + .05 || read && !read.decided) return;

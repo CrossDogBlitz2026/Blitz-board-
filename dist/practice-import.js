@@ -1,8 +1,8 @@
-import { bookMatchup, callNameKey } from "./call-library.js?rev=75";
+import { bookMatchup, callNameKey } from "./call-library.js?rev=76";
 import { csvHash, csvKey, csvRows, csvSpot } from "./csv.js?rev=29";
-import { planChoices } from "./game-plan.js?rev=75";
-import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.js?rev=75";
-import { FORMATIONS, OFFENSIVE_CALLS, createPlay } from "./simulation.js?rev=75";
+import { planChoices } from "./game-plan.js?rev=76";
+import { PRACTICE_LIMIT, linkPracticeRep, validPracticePlay } from "./practice.js?rev=76";
+import { FORMATIONS, OFFENSIVE_CALLS, createPlay } from "./simulation.js?rev=76";
 
 export const PRACTICE_IMPORT_FIELDS = [
   ["title", "Call", "callname play playcall playname offense offensivecall"],

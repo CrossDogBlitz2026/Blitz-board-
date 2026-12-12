@@ -79,6 +79,20 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Grade each decision with the projected catch point, available lane and pressure timing. Independent coach grades are pending. [Third-down regressions](tests/qb-third-down.test.mjs)
 
+## Review Inside Zone Glance
+
+Choose **Offensive play → Gun Trips Right → Inside Zone Glance RPO** and **Defensive call → General concepts → Cover 3**. Set the left high school hash, first-and-10 at your 35. In **Tools → O-line**, check which linebacker the line leaves for the QB. Run the play and tap the **0.60 s** decision in **Film → Play breakdown**.
+
+For a controlled comparison, save the [six-rep Glance script](docs/examples/glance-rpo-coach-review.json). Use **Practice → Script settings and sharing → Import script**, pick the file and tap **Open on field**. Each rep waits for **Run play**. Use **Next rep** to see the next alignment.
+
+| Reps | Watch the backside linebacker at the mesh | QB decision |
+| --- | --- | --- |
+| 1 and 4 | Will on the left hash and Mike on the right hash fit downhill. | Pull and throw behind him to X or Z at 0.73 s. |
+| 2 and 5 | The same linebacker gains depth under the route. | Give inside zone to the back. |
+| 3 and 6 | The linebacker fits again, but the corner plays tight man coverage. | Give. Tap the decision in Film to see the corner and receiver linked. |
+
+Reps 4–6 mirror the first three from Gun Trips Left. All six use seed 27. Grade the unblocked defender, the throwing window and the QB's choice before looking at the gain. Independent coach review is pending. [Glance regression tests](tests/rpo-glance.test.mjs)
+
 ## Review the Zone Read Bubble
 
 Import the six-rep script through **Practice → Script settings and sharing → Import script** and tap **Open on field**. Each rep starts first-and-10 from the offense’s 35-yard line. The first three show Gun Trips Right on the left high school hash. Reps 4–6 mirror the reads from Gun Trips Left on the right hash. [Zone Read Bubble practice script](docs/examples/zone-read-bubble-coach-review.json)
