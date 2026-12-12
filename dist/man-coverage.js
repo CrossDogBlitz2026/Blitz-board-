@@ -1,6 +1,6 @@
-import { manDelay } from "./man-profile.js?rev=84";
+import { manDelay } from "./man-profile.js?rev=87";
 import { defaultDefenderType } from "./defense-personnel.js?rev=26";
-import { isTightEnd } from "./snap-contact.js?rev=84";
+import { isTightEnd } from "./snap-contact.js?rev=87";
 
 export function edgeTightEndTarget(player, play) {
   if (player.kind !== "man") return;

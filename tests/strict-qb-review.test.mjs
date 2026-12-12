@@ -157,7 +157,7 @@ test("23, 34–38 · archived hybrid, detached diagnostics, unrendered film, pin
     assert.equal(digest(saved), digest(film));
     assert.deepEqual(captureInstallFilm(play, saved), captureInstallFilm(play, film));
   }
-  restored.reps[1].replay.playVersion = 8;
+  restored.reps[1].replay.playVersion = 9;
   assert.equal(importPractice(JSON.parse(serializePractice(restored))), null);
 });
 

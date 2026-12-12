@@ -1,11 +1,11 @@
 // Coach diagnostics only. No simulation code consumes this report.
-import { coveragePlan } from "./coverage.js?rev=84";
-import { matchReceiver } from "./motion.js?rev=84";
-import { protectionFront, PROTECTIONS } from "./protection.js?rev=84";
-import { runFitPlan } from "./run-fits.js?rev=84";
+import { coveragePlan } from "./coverage.js?rev=87";
+import { matchReceiver } from "./motion.js?rev=87";
+import { protectionFront, PROTECTIONS } from "./protection.js?rev=87";
+import { runFitPlan } from "./run-fits.js?rev=87";
 import { FIELD, formationIssue, gameSituation, hashOffset, COVERAGE_VERSION, RUN_FIT_VERSION,
-  BLOCKING_VERSION, PLAY_VERSION } from "./situation.js?rev=84";
-import { ELIGIBLE, FORMATIONS, OFFENSIVE_CALLS, DEFENSIVE_CALLS, PERSONNEL } from "./simulation.js?rev=84";
+  BLOCKING_VERSION, PLAY_VERSION } from "./situation.js?rev=87";
+import { ELIGIBLE, FORMATIONS, OFFENSIVE_CALLS, DEFENSIVE_CALLS, PERSONNEL } from "./simulation.js?rev=87";
 
 const nominalHalf = 80 / 3;
 const side = x => x < 0 ? "left" : x > 0 ? "right" : "middle";

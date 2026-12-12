@@ -7,7 +7,7 @@
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
   <link rel="stylesheet" href="./styles.css?rev=48">
-  <script type="module" src="./board.js?rev=86"></script>
+  <script type="module" src="./board.js?rev=87"></script>
 </head>
 <body>
   <header class="app-header">
@@ -852,6 +852,7 @@
   <dialog id="reads-dialog" class="compare-dialog" aria-labelledby="reads-title">
     <div class="dialog-head"><h2 id="reads-title">QB reads</h2><button type="button" class="button plain" data-close="reads-dialog" aria-label="Close">✕</button></div>
     <p class="dialog-help" id="reads-summary"></p>
+    <div class="dialog-help" id="reads-vision" hidden></div>
     <div class="table-wrap"><table class="reads-table"><thead><tr><th scope="col">Receiver</th><th scope="col">Depth</th><th scope="col">Window</th><th scope="col">xComp</th></tr></thead><tbody id="reads-rows"></tbody></table></div>
     <p class="dialog-help">Window is the projected separation at the catch. xComp is the board’s chance of completing that throw.</p>
     <div class="dialog-actions"><button id="seek-read" type="button" class="button primary">Show decision on field</button></div>

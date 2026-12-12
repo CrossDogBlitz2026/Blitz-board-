@@ -1,4 +1,4 @@
-import { DUO_BLOCKING_VERSION } from "./situation.js?rev=84";
+import { DUO_BLOCKING_VERSION } from "./situation.js?rev=87";
 
 export const RUN_COMBO_RULES = {
   auto: { name: "Read the linebacker" },

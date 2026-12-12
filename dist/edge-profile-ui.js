@@ -1,5 +1,5 @@
-import { EDGE_EXAMPLES, EDGE_LIMIT, edgeLabel, previewEdge, readEdgeLibrary, readEdgeProfile } from "./edge-profile.js?rev=84";
-import { RUN_EDGES } from "./run-fits.js?rev=84";
+import { EDGE_EXAMPLES, EDGE_LIMIT, edgeLabel, previewEdge, readEdgeLibrary, readEdgeProfile } from "./edge-profile.js?rev=87";
+import { RUN_EDGES } from "./run-fits.js?rev=87";
 
 const $ = id => document.getElementById(id);
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");

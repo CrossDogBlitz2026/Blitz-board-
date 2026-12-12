@@ -1,17 +1,17 @@
-import { validEdgeSetup } from "./edge-profile.js?rev=84";
-import { readManProfiles } from "./man-profile.js?rev=84";
+import { validEdgeSetup } from "./edge-profile.js?rev=87";
+import { readManProfiles } from "./man-profile.js?rev=87";
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=84";
-import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=84";
-import { MOTION_SPOTS } from "./motion.js?rev=84";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=84";
-import { callName } from "./call-library.js?rev=84";
-import { RUN_BLOCK_TYPES } from "./run-action.js?rev=84";
-import { RUN_COMBO_RULES } from "./run-blocking.js?rev=84";
-import { PASS_HELP_RULES } from "./protection.js?rev=84";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=87";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, OBSERVED_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=87";
+import { MOTION_SPOTS } from "./motion.js?rev=87";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=87";
+import { callName } from "./call-library.js?rev=87";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=87";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=87";
+import { PASS_HELP_RULES } from "./protection.js?rev=87";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=26";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=84";
-export { matchupName } from "./call-library.js?rev=84";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=87";
+export { matchupName } from "./call-library.js?rev=87";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -187,7 +187,7 @@ export function readReplay(replay, play) {
   if (!manProfiles && replay.manProfiles !== undefined) return null;
   const valid = Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff
     && (manProfiles || version(coverageVersion, COVERAGE_VERSION)) && version(runFitVersion, EXPERIMENTAL_PURSUIT_VERSION)
-    && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, STRICT_QB_PLAY_VERSION)
+    && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, OBSERVED_QB_PLAY_VERSION)
     && [legacyCoverage, legacyRun, legacyRunTiming].every(flag => flag === undefined || typeof flag === "boolean");
   return valid ? { ...(manProfiles ? { manProfiles } : {}), seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } : null;
 }

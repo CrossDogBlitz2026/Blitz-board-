@@ -16,31 +16,33 @@ export function strictPlan(play, concept, plan, step) {
     index: 0, phase: "prepared", reads: [], hotLogged: false };
 }
 
-// An unengaged defender in the immediate pocket, or one moving
-// toward the QB in the wider leak radius. No future block or rush flags.
-export function observedPocket(origin, defense, response) {
+// V7 excludes engagements. V8 supplies only delayed geometry, including
+// possible contacts. Unknown velocity permits proximity but no closing inference.
+export function observedPocket(origin, defense, response, sample) {
   let range = Infinity, key;
   for (const d of defense) {
-    if (d.blocked || !d.velocity || !d.pos) continue;
+    if (!d.pos || (!sample && (d.blocked || !d.velocity))) continue;
     const x = origin[0] - d.pos[0], y = origin[1] - d.pos[1];
     const gap = Math.hypot(x, y);
-    if (gap < range && (gap <= 2.65 || x * d.velocity[0] + y * d.velocity[1] > 0)) {
+    if (gap < range && (gap <= 2.65 || d.velocity && x * d.velocity[0] + y * d.velocity[1] > 0)) {
       range = gap;
-      key = d.player?.id;
+      key = sample ? d.id : d.player?.id;
     }
   }
-  return { range, key, hot: range <= (response === "quick" ? 4.7 : 4.08), closing: range <= 2.8 };
+  return { range, key, hot: range <= (response === "quick" ? 4.7 : 4.08), closing: range <= 2.8,
+    ...(sample && { cueTick: sample.cueTick, availableTick: sample.availableTick, shell: sample.shell }) };
 }
 
 function report(state, tick, action, reason, trace, extra) {
   const decision = { policy: "strict", tick, down: state.down, toGo: state.toGo, phase: state.phase,
-    action, reason, nextLook: state.nextLook, ...extra };
+    action, reason, nextLook: state.nextLook, ...(state.evidence && { evidence: state.evidence }), ...extra };
   if (trace) trace(structuredClone(decision));
   return decision;
 }
 
-function row(id, window, tick, step, reason) {
+function row(id, window, tick, step, reason, evidence) {
   return { id, name: window.name || id, depth: window.depth, separation: window.separation, expected: window.expected,
+    ...(evidence && { evidence, lane: window.lane, obstruction: window.obstruction }),
     tick, note: (tick * step).toFixed(2) + " s · " + reason };
 }
 
@@ -77,7 +79,7 @@ export function scanStrict(state, tick, pressure, observe, variation, trace) {
     Number.isFinite(w.expected) && Number.isFinite(w.lane) && (!marker || typeof w.canConvert === "boolean"));
   const decide = (target, w, reason, override) => {
     state.phase = "committed";
-    state.reads.push(row(target, w, tick, step, reason));
+    state.reads.push(row(target, w, tick, step, reason, state.evidence));
     return report(state, tick, "throw", reason, trace, { ...info, id: target, override, commitTick: tick,
       cueTick: w.cueTick ?? tick, availableTick: w.availableTick ?? tick, window: w });
   };
@@ -121,7 +123,7 @@ export function scanStrict(state, tick, pressure, observe, variation, trace) {
     const why = short ? "third-down outlet" : marker ? "conversion window" : "viable window";
     return decide(id, w, "Strict read " + (state.index + 1) + " · " + why, false);
   }
-  state.reads.push(row(id, w, tick, step, reason));
+  state.reads.push(row(id, w, tick, step, reason, state.evidence));
   state.index++;
   state.phase = state.index < state.order.length ? "reading" : "exhausted";
   state.nextLook = tick + ticks((quick ? .17 : .25) + variation("read:" + id) * .085, step);
@@ -134,5 +136,7 @@ export function finishStrict(state, time, reason, trace, target) {
   state.phase = "terminal";
   const summary = target ? reason : "Strict · " + reason;
   report(state, tick, target ? "release" : "end", summary, trace, { id: target, releaseTick: target ? tick : undefined });
-  return { time, target, reason: summary, reads: state.reads, policy: "strict" };
+  return { time, target, reason: summary, reads: state.reads, policy: "strict",
+    ...(state.evidence && { evidence: state.evidence, current: state.order[state.index], tick,
+      pressureRead: state.evidence.hot && state.pressure?.key === state.evidence.key ? state.pressure : null }) };
 }

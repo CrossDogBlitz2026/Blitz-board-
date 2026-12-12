@@ -110,6 +110,16 @@ All six use Empty Mesh against Rip/Liz, first-and-10 at the offense’s 35, seed
 
 The **Coverage** link at release highlights the helper’s actual job on F. The saved slot ID for F in this personnel group is Y. The [engineering record](docs/football-intelligence/BB-FI-06A.md) gives the timing, limits and controls.
 
+## Review QB vision
+
+The [six pinned examples](docs/examples/qb-vision-review.json) compare the original strict QB and an experimental six-tick delivery delay. This is a replay option. New drawings still use hybrid reads.
+
+1. Use **Practice → Script settings and sharing → Import script**. Choose **Open on field**, then **Run play**. At the end open **Film → QB reads**. Tap **Show decision on field**. Use **Next rep** for each comparison.
+2. Compare A and B against Cross Dog. Pressure appears at tick 75, becomes available at 81 in B, and the next permitted read at 82 sends the ball to RB. In C, compare SS at the snap and 1.27 s with B. He rotates down from the same starting look.
+3. In D scrub to **1.48 s**. Y has projected space but DT is in the lane. In E the QB receives pressure evidence and is sacked before any receiver scan. In F check the second read at **1.83 s** before grading the incomplete pass.
+
+The report separates perceived threats from physical pressure. At 60 ticks per second, six ticks are 0.10 s. This is a synthetic timing control. The [engineering record](docs/football-intelligence/BB-FI-08A.md) explains the limits of these estimates.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.

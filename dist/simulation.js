@@ -1,29 +1,30 @@
-import { validEdgeSetup } from "./edge-profile.js?rev=84";
-import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=84";
+import { validEdgeSetup } from "./edge-profile.js?rev=87";
+import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=87";
 import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=84";
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=84";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=84";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=87";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=87";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, OBSERVED_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=84";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=84";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=87";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=87";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { strictPlan, observedPocket } from "./strict-progression.js?rev=84";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=84";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=84";
+import { qbObservations, QB_DELAY } from "./qb-observations.js?rev=87";
+import { strictPlan, observedPocket } from "./strict-progression.js?rev=87";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=87";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=87";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=84";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=87";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=84";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=84";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=84";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=87";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=87";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=87";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=84";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=87";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1262,7 +1263,8 @@ export function simulate(setup, {
   const front = isRun ? null : protectionFront(play);
   const qbPlan = rpo ? { order: off.get(rpo.target).player.path.length ? [rpo.target] : [], review: null }
     : isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
-  const policy = playVersion === STRICT_QB_PLAY_VERSION ? strictPlan(play, preset, qbPlan, STEP) : null;
+  const delayed = playVersion === OBSERVED_QB_PLAY_VERSION;
+  const policy = delayed || playVersion === STRICT_QB_PLAY_VERSION ? strictPlan(play, preset, qbPlan, STEP) : null;
   if (policy?.active) qbPlan.strict = policy;
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
     read, run, cut: hasCut ? { decided: false } : null, exchange, runFitVersion, coverageVersion, fake: play.personnel === "00" ? 0 : preset.fake,
@@ -1354,6 +1356,10 @@ export function simulate(setup, {
     });
   }
 
+  const observations = delayed && policy.active ? qbObservations(defense.map(d => d.player.id), QB_DELAY, policy.order) : null;
+  observations?.capture(0, defense, off, snapped);
+  if (observations) context.qbView = () => observations.delivered(lastTick);
+  const presentation = observations?.delivered(0)?.shell;
   record();
   for (let tick = 1; tick <= (fullField && (context.isRun || context.catchRun || scramble) ? 1320 : 432); tick++) {
     lastTick = tick;
@@ -1506,6 +1512,15 @@ export function simulate(setup, {
       if (profile) recordManStep(profile, override, read, tick, goal, old, defender.pos, speed * STEP * burst, onManStep);
     }
 
+    // Capture before physical resolution. The world can still end the play
+    // before a scan. Only a delivered view may reach the v8 selector.
+    if (observations && !pass && !scramble) {
+      observations.capture(tick, defense, off, snapped);
+      const pocket = context.qbPocket = observations.pocket(tick, quarterback.pos, play.qbResponse);
+      policy.evidence = { delay: QB_DELAY, presentation, shell: pocket.shell, cueTick: pocket.cueTick,
+        availableTick: pocket.availableTick, tick, key: pocket.key, hot: pocket.hot,
+        range: Number.isFinite(pocket.range) ? pocket.range : null };
+    }
     readOption(context, time);
     if (observeRpo(context, defense, time) === "keep") {
       keepOptionBall(context, time);
@@ -1630,7 +1645,9 @@ export function simulate(setup, {
       } else {
         // The world still resolves sacks above. A strict QB sees proximity and
         // closing movement, without the caller's rush list or future shed time.
-        const pocket = qbPlan.strict ? observedPocket(quarterback.pos, defense, play.qbResponse) : null;
+        const pocket = observations ? context.qbPocket
+          : qbPlan.strict ? observedPocket(quarterback.pos, defense, play.qbResponse) : null;
+        const visible = observations ? null : defense;
         const freeLeak = !pocket && nearest.found && !nearest.found.hasBeenBlocked
           && nearest.range <= (play.qbResponse === "quick" ? 4.7 : 4.08)
           && (!blockers.some(blocker => blocker.nextThreat === nearest.found) || nearest.range <= 2.85);
@@ -1638,14 +1655,14 @@ export function simulate(setup, {
           && distance(defender.pos, quarterback.pos) <= 4.4);
         const discarded = time >= 2.56 + variation("discard clock") * .29 && expiring;
         const late = discarded || time >= 3.95;
-        pass = choosePass(context, defense, time, pocket ? { ...pocket, late } : {
+        pass = choosePass(context, visible, time, pocket ? { ...pocket, late } : {
           hot: nearest.range <= 2.65 || freeLeak, closing: nearest.range <= 2.15 || freeLeak && nearest.range <= 2.8,
           late, rusher: nearest.found
         });
         context.pass = pass;
         if (!pass && play.qbResponse === "escape" && time >= .64 && (pocket || nearest).range <= 3.65) {
           finishRead(context, defense, time, "QB escaped the pocket");
-          scramble = beginScramble(quarterback, defense, time);
+          scramble = beginScramble(quarterback, observations ? context.qbView().defenders : defense, time);
           context.scramble = scramble;
           events.push({ time, text: "QB broke " + (scramble.side < 0 ? "left" : "right") + " from the pocket." });
         } else if (!pass && late) {
@@ -1675,7 +1692,7 @@ export function simulate(setup, {
   if (result.spotY === undefined) result.spotY = 0;
   events.push({ time: duration, text: result.title });
   return { frames, events, result, pressure, pass, scramble,
-    ...(policy ? { qbPolicy: { requested: "strict", active: policy.active, exclusion: policy.exclusion } } : {}),
+    ...(policy ? { qbPolicy: { requested: delayed ? "strict-delivered" : "strict", active: policy.active, exclusion: policy.exclusion } } : {}),
     reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),
     motion: recordFrames ? motion : null, duration, seed, coverageVersion, runFitVersion, blockingVersion, playVersion,

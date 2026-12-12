@@ -1,8 +1,8 @@
-import { validEdgeSetup, edgeLabel } from "./edge-profile.js?rev=84";
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=84";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=84";
-import { applyHash, gameSituation } from "./situation.js?rev=84";
-import { motionPlayers } from "./motion.js?rev=84";
+import { validEdgeSetup, edgeLabel } from "./edge-profile.js?rev=87";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=87";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=87";
+import { applyHash, gameSituation } from "./situation.js?rev=87";
+import { motionPlayers } from "./motion.js?rev=87";
 import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=26";
 
 export const CALL_KINDS = {

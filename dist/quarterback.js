@@ -1,6 +1,6 @@
-import { scanStrict, finishStrict } from "./strict-progression.js?rev=84";
+import { scanStrict, finishStrict } from "./strict-progression.js?rev=87";
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=84";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=87";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -76,7 +76,7 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime, observe
   let lane = 0;
   let nearest, obstruction;
   for (const defender of defense) {
-    if (defender.blocked) continue;
+    if (!observedOnly && defender.blocked) continue;
     const [dx, dy] = defender.velocity || [0, 0];
     const reaction = observedOnly ? .20 : throwReaction(defender);
     const drift = Math.min(airTime * .52, reaction + .13);
@@ -98,26 +98,27 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime, observe
     const risk = clamp((1.55 - inLane) / 1.55, 0, 1);
     if (risk > lane) {
       lane = risk;
-      obstruction = defender.player;
+      obstruction = observedOnly ? defender.id : defender.player;
     }
   }
   return { separation, lane, nearest, obstruction };
 }
 
-function scoutWindows(context, defense, time, hot, ids = context.qbPlan.order) {
+function scoutWindows(context, defense, time, hot, ids = context.qbPlan.order, delivered) {
   const { play, quarterback, off, snapped } = context;
   const atMarker = play.toGo;
   const needsConversion = play.down >= 3 || play.goal <= 3;
   const options = [];
   for (const id of ids) {
-    const receiver = off.get(id);
-    if (receiver.isBlocking || time < receiver.routeHeldUntil) {
+    const receiver = delivered ?? off.get(id);
+    const held = delivered ? delivered.held : time < receiver.routeHeldUntil;
+    if (receiver.isBlocking || held) {
       const blockNote = receiver.chip ? "Still helping in protection"
-        : time < receiver.routeHeldUntil ? "Release delayed by a chuck" : undefined;
+        : held ? "Release delayed by a chuck" : undefined;
       options.push({ id, name: receiver.player.label, blocked: true, blockNote });
       continue;
     }
-    const flight = flightWindow(quarterback.pos, receiver.pos, snapped.get(id), time);
+    const flight = flightWindow(quarterback.pos, receiver.pos, delivered ? delivered.sample : snapped.get(id), time);
     const [x, depth] = flight.targetPoint;
     const { separation, lane, nearest, obstruction } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime, context.qbPlan.strict);
     if (context.rpo?.route === "glance") {
@@ -136,7 +137,7 @@ function scoutWindows(context, defense, time, hot, ids = context.qbPlan.order) {
     const isHot = depth <= 13.5 && depth >= -8.5 && flight.airTime <= 1.03;
     const value = expected + clamp((depth - 3) * .007, -.075, .125)
       + (needsConversion ? (canConvert ? .16 : -.18) : 0);
-    options.push({ ...flight, id, name: receiver.player.label, receiver, separation, lane, expected, clear, isHot, canConvert, value, onMove, acrossBody });
+    options.push({ ...flight, ...(delivered && { obstruction }), id, name: receiver.player.label, receiver, separation, lane, expected, clear, isHot, canConvert, value, onMove, acrossBody });
   }
   return options;
 }
@@ -229,12 +230,19 @@ export function releaseRpoBubble(context, defense, time, hot) {
 function strictPass(context, defense, time, pressure) {
   const { qbPlan, variation, off, snapped, events, onQBDecision } = context;
   const state = qbPlan.strict;
-  let visible;
+  let visible, sample;
   let window;
   const point = p => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]);
   const observe = (id, hot) => {
-    const receiver = off.get(id);
-    if (!receiver || typeof snapped.get(id) !== "function" || !point(receiver.pos)) return null;
+    sample ??= context.qbView?.();
+    const delivered = sample?.routes?.[id];
+    if (context.qbView) {
+      if (!delivered || (!delivered.isBlocking && !delivered.held && typeof delivered.sample !== "function")) return null;
+      visible = sample.defenders;
+    } else {
+      const receiver = off.get(id);
+      if (!receiver || typeof snapped.get(id) !== "function" || !point(receiver.pos)) return null;
+    }
     // Strip match ownership, rush jobs, coverage keys and true athlete
     // ratings. Use a common closing-speed estimate for visible movement.
     if (!visible) {
@@ -243,14 +251,18 @@ function strictPass(context, defense, time, pressure) {
         pos: d.pos, velocity: d.velocity, speed: 8.2
       }));
     }
-    [window] = scoutWindows(context, visible, time, hot, [id]);
+    [window] = scoutWindows(context, visible, time, hot, [id], delivered);
     const { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, targetPoint } = window;
-    return { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, depth: targetPoint?.[1] };
+    return { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, depth: targetPoint?.[1],
+      ...(sample && { cueTick: sample.cueTick, availableTick: sample.availableTick, obstruction: window.obstruction,
+        launch: [...context.quarterback.pos], receiver: [...delivered.pos], targetPoint, airTime: window.airTime }) };
   };
   const decision = scanStrict(state, Math.round(time / state.step), pressure, observe, variation, onQBDecision);
   if (!decision) return null;
   if (decision.hotNote) events.push({ time, text: decision.hotNote });
   if (decision.action === "throw") {
+    // Bind the real receiver only after commitment for physical pass resolution.
+    if (context.qbView) window.receiver = off.get(decision.id);
     return releasePass(window, [], context, time, decision.hot, decision.reason);
   }
   if (decision.action === "advance") events.push({ time, text: "Strict QB checked " + decision.name + " · " + decision.reason + "." });

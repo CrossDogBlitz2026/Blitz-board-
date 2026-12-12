@@ -35,6 +35,7 @@ export const GLANCE_RPO_PLAY_VERSION = 6;
 export const PLAY_VERSION = GLANCE_RPO_PLAY_VERSION;
 // Explicit replay pins only. Unpinned plays keep the hybrid policy.
 export const STRICT_QB_PLAY_VERSION = 7;
+export const OBSERVED_QB_PLAY_VERSION = 8;
 export const HASHES = {
   left: { name: "Left hash", x: -3.0833 },
   middle: { name: "Middle", x: 0 },

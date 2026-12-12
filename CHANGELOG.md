@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [six QB vision reps](README.md#review-qb-vision) and opt-in play v8. Film separates delivered pressure and lane evidence from actual pressure, release and result. QB reads also opens after a v8 sack before any receiver scan. Hybrid v6 and strict v7 remain available.
+
 - Expanded [Tools → Formation](README.md#inspect-a-formation) with spacing and depth, backfield shape, TE attachment and gap landmarks, planner keys, sampled motion changes and original film versions. Added [eight comparison reps](docs/examples/formation-structure-review.json). Unresolved motion no longer appears as a snap.
 
 - Added [Tools → Formation](README.md#inspect-a-formation) to compare the snap alignment with the called personnel and template, review receiver splits, and distinguish coverage, run and protection choices. Eight pinned examples include an 11-personnel back moving out to Empty.
