@@ -59,6 +59,20 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Review Rip/Liz hook exchanges
+
+Import [Who carries H?](docs/examples/rip-hook-review.json) under **Practice → Script settings and sharing → Import script**. Choose **Open on field**, then **Run**. After the rep, tap **Coverage** and select a timed event. Use **−1 frame** and **+1 frame** to compare responsibility with actual position. **Next rep** loads the next look. Keep the pins for an exact comparison.
+
+All six use Empty Mesh against Rip/Liz, first-and-10 at the offense’s 35, seed 27. For each pair, Mike (M) starts on H on the left high school hash. Will (W) starts on H on the right. Find that first hook at 0.55 s and check the other hook at 0.88 s.
+
+| Reps | What to watch |
+| --- | --- |
+| 1–2 · Help arrives | At 1.47 s the opposite hook has leverage. The link moves with the assignment. The first hook works back toward his landmark. |
+| 3–4 · Help too deep | Freeze at the same 1.47 s. The opposite hook is still too deep. The first hook stays with H through the throw. |
+| 5–6 · Help occupied | The helper walls F. At 1.80 s H leaves the first hook’s carry range. Neither hook owns H. Check how close both defenders still are before judging the window. |
+
+The **Coverage** link at release highlights the helper’s actual job on F. The saved slot ID for F in this personnel group is Y. The [engineering record](docs/football-intelligence/BB-FI-06A.md) gives the timing, limits and controls.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.

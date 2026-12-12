@@ -5,6 +5,7 @@ Priorities refer to order of development. The first release is an owner-private 
 | Priority | Finding | Evidence and next test |
 | --- | --- | --- |
 | P0 | Assignment accuracy needs independent film review, especially against two live inside verticals, late route changes and bunch traffic. | The existing safety fixtures cover important cases and the route classifier uses threshold branches. Build a mirrored Trips/Bunch set with a second coach checking each key, overlap and exchange. Assert safety leverage and teammate readiness. |
+| P1 | Rip/Liz treats both hooks as sharing the same view of releases and the installed distribution. Traffic or a missed call can change real leverage. | Have a coordinator grade the [six reps](docs/football-intelligence/BB-FI-06A.md), particularly the last two, before calibrating carry distance or adding communication errors. |
 | P1 | The strict QB pilot assumes visible defender movement and engagement, with one closing-speed estimate. Hybrid scoring still uses assignment information. | The [v7 fixture](docs/football-intelligence/BB-FI-04A.md) limits receiver evaluation and removes those assignment inputs from strict estimates. Validate the pressure radius, eligible hot answers and actual throwing windows with coaches. Physical Safari and Files checks remain open. |
 | P1 | Most stock calls declare run or pass before the snap. | Inside Zone Bubble, Zone Read Bubble and Inside Zone Glance use live mesh reads. Coaches still need to grade the linebacker fit, release timing and downfield blocking limits. [Glance review](README.md#review-inside-zone-glance) |
 | P0 | Team identity, authorization and cloud data lifecycle require implementation before shared access. | Current app is browser-local with host-level private access. Add team isolation, revisioned records and restore drills before storing school material on a server. |
@@ -24,6 +25,7 @@ Priorities refer to order of development. The first release is an owner-private 
 
 | Reported problem | Permanent regression file |
 | --- | --- |
+| Hook or receiver order could change Rip/Liz ownership, a disabled match check could receive a transfer and repeat exchanges were missing in Film. | [Rip/Liz hook exchange](tests/rip-hook-exchange.test.mjs) |
 | Ordinary man leverage skipped the observation delay when Y stayed in protection. Other player knowledge risks remain under review in the [dependency audit](docs/football-intelligence/BB-FI-03A.md). | [Coverage v17](tests/man-observation.test.mjs) |
 | A tight corner could hide the selected Film link and the receiver label at the mesh. | [Close coverage labels](tests/board-coverage.test.mjs) and [both Glance hashes](tests/rpo-glance.test.mjs) |
 | An outward step into the backside B gap could look like a drop on Glance. A guard could climb beyond two yards before release. | [Glance reads, blocking depth and coverage help](tests/rpo-glance.test.mjs) |

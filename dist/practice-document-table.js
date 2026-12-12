@@ -1,5 +1,5 @@
 import { csvKey } from "./csv.js?rev=29";
-import { PRACTICE_IMPORT_FIELDS, practiceImportColumns, practiceImportTable } from "./practice-import.js?rev=81";
+import { PRACTICE_IMPORT_FIELDS, practiceImportColumns, practiceImportTable } from "./practice-import.js?rev=82";
 
 const knownHeadings = new Set(PRACTICE_IMPORT_FIELDS.flatMap(([, name, aliases]) =>
   [csvKey(name), ...aliases.split(" ").filter(Boolean)]));

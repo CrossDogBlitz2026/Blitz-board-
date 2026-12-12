@@ -42,11 +42,12 @@ for (const [hash, offset, digest] of [
     assert.deepEqual(stay.replay, release.replay);
     const [a, b] = [stay, release].map(rep => {
       const reads = [];
-      const film = simulate(rep.play, { seed: 27, onManRead(read) {
+      const film = simulate(rep.play, { ...rep.replay, onManRead(read) {
         if (read.id === "MIKE") reads.push(read);
       } });
       assert.equal(film.coverageVersion, 17);
       assert.deepEqual(film.replay, rep.replay);
+      assert.deepEqual(simulate(rep.play, { seed: 27 }).frames, film.frames);
       assert.ok(reads.slice(0, 14).every(r => r.target === "Y" && r.assignment === "man" && r.availableAt <= r.time));
       return { reads, film };
     });

@@ -2,9 +2,9 @@ import {
   CHART_LIMIT, DOWN_DISTANCE, LOOK_LIMIT, LOOK_REPS, SCOUT_SCOPES, TEST_LIMIT,
   filmCounts, gamePlan, parseScoutChart, planChoices, practicePriority, prepareGamePlan, readGamePlans,
   replaceScoutCall, sampleGamePlan, scopeLooks, scoutLook, sortedLooks, unavailableScoutCalls, weightedEvidence
-} from "./game-plan.js?rev=81";
-import { analyzePlan } from "./analysis.js?rev=81";
-import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=81";
+} from "./game-plan.js?rev=82";
+import { analyzePlan } from "./analysis.js?rev=82";
+import { HASHES, downAndDistance, fieldPosition, fieldSpotChoices, gameSituation } from "./situation.js?rev=82";
 
 const $ = id => document.getElementById(id);
 const countText = (count, noun) => count.toLocaleString() + " " + noun + (count === 1 ? "" : "s");

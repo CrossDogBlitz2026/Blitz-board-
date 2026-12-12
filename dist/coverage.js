@@ -1,7 +1,7 @@
 import { DEFENSIVE_CALLS, MATCH_RULES, ZONE_TECHNIQUES, zoneAnchor, zoneTechnique } from "./defense-book.js?rev=76";
-import { canCarryBoxVertical, readZoneAssignments } from "./coverage-reads.js?rev=81";
-import { matchReceiver, receiverDistribution } from "./motion.js?rev=81";
-import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=81";
+import { canCarryBoxVertical, readZoneAssignments, startHookExchanges } from "./coverage-reads.js?rev=82";
+import { matchReceiver, receiverDistribution } from "./motion.js?rev=82";
+import { FIELD, gameSituation, shiftedPlayer } from "./situation.js?rev=82";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -143,6 +143,7 @@ export function coveragePlan(play) {
 export function startCoverage(play, offense, defense, events, label,
   { legacyReads = false, coordinatedCaps = true, matchExchanges = coordinatedCaps && !legacyReads,
     boxCarryNeedsLeverage = matchExchanges, readPoachWheels = matchExchanges, holdRipCrossers = matchExchanges,
+    hookExchanges = holdRipCrossers, onHookExchange,
     readPalmsWheels = matchExchanges, readSpecialWheel = matchExchanges, readRipWheel = matchExchanges } = {}) {
   const { read, jobs } = coveragePlan(play);
   const tracks = new Map(offense.filter(athlete => ["receiver", "back"].includes(athlete.player.role)).map(athlete =>
@@ -162,6 +163,7 @@ export function startCoverage(play, offense, defense, events, label,
   const wheelRoutes = wheelMatch && new Set([read.left[wheelMatch.index]?.id, read.right[wheelMatch.index]?.id]);
   return { read, tracks, defense, units: defense.filter(athlete => athlete.coverage), notes, events, label, clock: 0,
     front, goal, legacyReads, coordinatedCaps, matchExchanges, boxCarryNeedsLeverage, poachWheel, ripWheel, wheelMatch, wheelRoutes,
+    hooks: hookExchanges && holdRipCrossers && read.pattern === "ripLiz" ? startHookExchanges(defense, onHookExchange) : null,
     holdRipCrossers: holdRipCrossers && read.pattern === "ripLiz", releases: new Set() };
 }
 

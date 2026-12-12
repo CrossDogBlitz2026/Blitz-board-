@@ -1,6 +1,6 @@
-import { forceArrival, pursuitLimits } from "./pursuit-motion.js?rev=81";
+import { forceArrival, pursuitLimits } from "./pursuit-motion.js?rev=82";
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=81";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=82";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=76";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 

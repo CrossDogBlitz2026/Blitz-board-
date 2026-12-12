@@ -1,5 +1,5 @@
 import { ZONES, zoneAnchor } from "./defense-book.js?rev=76";
-import { FIELD } from "./situation.js?rev=81";
+import { FIELD, HOOK_EXCHANGE_VERSION } from "./situation.js?rev=82";
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const third = FIELD.right / 3;
@@ -258,7 +258,99 @@ export function canCarryBoxVertical(defender, track) {
   return Math.abs(x - zoneX) <= 5.65 && wallCanTake(defender, { x, y });
 }
 
-function assignWalls(unit, walls, threats, decisions) {
+const byID = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const installedHook = wall => wall.coverage?.key === "ripHook" && wall.coverage.technique === "wall";
+const homeOf = wall => zoneAnchor(wall.player, wall.coverage.zone);
+
+export function startHookExchanges(defense, onHookExchange) {
+  const hooks = defense.filter(installedHook).sort((a, b) => byID(a.player.id, b.player.id));
+  return hooks.length ? { hooks, last: new Map(), onHookExchange } : null;
+}
+
+// Both hooks run the same installed rule on the previous distribution and this
+// sample. A new focus in decisions is a reservation, never evidence of leverage.
+function hookReason(helper, threat, dx, decisions) {
+  if (!helper) return "no compatible hook";
+  if (helper.matched) return "locked";
+  if (helper.blocked) return "blocked";
+  if (helper.coverage.focus && helper.coverage.focus !== threat.id) return "occupied";
+  if (decisions.has(helper)) return "reserved";
+  if (!wallCanTake(helper, threat)) return "out of reach";
+  const offset = Math.abs(threat.aheadX - homeOf(helper)[0]);
+  return offset < 4.6 && offset < Math.abs(dx) ? "ready" : "outside overlap";
+}
+
+function reportHook(unit, event, decisions, time, emit) {
+  const { source, helper, threat, state, reason } = event;
+  const from = source.player.id;
+  const to = helper?.player.id ?? null;
+  const id = source.coverage.focus;
+  const inRange = threat ? wallCanTake(source, threat) : null;
+  const key = [id, to, state, reason, inRange].join(":");
+  const { last, onHookExchange } = unit.hooks;
+  if (last.get(from) === key) return;
+  last.set(from, key);
+  const name = unit.label(source.player);
+  const help = helper ? unit.label(helper.player) : null;
+  if (state === "committed") {
+    emit(unit, time, name + " passed the crosser " + threat.label + " to " + help + " in range.", [[to, id]]);
+  } else if (state === "retained") {
+    const detail = help ? help + " is " + reason : "No opposite hook on this check";
+    emit(unit, time, name + " stayed with crosser " + threat.label + ". " + detail + "."
+      + (inRange ? "" : " The crosser is beyond his reach."), [[from, id]]);
+  } else if (state === "released") {
+    // A focused Film link to the old carrier would show a responsibility that just ended.
+    const other = decisions.get(helper)?.focus;
+    const detail = other ? " " + help + " is on " + other.label + "." : "";
+    emit(unit, time, name + " reached the carry limit on " + threat.label + ". No handoff." + detail,
+      other ? [[to, other.id]] : []);
+  }
+  if (!onHookExchange) return;
+  const tick = Math.round(time * 60);
+  const after = wall => decisions.get(wall)?.focus?.id ?? wall?.matched ?? null;
+  onHookExchange({
+    exchangeID: [from, to, id, tick].join(":"), source: from, recipient: to, receiver: id,
+    rule: "ripLiz", version: HOOK_EXCHANGE_VERSION, tick, observedTick: threat ? tick : null,
+    availableTick: threat ? tick : null, state, reason, sourceInRange: inRange,
+    recipientInRange: helper && threat ? wallCanTake(helper, threat) : null,
+    before: [id, helper?.matched ?? helper?.coverage.focus ?? null], after: [after(source), after(helper)],
+    position: threat ? [threat.x, threat.y] : null, velocity: threat ? [threat.vx, threat.vy] : null,
+    sourcePosition: [...source.pos], recipientPosition: helper ? [...helper.pos] : null,
+    goals: [source, helper].map(wall => decisions.get(wall)?.goal?.slice() ?? null)
+  });
+}
+
+function planHooks(unit, threats, decisions, claimed, matchedInReach, take) {
+  const { hooks } = unit.hooks;
+  const changes = [];
+  for (const source of hooks) {
+    const job = source.coverage;
+    const threat = threats.find(t => t.id === job.focus);
+    const helper = hooks.find(other => other.coverage.side !== job.side);
+    if (!source.matched && job.focus && !threat) {
+      changes.push({ source, helper, state: "unknown", reason: "no current threat sample" });
+      continue;
+    }
+    if (!threat || source.matched || decisions.has(source) || claimed.has(threat.id)
+      || threat.y > 11.8 || !crossing(threat) || matchedInReach(threat)) continue;
+    const base = homeOf(source);
+    const dx = threat.x - base[0];
+    const leaving = Math.abs(dx) > 5.7 && dx * threat.vx > 1.8;
+    const reason = leaving && hookReason(helper, threat, dx, decisions);
+    const inward = threat.vx * (job.side === "left" ? 1 : -1) > 0;
+    const carry = inward && threat.y >= 1.9 && Math.abs(dx) <= 13.2;
+    if (reason === "ready") take(helper, threat, homeOf(helper));
+    else if (carry) take(source, threat, base, leaving);
+    if (leaving && (inward || reason === "ready")) changes.push({ source, helper, threat, reason,
+      state: reason === "ready" ? "committed" : carry ? "retained" : "released" });
+  }
+  for (const hook of hooks) {
+    if (!changes.some(event => event.source === hook)) unit.hooks.last.delete(hook.player.id);
+  }
+  return changes;
+}
+
+function assignWalls(unit, walls, threats, decisions, time, emit) {
   const claimed = new Set();
   const matchedInReach = threat => unit.defense.some(other => trueMatch(other) === threat.id && wallCanTake(other, threat));
   const take = (wall, threat, base, waitingForHook = false) => {
@@ -274,8 +366,9 @@ function assignWalls(unit, walls, threats, decisions) {
       Math.max(3.45, Math.min(12.25, threat.y + (threat.vertical ? -.65 : .43)))
     ] });
   };
+  const changes = unit.hooks && planHooks(unit, threats, decisions, claimed, matchedInReach, take);
   for (const wall of walls) {
-    if (decisions.has(wall)) continue;
+    if (decisions.has(wall) || unit.hooks && installedHook(wall)) continue;
     const previous = threats.find(threat => threat.id === wall.coverage.focus);
     if (!previous || claimed.has(previous.id)) continue;
     const base = zoneAnchor(wall.player, wall.coverage.zone);
@@ -285,6 +378,7 @@ function assignWalls(unit, walls, threats, decisions) {
     if (ripHook && matchedInReach(previous)) continue;
     const leaving = Math.abs(dx) > 5.7 && dx * previous.vx > 1.8;
     const handoff = leaving && walls.find(other => {
+      if (unit.hooks && installedHook(other)) return false;
       if (other === wall || decisions.has(other) || !wallCanTake(other, previous)) return false;
       const home = zoneAnchor(other.player, other.coverage.zone);
       const busy = other.coverage.focus && other.coverage.focus !== previous.id;
@@ -297,6 +391,9 @@ function assignWalls(unit, walls, threats, decisions) {
       take(wall, previous, base, leaving);
     }
   }
+  // Resolve overlapping Rip/Liz landmarks with the existing wall score.
+  // Historical film and other calls still allocate in their original order.
+  const bids = unit.hooks && [];
   for (const wall of walls) {
     if (decisions.has(wall)) continue;
     const job = wall.coverage;
@@ -309,9 +406,20 @@ function assignWalls(unit, walls, threats, decisions) {
         && !matchedInReach(threat);
     });
     const score = threat => Math.abs(threat.aheadX - base[0]) + Math.abs(threat.y - base[1]) * .36 - (job.focus === threat.id ? 1.35 : 0);
-    candidates.sort((a, b) => score(a) - score(b));
-    take(wall, candidates[0], base);
+    if (bids) {
+      for (const threat of candidates) bids.push({ wall, threat, base, score: score(threat) });
+    } else {
+      candidates.sort((a, b) => score(a) - score(b));
+      take(wall, candidates[0], base);
+    }
   }
+  if (!bids) return;
+  bids.sort((a, b) => a.score - b.score || byID(a.wall.player.id, b.wall.player.id) || byID(a.threat.id, b.threat.id));
+  for (const { wall, threat, base } of bids) {
+    if (!decisions.has(wall) && !claimed.has(threat.id)) take(wall, threat, base);
+  }
+  for (const wall of walls) if (!decisions.has(wall)) take(wall, null, homeOf(wall));
+  for (const event of changes) reportHook(unit, event, decisions, time, emit);
 }
 
 function recordPass(unit, defender, support, released, time, emit, deep) {
@@ -357,7 +465,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
   job.focus = focus?.id || null;
   job.split = split?.id || null;
   job.goal = decision.goal;
-  if (decision.waitingForHook) {
+  if (decision.waitingForHook && !unit.hooks) {
     const note = defender.player.id + ":wall:" + focus.id;
     if (!unit.releases.has(note)) {
       unit.releases.add(note);
@@ -382,6 +490,7 @@ function recordRead(unit, defender, decision, decisions, threats, time, emit) {
       if (deepJob(job) || deepJob(other.coverage)) {
         return (deepJob(other.coverage) || trueMatch(other) === previous) && released.deep && inPhase(other, released);
       }
+      if (unit.hooks && (installedHook(defender) || installedHook(other))) return false;
       return job.technique === "wall" && other.coverage?.technique === "wall" && crossing(released) && wallCanTake(other, released);
     });
     if (support) recordPass(unit, defender, support, released, time, emit, deepJob(support.coverage) || deepJob(job));
@@ -428,7 +537,7 @@ export function readZoneAssignments(unit, time, emit, commit) {
     else if (["hardFlat", "curlFlat", "cloud"].includes(job.technique)) decisions.set(defender, flatRead(unit, defender, threats));
   }
   for (const defender of middle) decisions.set(defender, capRead(unit, defender, threats, decisions));
-  assignWalls(unit, walls, threats, decisions);
+  assignWalls(unit, walls, threats, decisions, time, emit);
   for (const defender of seams) decisions.set(defender, underneathCarry(unit, defender, threats, decisions));
   for (const [defender, decision] of decisions) recordRead(unit, defender, decision, decisions, threats, time, emit);
 }
