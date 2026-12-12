@@ -57,7 +57,9 @@ Derived alignment is resolved for the actual offense, hash and personnel. Second
 
 ### Read-only formation inspection
 
-The Tools command in `board.js` passes the prepared board and existing motion preview, or the selected film’s setup, motion and frame zero, to `formation-inspection-ui.js`. The DOM-free `formation-inspection.js` projects a detached report on demand. It uses the coverage reader, the run-fit planner’s strength, protectionFront and the formation check. A motion report compares the actual starting positions with the snap by tactical ID. The geometry labels describe the current conventions. They never drive alignment or assignment. There are no inspector inputs in simulation, worker jobs, storage or replay records. [Evidence](football-intelligence/BB-FI-07A.md)
+The Tools command in `board.js` passes the prepared board and existing motion preview, or the film setup, motion, frame zero and replay versions, to `formation-inspection-ui.js`. The DOM-free `inspectFormation` in `formation-inspection.js` validates the roster and positions before projecting a detached report. It reads `coveragePlan`, `matchReceiver`, `runFitPlan` with prepared coordinates, `protectionFront` and `formationIssue` on demand. No simulation, hash remap or saved-state write occurs.
+
+The default stage is snap. The pure API also accepts initial and set. A set requires a sampled hold. An unresolved motion plan alone cannot supply a snap. Only callers with a resolved lineup such as a scout card should pass `preparedSnap: true`. A supplied frame takes precedence over motion endpoints. Frame indices follow the setup’s ordered players. Optional external eligibility evidence applies only to the snap. The report labels current inspection separately from recorded versions. No inspector data enters simulation, worker jobs, storage or replay records. [Evidence](football-intelligence/BB-FI-07A.md)
 
 ### Defensive edge profiles
 

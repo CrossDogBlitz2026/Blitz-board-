@@ -63,7 +63,15 @@ To see a safety hand off an inside vertical, import the pinned Trips Poach rep f
 
 Choose **Tools → Formation** from the field on a drawing or replay. The report shows the alignment at the snap, even when you pause later in the play. It lists split distances in yards, numbers from the sideline inward, shows field and boundary space and separates the passing count, run surface and protection. Expand **How the board counts** for the conventions. The starting template may describe a different shape from the one produced by motion.
 
-In **Practice → Script settings and sharing → Import script**, select [the eight pinned formation examples](docs/examples/formation-review.json) and choose **Open on field**. Inspect A, tap **Next rep** and inspect B. Both use 11 personnel. The back moves out, so the shape changes from 2×2 to Empty 3×2 left. Protection stays right. In C, W is a wide receiver using the RB slot. Compare D’s four receivers on one side, E’s boundary bunch, F’s attached Y, G’s possible stack and H’s change in bunch side. See the [engineering checks and interpretation limits](docs/football-intelligence/BB-FI-07A.md).
+In **Practice → Script settings and sharing → Import script**, select [Strength and space](docs/examples/formation-structure-review.json). Choose **Open on field**, then **Tools → Formation**. Close the report and tap **Next rep** to compare paused snaps. Use **Run play** when ready.
+
+- Start with A. Doubles is tied, coverage keys left, the front keys right and the right slide keeps WILL as its point.
+- Compare B and C under **Receiver spacing and depth**. Trips Right spans 21.66 yards to the field and 8.44 to the boundary.
+- Compare D and E. Read **Coverage check** for the difference between Empty against Poach and Empty Bunch against Box.
+- Compare F and G under **Blocking surface and gaps**. Moving Y changes C and removes D on the right.
+- In H, open **Planner keys, assignments and motion** to compare the start, set and snap. Run the shift and watch the right corner adjust while MIKE holds his spot.
+
+The [original eight pins](docs/examples/formation-review.json) include an 11-personnel back splitting out to Empty, 4×1, a stack and a bunch changing sides. See the [engineering checks and interpretation limits](docs/football-intelligence/BB-FI-07A.md).
 
 ## Compare run-edge profiles
 

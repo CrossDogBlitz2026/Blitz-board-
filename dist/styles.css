@@ -1293,3 +1293,4 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .formation-groups { grid-template-columns: 1fr; gap: 6px; }
   .formation-space div { font-size: .78rem; }
 }
+#formation-details details + details { border-top: 1px solid var(--line); }

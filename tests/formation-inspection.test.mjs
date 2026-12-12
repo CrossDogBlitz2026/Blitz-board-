@@ -144,7 +144,7 @@ test("inspecting all eight pins preserves practice bytes, replay frames, events,
     const film = simulate(play, replay);
     const scout = scoutAssignments(play, replay);
     const report = inspectFormation(play, { motion: film.motion, frame: film.frames[0] });
-    assert.deepEqual(report.snap, inspectFormation(scout.snap).snap);
+    assert.deepEqual(report.snap, inspectFormation(scout.snap, { preparedSnap: true }).snap);
     report.snap.left.receivers[0].split = -1;
     assert.deepEqual(scoutAssignments(play, replay).snap, scout.snap);
     const again = simulate(play, replay);

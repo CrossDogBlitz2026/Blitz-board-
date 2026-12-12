@@ -1,4 +1,4 @@
-import { renderFormationInspection } from "./formation-inspection-ui.js?rev=1";
+import { renderFormationInspection } from "./formation-inspection-ui.js?rev=2";
 import { mountEdgeProfiles } from "./edge-profile-ui.js?rev=84";
 import { installEdge, manualEdge, readEdgeLibrary } from "./edge-profile.js?rev=84";
 import { stepFilmTime } from "./film-step.js?rev=27";
@@ -3536,7 +3536,7 @@ $("inspect-formation").addEventListener("click", () => {
   updateTransport();
   const recorded = atEdit ? null : preview;
   renderFormationInspection($("formation-details"), film() || fieldSetup, {
-    motion: recorded ? recorded.motion : motionPreview, frame: recorded?.frames[0]
+    motion: recorded ? recorded.motion : motionPreview, frame: recorded?.frames[0], replay: recorded?.replay
   });
   openDialog("formation-report");
   $("formation-report").scrollTop = 0;
