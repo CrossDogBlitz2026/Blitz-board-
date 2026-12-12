@@ -59,6 +59,17 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Compare Mike on Y
+
+Import [Mike on Y · Speed and observation](docs/examples/man-profile-review.json) through **Practice → Script settings and sharing → Import script**. Choose **Open on field**, then **Run**. Four Verticals faces Cover 1 on the left high school hash, first-and-10 at the offense’s 35. All six reps use seed 27.
+
+1. Watch M follow Y. Pause the first rep at **1.00 s**. On reps 2–6 tap **Coverage** after the snap and choose the **1.00 s** event to jump to the same instant. Use **Next rep** between plays. Keep the pins intact.
+2. Compare reps **1 and 2**. The normal snap and the neutral synthetic profile should look identical.
+3. Compare **3 and 4**. Both see the same earlier position of Y. Watch how far Mike can travel toward the same aim with a faster or slower movement budget.
+4. Compare **5 and 6**. Both have the original speed. Mike receives a more recent view of Y in rep 5. His aiming point changes before he gets there.
+
+The cue on each rep and the Coverage bookmark give horizontal yards from field center and depth from the line of scrimmage. Right and downfield are positive. Staff exports show the cues and playback. These controls apply only to the pinned man assignment. Their values are synthetic. [Model and verification](docs/football-intelligence/BB-FI-05A.md)
+
 ## Review Rip/Liz hook exchanges
 
 Import [Who carries H?](docs/examples/rip-hook-review.json) under **Practice → Script settings and sharing → Import script**. Choose **Open on field**, then **Run**. After the rep, tap **Coverage** and select a timed event. Use **−1 frame** and **+1 frame** to compare responsibility with actual position. **Next rep** loads the next look. Keep the pins for an exact comparison.

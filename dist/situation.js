@@ -7,6 +7,8 @@ export const GREEN_DOG_CHECK_COVERAGE_VERSION = 16;
 export const MAN_OBSERVATION_VERSION = 17;
 export const HOOK_EXCHANGE_VERSION = 18;
 export const COVERAGE_VERSION = HOOK_EXCHANGE_VERSION;
+// Requires resolved, synthetic ordinary-man profiles on the replay.
+export const EXPERIMENTAL_MAN_VERSION = 19;
 export const SPILL_SUPPORT_RUN_FIT_VERSION = 5;
 export const OPTION_EXCHANGE_RUN_FIT_VERSION = 6;
 export const JET_MOTION_RUN_FIT_VERSION = 7;
@@ -183,6 +185,7 @@ export function nextDown(play, result) {
 
 export function driveReplayOptions(entry) {
   return {
+    ...(entry.manProfiles !== undefined ? { manProfiles: structuredClone(entry.manProfiles) } : {}),
     seed: entry.seed, legacyCoverage: !entry.coverageRules, coverageVersion: entry.coverageVersion ?? 1,
     legacyRun: !entry.runFitRules, legacyRunTiming: !entry.runTimingRules, runFitVersion: entry.runFitVersion ?? 1,
     blockingVersion: entry.blockingVersion ?? 0, playVersion: entry.playVersion ?? 0
@@ -200,6 +203,7 @@ export function applyDriveSnap(drive, play, result, seedOrReplay) {
     spotY: result.spotY ?? result.yards, end: next.ballOn, converted: next.status === "active" && next.down === 1,
     ...(Number.isInteger(replay?.seed) ? {
       setup: structuredClone(play), seed: replay.seed,
+      ...(replay.manProfiles !== undefined ? { manProfiles: structuredClone(replay.manProfiles) } : {}),
       coverageRules: !replay.legacyCoverage, coverageVersion: replay.coverageVersion ?? COVERAGE_VERSION,
       runFitRules: !replay.legacyRun, runTimingRules: !replay.legacyRunTiming, runFitVersion: replay.runFitVersion ?? RUN_FIT_VERSION,
       blockingVersion: replay.blockingVersion ?? BLOCKING_VERSION, playVersion: replay.playVersion ?? PLAY_VERSION

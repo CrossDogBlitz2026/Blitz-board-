@@ -1,5 +1,6 @@
+import { manDelay } from "./man-profile.js?rev=83";
 import { defaultDefenderType } from "./defense-personnel.js?rev=26";
-import { isTightEnd } from "./snap-contact.js?rev=82";
+import { isTightEnd } from "./snap-contact.js?rev=83";
 
 export function edgeTightEndTarget(player, play) {
   if (player.kind !== "man") return;
@@ -18,14 +19,17 @@ export function inheritedTightEndRush(player, play, target = edgeTightEndTarget(
 
 // Movements after press, chuck and chip are observed in this ring. One route can
 // be shared by multiple man defenders with different recognition delays.
-const reaction = player => player.role === "linebacker" ? .19 : .12;
-
-export function startManReads(defense, offense, step, { delayedBlocks = true, situation, onManRead } = {}) {
+export function startManReads(defense, offense, step, { delayedBlocks = true, situation, onManRead, delays } = {}) {
   const assignments = new Map();
   const game = situation && Object.freeze({ down: situation.down, toGo: situation.toGo,
     ballOn: situation.ballOn, hash: situation.hash, hashProfile: situation.hashProfile });
   // Retain the preceding sample too, for causal displacement diagnostics.
-  const size = Math.round(.19 / step) + 2;
+  let maxDelay = Math.round(.19 / step);
+  if (delays) for (const lag of delays.values()) {
+    if (!Number.isInteger(lag) || lag < 1 || lag > 30) throw new RangeError("Invalid man observation delay");
+    maxDelay = Math.max(maxDelay, lag);
+  }
+  const size = maxDelay + 2;
   const capture = [];
   const links = [];
   const tracks = new Map();
@@ -34,7 +38,8 @@ export function startManReads(defense, offense, step, { delayedBlocks = true, si
     const athlete = offense.get(target);
     if (kind !== "man" || defender.backKey || !athlete) continue;
     links.push([id, target]);
-    assignments.set(id, { id, target, lag: Math.round(reaction(defender.player) / step), previous: "aligned" });
+    const baseLag = manDelay(defender.player, step);
+    assignments.set(id, { id, target, baseLag, lag: delays?.get(id) ?? baseLag, previous: "aligned" });
     if (tracks.has(target)) continue;
     const positions = Array.from({ length: size }, () => [athlete.pos?.[0], athlete.pos?.[1]]);
     tracks.set(target, { positions, legacySource: delayedBlocks ? null : athlete });
@@ -43,7 +48,7 @@ export function startManReads(defense, offense, step, { delayedBlocks = true, si
       positions[cursor][1] = athlete.pos?.[1];
     });
   }
-  return tracks.size ? { size, step, cursor: 0, tick: 0, links, capture, tracks, assignments, delayedBlocks, game, onManRead } : null;
+  return tracks.size ? { size, step, cursor: 0, tick: 0, links, capture, tracks, assignments, delays, delayedBlocks, game, onManRead } : null;
 }
 
 export function observeManReleases(unit) {
@@ -60,10 +65,11 @@ export function insideLeverage(x, y, center) {
   return [x + inside, y + .65];
 }
 
-export function manLeverage(unit, defender, center) {
+export function manLeverage(unit, defender, center, override = false) {
   const assignment = unit?.assignments.get(defender.player.id);
   if (!assignment) return null;
-  const { id, target, lag, previous } = assignment;
+  const { id, target, previous } = assignment;
+  const lag = override ? assignment.baseLag : assignment.lag;
   const track = unit.tracks.get(target);
   const slot = (unit.cursor + unit.size - lag) % unit.size;
   // Coverage 5–16 read a blocking target immediately. Preserve that timing on saved film.
@@ -72,6 +78,13 @@ export function manLeverage(unit, defender, center) {
   const intent = insideLeverage(x, y, center);
   // An unavailable sample must not fall through to the old route sampler.
   const goal = intent ?? [...defender.pos];
+  if (unit.delays?.has(id)) {
+    const observed = Math.max(0, unit.tick - lag);
+    assignment.goal = goal;
+    assignment.point = intent ? track.positions[slot] : null;
+    assignment.observedTick = intent ? observed : null;
+    assignment.availableTick = intent ? (observed ? observed + lag : 0) : null;
+  }
   if (unit.delayedBlocks && unit.onManRead) {
     const tick = Math.max(0, unit.tick - lag);
     const state = !intent ? "unknown" : tick ? "tracking" : "aligned";

@@ -1,27 +1,28 @@
-import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=82";
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=82";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=82";
+import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=83";
+import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=83";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=83";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=83";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=82";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=82";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=83";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=83";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { strictPlan, observedPocket } from "./strict-progression.js?rev=82";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=82";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=82";
+import { strictPlan, observedPocket } from "./strict-progression.js?rev=83";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=83";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=83";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=82";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=83";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=82";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=82";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=82";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=83";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=83";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=83";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=82";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=83";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -636,7 +637,8 @@ function defensiveGoal(athlete, playContext, time) {
     const readLag = .12 + (player.role === "linebacker" ? .07 : 0);
     const target = off.get(player.target);
     if (!target) return origin(player);
-    const observed = manLeverage(playContext.manReads, athlete, off.get("C").player.x);
+    const override = playContext.manReads?.delays && manOverride(athlete, playContext, time);
+    const observed = manLeverage(playContext.manReads, athlete, off.get("C").player.x, override);
     if (observed) return observed;
     const point = target.isBlocking ? target.pos : snapped.get(target.player.id)(Math.max(0, time - readLag));
     return [point[0] - Math.sign(point[0]) * .35, point[1] + .65];
@@ -1142,9 +1144,13 @@ export function planMotion(standing, {
 }
 
 export function simulate(setup, {
-  seed = 0, recordFrames = true, onManRead, onHookExchange, onPursuit, onQBDecision, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
+  seed = 0, recordFrames = true, manProfiles, onManStep, onManRead, onHookExchange, onPursuit, onQBDecision, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
   runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION, playVersion = PLAY_VERSION
 } = {}) {
+  if (coverageVersion === EXPERIMENTAL_MAN_VERSION || manProfiles !== undefined) {
+    manProfiles = readManProfiles(setup, manProfiles, coverageVersion, legacyCoverage);
+    if (!manProfiles) throw new TypeError("Coverage v19 requires valid synthetic man profiles and a compatible replay.");
+  }
   const situation = gameSituation(setup);
   const fullField = playVersion >= 1;
   const bounds = fullField ? { front: situation.goal + 9.9, back: situation.ownGoal - 9.9 } : situation;
@@ -1295,8 +1301,9 @@ export function simulate(setup, {
       events.push({ time: 0, text: label(defender.player) + " keyed " + target.label + " at the snap.", technique: "te-man", links: [link] });
     }
   }
+  const experiment = manProfiles && startManExperiment(manProfiles, defense, context, screen);
   const manReads = hasPassRoutes && !legacyCoverage && coverageVersion >= 5 ? startManReads(defense, off, STEP, {
-    delayedBlocks: coverageVersion >= MAN_OBSERVATION_VERSION, situation, onManRead
+    delayedBlocks: coverageVersion >= MAN_OBSERVATION_VERSION, situation, onManRead, delays: experiment?.delays
   }) : null;
   context.manReads = manReads;
   const dogs = !isRun && currentCoverage ? defense.filter(defender => defender.backKey && defender.player.greenDog) : [];
@@ -1470,7 +1477,11 @@ export function simulate(setup, {
       const inContact = chipped && time < chipped.end;
       const slowdown = inContact ? .43 : chipped && time < chipped.end + .14 ? .76 : 1;
       if (inContact && !defender.blocked) goal = [goal[0] + chipped.shade * .63, goal[1]];
-      const speed = defender.speed * (defender.blocked ? .39 : speedRush * slowdown);
+      const profile = experiment?.actors.get(defender);
+      const read = profile && manReads.assignments.get(profile.slot);
+      const override = profile && (manOverride(defender, context, time)
+        || (read?.goal === goal ? null : pass ? "break on pass" : "assignment change"));
+      const speed = profile && !override ? profile.manSpeed : defender.speed * (defender.blocked ? .39 : speedRush * slowdown);
       const old = defender.pos;
       const accelerating = defender.runPursuit || defender.forceRecovery?.started || defender === replacementForce;
       // A replacement returning to the alley retains momentum through the change of job.
@@ -1489,6 +1500,7 @@ export function simulate(setup, {
       }
       defender.pos = (fullField && (isRun || context.catchRun || scramble) ? onField : keepInField)(next);
       defender.velocity = [(defender.pos[0] - old[0]) / STEP, (defender.pos[1] - old[1]) / STEP];
+      if (profile) recordManStep(profile, override, read, tick, goal, old, defender.pos, speed * STEP * burst, onManStep);
     }
 
     readOption(context, time);
@@ -1664,7 +1676,9 @@ export function simulate(setup, {
     reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),
     motion: recordFrames ? motion : null, duration, seed, coverageVersion, runFitVersion, blockingVersion, playVersion,
-    replay: { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming },
+    ...(experiment ? { manReview: experiment.review } : {}),
+    replay: { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming,
+      ...(manProfiles ? { manProfiles } : {}) },
     runLine: recordFrames ? context.runLine?.plan : undefined,
     rushers: declaredRush, rush: !context.isRun && sentRush ? { shown: shownRush, sent: sentRush.size, added: dogs.filter(defender => defender.addedToRush).length } : null,
     ...(rpo ? { rpo: rpo.review } : {}), isRun: context.isRun };

@@ -1,15 +1,16 @@
+import { readManProfiles } from "./man-profile.js?rev=83";
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=82";
-import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=82";
-import { MOTION_SPOTS } from "./motion.js?rev=82";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=82";
-import { callName } from "./call-library.js?rev=82";
-import { RUN_BLOCK_TYPES } from "./run-action.js?rev=82";
-import { RUN_COMBO_RULES } from "./run-blocking.js?rev=82";
-import { PASS_HELP_RULES } from "./protection.js?rev=82";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=83";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=83";
+import { MOTION_SPOTS } from "./motion.js?rev=83";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=83";
+import { callName } from "./call-library.js?rev=83";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=83";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=83";
+import { PASS_HELP_RULES } from "./protection.js?rev=83";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=26";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=82";
-export { matchupName } from "./call-library.js?rev=82";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=83";
+export { matchupName } from "./call-library.js?rev=83";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -177,15 +178,17 @@ export function validPracticePlay(play) {
     && validSide(play.offense, ATTACK, false) && validSide(play.defense, DEFEND, true));
 }
 
-function readReplay(replay) {
-  if (typeof replay !== "object") return null;
+export function readReplay(replay, play) {
+  if (!replay || typeof replay !== "object") return null;
   const { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } = replay;
   const version = (value, current) => Number.isInteger(value) && value >= 0 && value <= current;
+  const manProfiles = readManProfiles(play, replay.manProfiles, coverageVersion, legacyCoverage);
+  if (!manProfiles && replay.manProfiles !== undefined) return null;
   const valid = Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff
-    && version(coverageVersion, COVERAGE_VERSION) && version(runFitVersion, EXPERIMENTAL_PURSUIT_VERSION)
+    && (manProfiles || version(coverageVersion, COVERAGE_VERSION)) && version(runFitVersion, EXPERIMENTAL_PURSUIT_VERSION)
     && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, STRICT_QB_PLAY_VERSION)
     && [legacyCoverage, legacyRun, legacyRunTiming].every(flag => flag === undefined || typeof flag === "boolean");
-  return valid ? { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } : null;
+  return valid ? { ...(manProfiles ? { manProfiles } : {}), seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } : null;
 }
 
 function cleanScript(raw, file) {
@@ -202,7 +205,7 @@ function cleanScript(raw, file) {
     if (rep.replay != null) {
       if (!rep.play) return null;
       const state = gameSituation(rep.play);
-      replay = readReplay(rep.replay);
+      replay = readReplay(rep.replay, rep.play);
       if (!replay || state.ballOn !== rep.ballOn || state.down !== rep.down || state.toGo !== rep.toGo || state.hash !== rep.hash) return null;
     }
     const id = file ? newID() : text(rep.id, 72);
