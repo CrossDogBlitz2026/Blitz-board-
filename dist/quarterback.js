@@ -1,5 +1,6 @@
+import { scanStrict, finishStrict } from "./strict-progression.js?rev=81";
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=80";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=81";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -67,7 +68,7 @@ function flightWindow(quarterback, receiver, route, time) {
   return { targetPoint, airTime: flight, airDistance: distance(quarterback, targetPoint) };
 }
 
-function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
+function windowCoverage(defense, receiver, origin, targetPoint, airTime, observedOnly) {
   const x = targetPoint[0] - origin[0];
   const y = targetPoint[1] - origin[1];
   const span = x * x + y * y || 1;
@@ -77,12 +78,12 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
   for (const defender of defense) {
     if (defender.blocked) continue;
     const [dx, dy] = defender.velocity || [0, 0];
-    const reaction = throwReaction(defender);
+    const reaction = observedOnly ? .20 : throwReaction(defender);
     const drift = Math.min(airTime * .52, reaction + .13);
     const atReaction = [defender.pos[0] + dx * drift, defender.pos[1] + dy * drift];
     const range = distance(targetPoint, atReaction);
-    const occupied = holdingCoverage(defender, receiver, targetPoint[1]);
-    const canBreak = !occupied && defender.player.kind !== "blitz" && !defender.greenDog && (range < BREAK_RANGE || keyedTo(defender, receiver));
+    const canBreak = observedOnly ? range < BREAK_RANGE
+      : !holdingCoverage(defender, receiver, targetPoint[1]) && defender.player.kind !== "blitz" && !defender.greenDog && (range < BREAK_RANGE || keyedTo(defender, receiver));
     const closing = canBreak ? clamp((airTime - reaction) * defender.speed * .56, 0, 3.25) : 0;
     const gap = Math.max(.12, range - closing);
     if (gap < separation) {
@@ -103,12 +104,12 @@ function windowCoverage(defense, receiver, origin, targetPoint, airTime) {
   return { separation, lane, nearest, obstruction };
 }
 
-function scoutWindows(context, defense, time, hot) {
-  const { play, quarterback, off, snapped, qbPlan } = context;
+function scoutWindows(context, defense, time, hot, ids = context.qbPlan.order) {
+  const { play, quarterback, off, snapped } = context;
   const atMarker = play.toGo;
   const needsConversion = play.down >= 3 || play.goal <= 3;
   const options = [];
-  for (const id of qbPlan.order) {
+  for (const id of ids) {
     const receiver = off.get(id);
     if (receiver.isBlocking || time < receiver.routeHeldUntil) {
       const blockNote = receiver.chip ? "Still helping in protection"
@@ -118,7 +119,7 @@ function scoutWindows(context, defense, time, hot) {
     }
     const flight = flightWindow(quarterback.pos, receiver.pos, snapped.get(id), time);
     const [x, depth] = flight.targetPoint;
-    const { separation, lane, nearest, obstruction } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime);
+    const { separation, lane, nearest, obstruction } = windowCoverage(defense, receiver, quarterback.pos, flight.targetPoint, flight.airTime, context.qbPlan.strict);
     if (context.rpo?.route === "glance") {
       if (separation < RPO_MIN_SEPARATION) flight.closedBy = nearest;
       else if (lane > RPO_MAX_LANE) flight.closedBy = obstruction;
@@ -162,6 +163,10 @@ function recordRead(context, options, time, window, reason) {
 }
 
 export function finishRead(context, defense, time, reason) {
+  if (context.qbPlan?.strict) {
+    if (!context.qbPlan.review) context.qbPlan.review = finishStrict(context.qbPlan.strict, time, reason, context.onQBDecision);
+    return;
+  }
   if (!context.qbPlan?.review) recordRead(context, scoutWindows(context, defense, time, true), time, null, reason);
 }
 
@@ -175,7 +180,9 @@ function releasePass(window, options, context, time, hot, reason, behindLine = f
   ];
   if (behindLine) point[1] = clamp(point[1], quarterback.pos[1] + .08, -.12);
   const label = receiver.player.label;
-  recordRead(context, options, time, window, reason);
+  if (context.qbPlan.strict) {
+    context.qbPlan.review = finishStrict(context.qbPlan.strict, time, reason, context.onQBDecision, id);
+  } else recordRead(context, options, time, window, reason);
   context.events.push({ time, text: "QB " + (hot ? "threw hot" : "released") + " to " + label + " · " + reason + " · " + Math.round(expected * 100) + "% model xComp." });
   return { ...window, targetPoint: point, expectedGap: separation, hot, start: time, end: time + window.airTime,
     origin: [...quarterback.pos], catchRoll: roll("catch:" + id), turnoverRoll: roll("pick:" + id) };
@@ -217,7 +224,42 @@ export function releaseRpoBubble(context, defense, time, hot) {
   return window ? releasePass(window, [window], context, time, hot, "RPO bubble after the mesh", true) : null;
 }
 
-export function choosePass(context, defense, time, { hot, closing, late, rusher }) {
+// Keep the physical pass object outside the selector. One scan can request
+// only the authorized outlet and the current normal read, once each.
+function strictPass(context, defense, time, pressure) {
+  const { qbPlan, variation, off, snapped, events, onQBDecision } = context;
+  const state = qbPlan.strict;
+  let visible;
+  let window;
+  const point = p => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]);
+  const observe = (id, hot) => {
+    const receiver = off.get(id);
+    if (!receiver || typeof snapped.get(id) !== "function" || !point(receiver.pos)) return null;
+    // Strip match ownership, rush jobs, coverage keys and true athlete
+    // ratings. Use a common closing-speed estimate for visible movement.
+    if (!visible) {
+      if (!defense.length || defense.some(d => !point(d.pos) || !point(d.velocity))) return null;
+      visible = defense.filter(d => !d.blocked).map(d => ({
+        pos: d.pos, velocity: d.velocity, speed: 8.2
+      }));
+    }
+    [window] = scoutWindows(context, visible, time, hot, [id]);
+    const { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, targetPoint } = window;
+    return { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, depth: targetPoint?.[1] };
+  };
+  const decision = scanStrict(state, Math.round(time / state.step), pressure, observe, variation, onQBDecision);
+  if (!decision) return null;
+  if (decision.hotNote) events.push({ time, text: decision.hotNote });
+  if (decision.action === "throw") {
+    return releasePass(window, [], context, time, decision.hot, decision.reason);
+  }
+  if (decision.action === "advance") events.push({ time, text: "Strict QB checked " + decision.name + " · " + decision.reason + "." });
+  return null;
+}
+
+export function choosePass(context, defense, time, pressure) {
+  if (context.qbPlan.strict) return strictPass(context, defense, time, pressure);
+  const { hot, closing, late, rusher } = pressure;
   const { qbPlan: plan, variation, play, events } = context;
   if (time < plan.nextScan && !late || !plan.order.length) return null;
   const quick = play.qbResponse === "quick";

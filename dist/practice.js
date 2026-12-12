@@ -1,15 +1,15 @@
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=80";
-import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=80";
-import { MOTION_SPOTS } from "./motion.js?rev=80";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=80";
-import { callName } from "./call-library.js?rev=80";
-import { RUN_BLOCK_TYPES } from "./run-action.js?rev=80";
-import { RUN_COMBO_RULES } from "./run-blocking.js?rev=80";
-import { PASS_HELP_RULES } from "./protection.js?rev=80";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=81";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=81";
+import { MOTION_SPOTS } from "./motion.js?rev=81";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=81";
+import { callName } from "./call-library.js?rev=81";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=81";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=81";
+import { PASS_HELP_RULES } from "./protection.js?rev=81";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=26";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=80";
-export { matchupName } from "./call-library.js?rev=80";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=81";
+export { matchupName } from "./call-library.js?rev=81";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -183,7 +183,7 @@ function readReplay(replay) {
   const version = (value, current) => Number.isInteger(value) && value >= 0 && value <= current;
   const valid = Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff
     && version(coverageVersion, COVERAGE_VERSION) && version(runFitVersion, EXPERIMENTAL_PURSUIT_VERSION)
-    && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, PLAY_VERSION)
+    && version(blockingVersion, BLOCKING_VERSION) && version(playVersion, STRICT_QB_PLAY_VERSION)
     && [legacyCoverage, legacyRun, legacyRunTiming].every(flag => flag === undefined || typeof flag === "boolean");
   return valid ? { seed, coverageVersion, runFitVersion, blockingVersion, playVersion, legacyCoverage, legacyRun, legacyRunTiming } : null;
 }

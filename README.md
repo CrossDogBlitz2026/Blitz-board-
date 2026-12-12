@@ -59,6 +59,19 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Compare hybrid and strict QB reads
+
+Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.
+
+| Rep | What to watch |
+| --- | --- |
+| 1–2 | Y Cross against Cover 3. Both release at 1.88 s. Hybrid takes the clearer RB. Strict takes viable first read Y and the throw falls incomplete. Compare the choice separately from the catch. |
+| 3 | Stick. Y is covered at 1.28 s. Watch H become the next evaluated read at 1.63 s. |
+| 4 | Stick against Cross Dog. At 1.28 s Mike triggers the authorized RB answer behind five-man protection. |
+| 5–6 | Drive. On third-and-5 the QB projects room after the catch for H. On fourth-and-10 he rejects H at 1.58 s and takes X at 1.93 s. |
+
+Strict rows show the window when each route was checked. Hybrid rows show the final scan. The pilot estimates defender closing from movement and uses a simplified pressure read. Both are modeling choices. [Policy scope, assumptions and tests](docs/football-intelligence/BB-FI-04A.md)
+
 ## Review QB hot answers
 
 Save the six-rep script to Files. In **Practice → Script settings and sharing → Import script**, select the file and tap **Open on field**. All reps start first-and-10 at the offense’s 30-yard line. [QB hot answer script](docs/examples/qb-hot-coach-review.json)

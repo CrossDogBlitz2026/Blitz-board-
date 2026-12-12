@@ -84,6 +84,8 @@ Play v6 adds Inside Zone Glance in both Gun Trips alignments. Six seed-matched r
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
+BB-FI-04A · Experimental play v7. Six pinned reps compare hybrid and strict progression, a covered primary, an authorized hot and conversion timing. Software checks cover both HS hashes and preserved film. Hybrid v6 stays the default. The next recommended check is an independent coordinator review of the QB order, RB authorization and conversion judgments before expanding policy support. Keep the physical iPad, offline handoff and print gates open. [Engineering record](docs/football-intelligence/BB-FI-04A.md) · [Coach walkthrough](README.md#compare-hybrid-and-strict-qb-reads)
+
 ## 3. Blocking, protection and run-fit mechanics
 
 **Priority 1 · Partially implemented.** Build on front-aware protection, half-slide and full-slide calls, combo blocks, puller timing and run-fit cues. Improve pressure recognition after motion and late overloads, 5/6/7-man pickups, slide handoffs and second-level assignments.
