@@ -24,6 +24,7 @@ flowchart TD
 | Snap and play | dist/simulation.js, dist/situation.js, dist/motion.js, dist/snap-contact.js | Setup, game state, motion, actors, step loop, ball, result and version metadata. |
 | Pass decisions | dist/quarterback.js, dist/rpo.js, dist/protection.js, dist/man-coverage.js, dist/coverage.js, dist/coverage-reads.js | Protection, progressions, RPO mesh keys, throwing windows, man tracking, release classification, zone and match. |
 | Run decisions | dist/run-fits.js, dist/run-action.js, dist/run-blocking.js, dist/run-lab.js | Front alignment, force and cutback, runner and puller timing, combos and fit comparisons. |
+| Experimental run movement | dist/pursuit-motion.js | DOM-free vector step shared by outside-shoulder forecasts and free pursuit in explicit run-fit v12 pins. The run fit selects intent and the engine owns contact and realized displacement. |
 | Batch analysis | dist/analysis.js, dist/analysis-worker.js, dist/analysis-jobs.js, dist/game-plan.js, dist/series.js, dist/rep-stats.js | Matched seeds, worker and fallback, opponent look analysis, drive calling and benchmarks. |
 | Save and export | dist/call-library.js, dist/call-library-ui.js, dist/practice.js, dist/practice-ui.js, dist/scout-card.js, dist/staff-install.js, dist/playbook-backup.js, dist/download.js | Saved items, portable scripts, pinned replays, scout boards, staff packaging and backup merge. |
 | Development | scripts/, tests/, package.json, .github/workflows/checks.yml, .openai/hosting.json | Local serving, structural checks, fixtures, benchmark, CI and current hosting identity. |
@@ -41,6 +42,8 @@ flowchart TD
 | Backup | format blitz-board-backup, v1 library and v2 workspace with draft, drive and drawing grid | Library merge adds missing IDs. Replacing the workspace is opt-in. Restore validates the file and rolls back completed writes if a later browser write fails. |
 | Staff install | Standalone HTML with diagrams, cue text and packed film frames | Export represents a copied snapshot. A browser runs the embedded playback and shares the one-card navigation used in the app. |
 | Game plan | Named opponent looks, snap counts, situations and references to chosen calls | Completed comparisons share seeds and can become pinned practice reps. A coach can replace an unavailable offensive call across the chart with a call of the same run/pass type. |
+
+The default run-fit version remains 11. Practice and workspace validators also accept explicit v12 pins. The experimental parameters travel on the defender in the saved setup. No extra storage key, RNG or frame payload is required. The optional onPursuit callback receives detached movement data. See [BB-FI-02A](football-intelligence/BB-FI-02A.md).
 
 The browser stores the app’s draft, playbook, drive, practice, opponent plan and grid preference in localStorage. sessionStorage carries the restore notice across an import reload. Tests create synthetic state in memory and portable fixtures. The source repository contains no production data store.
 

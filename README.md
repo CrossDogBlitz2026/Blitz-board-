@@ -257,6 +257,17 @@ Import the six-rep script through **Practice → Script settings and sharing →
 
 Grade the replacement's outside leverage and arrival separately from the tackle. Independent coach grades are pending. [Perimeter force regressions](tests/perimeter-force.test.mjs)
 
+## Compare pursuit and force recovery
+
+Import [seven pinned reps](docs/examples/pursuit-motion-review.json) through **Practice → Script settings and sharing → Import script** in a build that supports run-fit v12. Tap **Open on field**, play and pause, then use **Run review** and the frame buttons. Keep the pins to retain the experiment. Ordinary snaps and unpinned reps still use v11.
+
+- **1–2** Watch N as the back cuts inside at 1.57 s. In the original film N reverses immediately. In the experiment his assignment changes immediately and his first step left comes at 1.80 s.
+- **3–4** Compare the same cut at equal top speed. N first moves left at 1.73 s with quicker acceleration and braking and at 1.88 s with slower acceleration and braking.
+- **5–6** At 1.83 s RE sheds H. Watch outside leverage return at 2.25 s when the back turns up. In the wide rep the shoulder is 4.91 yards away with only 0.52 s left. Follow the pursuit angle.
+- **7** At 1.32 s N starts replacing RE. Check the outside shoulder at 2.02 s, when N actually earns force. Grade the defender's path and leverage independently of the gain.
+
+The cue on each card gives the aim and lateral velocity. Staff clips sample every three frames. Use pinned board film for exact steps. These timings are modeled and await coach review. [Engineering record](docs/football-intelligence/BB-FI-02A.md)
+
 ## Coach walkthrough
 
 1. On offense, choose Gun Wing Left and Split Zone. On defense, choose 3–4 Under and Sam Fire Zone.

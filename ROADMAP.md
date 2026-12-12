@@ -116,6 +116,8 @@ Run-fit v10 tests whether a force defender can regain outside leverage after she
 
 Run-fit v11 lets reachable alley help take force on a pitch or wide zone when the primary is blocked and inside the lane. Tested the move, actual arrival, deep help, a cut back inside, a second block, inside pursuit after the shed and a called alley hold. Six archived run-fit v10 replays keep their original film. Independent coach grades are pending. [Perimeter support review](README.md#review-alley-support-on-the-perimeter)
 
+BB-FI-02A · Experimental run-fit v12. Tested pursuit continuity after a cut inside, reachable and missed shoulder recovery, actual replacement leverage, two HS hashes and saved v11 film. The default remains v11. Independent coach review, physical device timing and parameter calibration are open. Before widening scope, grade the seven reps and check the longer stretch play against the tape. [Progress, tests and timing](docs/football-intelligence/BB-FI-02A.md) · [Coach walkthrough](README.md#compare-pursuit-and-force-recovery)
+
 ## 4. Professional coaching tools
 
 **Priority 2 · Partially implemented.** The existing opponent-look workflow includes matched Game Plan comparisons, cue and film pins, script reuse with new scout looks, import review, one-card Field view and portable print packs. Keep the weekly path direct and measure it with coordinators.

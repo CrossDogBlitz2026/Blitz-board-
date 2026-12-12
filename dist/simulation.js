@@ -1,25 +1,26 @@
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=79";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=79";
+import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=80";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=80";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=80";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=79";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=79";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=80";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=80";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=79";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=79";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=80";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=80";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=79";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=80";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=79";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=79";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=79";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=80";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=80";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=80";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=79";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=80";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1140,7 +1141,7 @@ export function planMotion(standing, {
 }
 
 export function simulate(setup, {
-  seed = 0, recordFrames = true, onManRead, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
+  seed = 0, recordFrames = true, onManRead, onPursuit, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
   runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION, playVersion = PLAY_VERSION
 } = {}) {
   const situation = gameSituation(setup);
@@ -1257,6 +1258,9 @@ export function simulate(setup, {
   const contact = hasPassRoutes ? startSnapContact(context, defense, screen) : null;
   const runFits = isRun && !legacyRun ? startRunFits(play, context) : null;
   context.runFits = runFits;
+  if (runFits && fullField && !read && !rpo && runFitVersion === EXPERIMENTAL_PURSUIT_VERSION) {
+    runFits.pursuitStep = { dt: STEP, bounds: { ...bounds, left: FIELD.left, right: FIELD.right } };
+  }
   const trackedBacks = new Set();
   const backLinks = [];
   if (backManRules) {
@@ -1465,8 +1469,20 @@ export function simulate(setup, {
       const speed = defender.speed * (defender.blocked ? .39 : speedRush * slowdown);
       const old = defender.pos;
       const accelerating = defender.runPursuit || defender.forceRecovery?.started || defender === replacementForce;
-      const next = accelerating && context.isRun && !defender.blocked
-        ? advanceRunPursuit(defender, goal, speed * burst, STEP) : travel(old, goal, speed * STEP * burst);
+      // A replacement returning to the alley retains momentum through the change of job.
+      const free = context.isRun && !defender.blocked;
+      let next;
+      if (free && runFits?.pursuitStep && (accelerating || defender.forceRecovery || defender.inPursuitMotion)) {
+        defender.inPursuitMotion = true;
+        const limits = pursuitLimits(speed * burst, defender.player.pursuitProfile);
+        const move = stepPursuit({ ...runFits.pursuitStep, pos: old, velocity: defender.velocity, goal, limits });
+        next = move.pos;
+        if (onPursuit) onPursuit({ id: defender.player.id, time, goal: [...goal], from: [...old],
+          previous: [...defender.velocity], limits, ...move, pos: [...next] });
+      } else {
+        next = accelerating && free ? advanceRunPursuit(defender, goal, speed * burst, STEP)
+          : travel(old, goal, speed * STEP * burst);
+      }
       defender.pos = (fullField && (isRun || context.catchRun || scramble) ? onField : keepInField)(next);
       defender.velocity = [(defender.pos[0] - old[0]) / STEP, (defender.pos[1] - old[1]) / STEP];
     }

@@ -1,8 +1,8 @@
-import { readCallLibrary } from "./call-library.js?rev=79";
-import { readGamePlans } from "./game-plan.js?rev=79";
-import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=79";
-import { SERIES_CALLERS } from "./series.js?rev=79";
-import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, PLAY_VERSION, RUN_FIT_VERSION } from "./situation.js?rev=79";
+import { readCallLibrary } from "./call-library.js?rev=80";
+import { readGamePlans } from "./game-plan.js?rev=80";
+import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=80";
+import { SERIES_CALLERS } from "./series.js?rev=80";
+import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION } from "./situation.js?rev=80";
 
 const format = "blitz-board-backup";
 export const BACKUP_FILE_LIMIT = 32_000_000;
@@ -35,7 +35,7 @@ function validDriveSnap(snap) {
   // Older snaps rely on driveReplayOptions for the default versions and legacy flags.
   return validSetup(snap.setup) && isSeed(snap.seed)
     && optionalVersion(snap.coverageVersion, COVERAGE_VERSION) && optionalFlag(snap.coverageRules)
-    && optionalVersion(snap.runFitVersion, RUN_FIT_VERSION) && optionalFlag(snap.runFitRules) && optionalFlag(snap.runTimingRules)
+    && optionalVersion(snap.runFitVersion, EXPERIMENTAL_PURSUIT_VERSION) && optionalFlag(snap.runFitRules) && optionalFlag(snap.runTimingRules)
     && optionalVersion(snap.blockingVersion, BLOCKING_VERSION) && optionalVersion(snap.playVersion, PLAY_VERSION);
 }
 

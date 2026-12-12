@@ -14,6 +14,8 @@ export const RUN_PURSUIT_VERSION = 9;
 export const FORCE_RECOVERY_RUN_FIT_VERSION = 10;
 export const PERIMETER_SUPPORT_RUN_FIT_VERSION = 11;
 export const RUN_FIT_VERSION = PERIMETER_SUPPORT_RUN_FIT_VERSION;
+// Only explicit pins may opt in. Stock snaps and unpinned practice keep v11.
+export const EXPERIMENTAL_PURSUIT_VERSION = 12;
 export const LATE_PICKUP_BLOCKING_VERSION = 2;
 export const FULL_SLIDE_BLOCKING_VERSION = 3;
 export const DUO_BLOCKING_VERSION = 4;

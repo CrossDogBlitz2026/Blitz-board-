@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an opt-in run-fit v12 experiment for force recovery and unblocked pursuit. A nickel folding back to the alley carries momentum across the assignment change. Force forecasts now use the same movement limits in the pilot. Default and archived snaps keep their previous models. [Seven-rep review](README.md#compare-pursuit-and-force-recovery)
 - Fixed ordinary man coverage reacting early to a receiver's hidden blocking assignment. Coverage v17 adds delayed tracking for the stay-in, with an optional engineering trace and six pinned comparison reps. [BB-FI-03A](docs/football-intelligence/BB-FI-03A.md)
 
 - Selecting a Film event now shows both position labels when the matchup markers overlap. A tight corner covering X displays as CB → X. On small screens the label looks for open space above or below the pair.

@@ -1,5 +1,6 @@
+import { forceArrival, pursuitLimits } from "./pursuit-motion.js?rev=80";
 import { COVERAGE_VERSION, FIELD, RUN_FIT_VERSION, SPILL_SUPPORT_RUN_FIT_VERSION, OPTION_EXCHANGE_RUN_FIT_VERSION,
-  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=79";
+  TWO_TE_RUN_FIT_VERSION, RUN_PURSUIT_VERSION, FORCE_RECOVERY_RUN_FIT_VERSION, PERIMETER_SUPPORT_RUN_FIT_VERSION } from "./situation.js?rev=80";
 import { DEFENSIVE_CALLS } from "./defense-book.js?rev=76";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
 
@@ -697,11 +698,15 @@ function readPerimeterSupport(unit, { carrier, exchange }, time, defense) {
   const force = sameSide.filter(athlete => unit.jobs.get(athlete.player.id).role === "force");
   if (!force.length || force.some(athlete => !athlete.blocked || controlsForce(athlete, point, runnerX, side))) return;
 
-  const arrival = athlete => distance(athlete.pos, point) / athlete.speed;
+  const arrivals = unit.pursuitStep ? new Map() : null;
+  const arrival = athlete => arrivals ? arrivals.get(athlete) : distance(athlete.pos, point) / athlete.speed;
   const help = sameSide.filter(athlete => {
     const job = unit.jobs.get(athlete.player.id);
-    return canLeaveAlley(unit, job) && !job.gap && !job.player.path.length && !athlete.blocked
-      && canReachForcePoint(athlete, point, seconds);
+    if (!canLeaveAlley(unit, job) || job.gap || job.player.path.length || athlete.blocked) return false;
+    if (!arrivals) return canReachForcePoint(athlete, point, seconds);
+    const eta = forecastForce(unit, athlete, point, seconds);
+    arrivals.set(athlete, eta);
+    return Number.isFinite(eta);
   }).sort((a, b) => arrival(a) - arrival(b))[0];
   if (!help) return;
   const primary = force[0];
@@ -767,7 +772,16 @@ function recoverForce(unit, job, defender, carrier, time, landmark, close) {
   const point = [safeX(outside * side), forceDepth];
   if ((point[0] - projected) * side < .65) return null;
 
-  if (!canReachForcePoint(defender, point, available)) return null;
+  if (unit.pursuitStep) {
+    if (!Number.isFinite(forecastForce(unit, defender, point, available))) {
+      if (!recovery.started && !recovery.missed) {
+        recovery.missed = true;
+        emit(unit, time, unit.label(job.player) + " cannot reach the outside shoulder in " + available.toFixed(2)
+          + " s from " + distance(defender.pos, point).toFixed(2) + " yd at the current angle and speed.", job.player, point);
+      }
+      return null;
+    }
+  } else if (!canReachForcePoint(defender, point, available)) return null;
 
   if (!recovery.started) {
     recovery.started = true;
@@ -776,6 +790,12 @@ function recoverForce(unit, job, defender, carrier, time, landmark, close) {
   return point;
 }
 
+function forecastForce(unit, athlete, goal, seconds) {
+  return forceArrival({ ...unit.pursuitStep, pos: athlete.pos, velocity: athlete.velocity, goal,
+    limits: pursuitLimits(athlete.speed, athlete.player.pursuitProfile) }, seconds);
+}
+
+// Historical v10–11 scalar projection.
 function canReachForcePoint(defender, point, seconds) {
   const [x, y] = defender.pos;
   const remaining = distance(defender.pos, point);
