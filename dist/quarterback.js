@@ -1,6 +1,6 @@
-import { scanStrict, finishStrict } from "./strict-progression.js?rev=87";
+import { scanStrict, finishStrict } from "./strict-progression.js?rev=88";
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=87";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=88";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -237,6 +237,8 @@ function strictPass(context, defense, time, pressure) {
     sample ??= context.qbView?.();
     const delivered = sample?.routes?.[id];
     if (context.qbView) {
+      if (delivered?.unresolved) return { name: delivered.player.label, unresolved: true,
+        cueTick: sample.cueTick, availableTick: sample.availableTick, receiver: [...delivered.pos] };
       if (!delivered || (!delivered.isBlocking && !delivered.held && typeof delivered.sample !== "function")) return null;
       visible = sample.defenders;
     } else {
@@ -253,7 +255,7 @@ function strictPass(context, defense, time, pressure) {
     }
     [window] = scoutWindows(context, visible, time, hot, [id], delivered);
     const { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, targetPoint } = window;
-    return { name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, depth: targetPoint?.[1],
+    return { ...(delivered?.recognition && { recognition: delivered.recognition }), name, blocked, blockNote, lane, separation, expected, isHot, clear, canConvert, depth: targetPoint?.[1],
       ...(sample && { cueTick: sample.cueTick, availableTick: sample.availableTick, obstruction: window.obstruction,
         launch: [...context.quarterback.pos], receiver: [...delivered.pos], targetPoint, airTime: window.airTime }) };
   };

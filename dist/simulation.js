@@ -1,30 +1,31 @@
-import { validEdgeSetup } from "./edge-profile.js?rev=87";
-import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=87";
+import { meshLandmarks, readMesh, settlePosition } from "./mesh-choice.js?rev=88";
+import { validEdgeSetup } from "./edge-profile.js?rev=88";
+import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=88";
 import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=84";
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=87";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=87";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=88";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=88";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
-  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, OBSERVED_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
+  EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, OBSERVED_QB_PLAY_VERSION, MESH_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=87";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=87";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=88";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=88";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { qbObservations, QB_DELAY } from "./qb-observations.js?rev=87";
-import { strictPlan, observedPocket } from "./strict-progression.js?rev=87";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=87";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=87";
+import { qbObservations, QB_DELAY } from "./qb-observations.js?rev=88";
+import { strictPlan, observedPocket } from "./strict-progression.js?rev=88";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=88";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=88";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=87";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=88";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=87";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=87";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=87";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=88";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=88";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=88";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=87";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=88";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -1146,8 +1147,24 @@ export function planMotion(standing, {
     : motion;
 }
 
+function installMesh(play, off, policy, current) {
+  const h = off.get("H");
+  if (!current || !policy?.active || play.offenseCall !== "mesh" || play.personnel !== "11" ||
+      play.formation !== "doubles" || play.qbResponse === "escape" || play.customOffense ||
+      !policy.order.includes("H") || h.isBlocking || off.get("Y").isBlocking) return null;
+  const stock = makeOffense("mesh", "11", "doubles", play.hash, play.hashProfile);
+  for (const base of stock) {
+    const p = off.get(base.id)?.player;
+    if (!p || p.chipTarget || p.role !== base.role || p.kind !== base.kind || p.position !== base.position ||
+        Math.abs(p.x - base.x) > 1e-8 || Math.abs(p.y - base.y) > 1e-8 ||
+        p.path.length !== base.path.length || p.path.some((pt,i) => distance(pt, base.path[i]) > 1e-8)) return null;
+  }
+  const plan = meshLandmarks(off.get("C").pos[0], h.player.path);
+  return plan && Object.freeze({ ...plan, end: Object.freeze([...h.player.path[1]]) });
+}
+
 export function simulate(setup, {
-  seed = 0, recordFrames = true, manProfiles, onManStep, onManRead, onHookExchange, onPursuit, onQBDecision, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
+  seed = 0, recordFrames = true, manProfiles, onManStep, onManRead, onHookExchange, onPursuit, onQBDecision, onMeshDecision, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
   runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION, playVersion = PLAY_VERSION
 } = {}) {
   if (!validEdgeSetup(setup)) throw new TypeError("Invalid run-edge profile or conflicting edge setting.");
@@ -1263,7 +1280,8 @@ export function simulate(setup, {
   const front = isRun ? null : protectionFront(play);
   const qbPlan = rpo ? { order: off.get(rpo.target).player.path.length ? [rpo.target] : [], review: null }
     : isRun ? null : buildReadPlan(play, preset, off, ELIGIBLE, variation);
-  const delayed = playVersion === OBSERVED_QB_PLAY_VERSION;
+  const adaptive = playVersion === MESH_PLAY_VERSION;
+  const delayed = playVersion === OBSERVED_QB_PLAY_VERSION || adaptive;
   const policy = delayed || playVersion === STRICT_QB_PLAY_VERSION ? strictPlan(play, preset, qbPlan, STEP) : null;
   if (policy?.active) qbPlan.strict = policy;
   const context = { off, offense, snapped, isRun, carrier: qbRun ? quarterback : carrier, quarterback, play, routes, situation,
@@ -1356,7 +1374,13 @@ export function simulate(setup, {
     });
   }
 
-  const observations = delayed && policy.active ? qbObservations(defense.map(d => d.player.id), QB_DELAY, policy.order) : null;
+  const plan = adaptive && installMesh(play, off, policy, !legacyCoverage && coverageVersion >= HOOK_EXCHANGE_VERSION && !motion);
+  const mesh = !adaptive ? null : plan ? { id: "H", ...plan, route: off.get("H").player.path.map(p => [...p]) }
+    : { id: "H", exclusion: "Requires stock 11 Gun Doubles Mesh, current coverage and a pocket progression" };
+  const crosser = plan && off.get("H");
+  const partner = plan && off.get("Y");
+  let priorH;
+  const observations = delayed && policy.active ? qbObservations(defense.map(d => d.player.id), QB_DELAY, policy.order, plan) : null;
   observations?.capture(0, defense, off, snapped);
   if (observations) context.qbView = () => observations.delivered(lastTick);
   const presentation = observations?.delivered(0)?.shell;
@@ -1376,7 +1400,15 @@ export function simulate(setup, {
         const previous = mover.pos;
         const timed = runTrackPoint(runAction, mover, time, STEP);
         const sample = snapped.get(mover.player.id);
-        const position = timed || sample(time);
+        const settling = mover === crosser && mesh.decision?.branch === "settle";
+        const position = settling ? settlePosition(mesh.decision, mesh.stop, tick) : timed || sample(time);
+        if (mover === crosser) {
+          priorH = previous;
+          if (settling && !mesh.stopTick && tick - mesh.decision.tick >= mesh.decision.brake.seconds * 60) {
+            mesh.stopTick = tick;
+            events.push({ time, text: "H reached the settle landmark." });
+          }
+        }
         const last = fullField && context.isRun && mover === context.carrier
           ? timed ? runAction.track.segments.at(-1).end : sample.end : null;
         if (last && (mover.pastLandmark || last[1] >= 1.25 && distance(previous, last) <= .018)) {
@@ -1516,6 +1548,22 @@ export function simulate(setup, {
     // before a scan. Only a delivered view may reach the v8 selector.
     if (observations && !pass && !scramble) {
       observations.capture(tick, defense, off, snapped);
+      if (plan && !mesh.exclusion && !mesh.decision) {
+        if (crosser.wasChucked) mesh.exclusion = "Contact delayed H · fixed release";
+        else if (crosser.pos[0] >= plan.gate[0]) {
+          const cue = mesh.gateTick != null && tick >= mesh.gateTick + QB_DELAY ? observations.meshCue(tick) : null;
+          const choice = readMesh(mesh, tick, crosser.pos, priorH, crosser.pos[0] >= partner.pos[0], cue);
+          if (tick === mesh.gateTick) events.push({ time, text: "H cleared the Mesh gate · awaiting evidence." });
+          if (choice) events.push({ time, text: "H · " + choice.branch + " · " + choice.reason });
+        }
+      }
+      if (plan && !mesh.recognition) {
+        const seen = observations.recognize(tick);
+        if (seen) {
+          mesh.recognition = seen;
+          events.push({ time, text: "QB saw H " + seen.branch + " from delivered movement." });
+        }
+      }
       const pocket = context.qbPocket = observations.pocket(tick, quarterback.pos, play.qbResponse);
       policy.evidence = { delay: QB_DELAY, presentation, shell: pocket.shell, cueTick: pocket.cueTick,
         availableTick: pocket.availableTick, tick, key: pocket.key, hot: pocket.hot,
@@ -1691,7 +1739,11 @@ export function simulate(setup, {
   if (!result) result = { code: "incomplete", yards: 0, kind: "neutral", title: "Play ended", note: "The replay reached its 7.2 s limit." };
   if (result.spotY === undefined) result.spotY = 0;
   events.push({ time: duration, text: result.title });
-  return { frames, events, result, pressure, pass, scramble,
+  if (mesh) {
+    if (pass) mesh.release = { tick: Math.round(pass.start / STEP), target: pass.id };
+    if (onMeshDecision) onMeshDecision(structuredClone(mesh));
+  }
+  return { frames, events, result, pressure, pass, scramble, ...(mesh && { meshReview: mesh }),
     ...(policy ? { qbPolicy: { requested: delayed ? "strict-delivered" : "strict", active: policy.active, exclusion: policy.exclusion } } : {}),
     reads: qbPlan?.review, coverage: coverage && coverageReview(coverage),
     runFit: runFits && runFitReview(runFits, runActionReview(runAction)),

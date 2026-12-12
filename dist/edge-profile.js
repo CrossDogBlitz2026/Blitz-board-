@@ -1,4 +1,4 @@
-import { RUN_EDGES, RUN_GAPS, jobText, runFitPlan, runFitSettings } from "./run-fits.js?rev=87";
+import { RUN_EDGES, RUN_GAPS, jobText, runFitPlan, runFitSettings } from "./run-fits.js?rev=88";
 
 const keys = ["schema", "side", "scope", "id", "revision", "name", "policy", "note"];
 const plain = (s, limit) => typeof s === "string" && s.length <= limit && s === s.trim()

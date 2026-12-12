@@ -110,6 +110,16 @@ All six use Empty Mesh against Rip/Liz, first-and-10 at the offense’s 35, seed
 
 The **Coverage** link at release highlights the helper’s actual job on F. The saved slot ID for F in this personnel group is Y. The [engineering record](docs/football-intelligence/BB-FI-06A.md) gives the timing, limits and controls.
 
+## Review the Mesh crossing window
+
+Save [Mesh · Read the crossing window](docs/examples/mesh-choice-review.json) to Files. In this build use **Practice → Script settings and sharing → Import script → Open on field**. Choose **Run play**, finish the rep and open **Film → QB reads**. **Show decision on field** jumps to the QB decision. Scrub to compare the moments below. **Next rep** loads a paused snap.
+
+- **A and B** use the same right hash, safety pressure, read order and seed. In A, H keeps crossing. In B, H clears Y at 2.33 s, decides to settle at 2.43 s and starts braking. The QB recognizes the change at 2.57 s. Compare H at **2.93 s**, about five yards deep. Both throws are incomplete.
+- **C and D** use the left hash. At **2.15 s** look for the nickel following H in C and Will near the stop in D. H keeps running in both. The trail is evidence of pursuit, regardless of the called coverage.
+- **E** moves H to third in the progression. At **2.38 s** the QB has insufficient evidence and advances. **F** shows an authorized hot throw to RB at **1.80 s**. H keeps the fixed cross after release.
+
+Only the experimental v9 pins install this choice on supported stock Mesh. Keep the pins intact. A drawing alone still uses the default hybrid reads. [Model limits and evidence](docs/football-intelligence/BB-FI-09A.md)
+
 ## Review QB vision
 
 The [six pinned examples](docs/examples/qb-vision-review.json) compare the original strict QB and an experimental six-tick delivery delay. This is a replay option. New drawings still use hybrid reads.

@@ -1,6 +1,6 @@
 // Coverage 19 is a synthetic, per-replay experiment. No roster lookup or RNG.
 import { DEFENSE_LINEUP } from "./defense-personnel.js?rev=26";
-import { EXPERIMENTAL_MAN_VERSION } from "./situation.js?rev=87";
+import { EXPERIMENTAL_MAN_VERSION } from "./situation.js?rev=88";
 
 const slots = new Set(DEFENSE_LINEUP.map(([id]) => id));
 const fields = ["slot", "athleteId", "revision", "alias", "speedFactor", "delayTicks"];

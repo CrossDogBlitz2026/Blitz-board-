@@ -1,5 +1,5 @@
-import { RUN_FRONTS, RUN_EDGES } from "./run-fits.js?rev=87";
-import { inspectFormation } from "./formation-inspection.js?rev=87";
+import { RUN_FRONTS, RUN_EDGES } from "./run-fits.js?rev=88";
+import { inspectFormation } from "./formation-inspection.js?rev=88";
 
 const title = word => word[0].toUpperCase() + word.slice(1);
 const yards = value => Number(value.toFixed(2)) + " yd";

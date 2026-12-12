@@ -75,7 +75,7 @@ export function scanStrict(state, tick, pressure, observe, variation, trace) {
   const quick = state.response === "quick";
   const aggressive = state.response === "aggressive";
   const marker = state.down >= 3 || state.goal <= 3;
-  const eligible = w => w && (w.cueTick ?? tick) <= tick && (w.availableTick ?? tick) <= tick && (w.blocked ||
+  const eligible = w => w && (w.cueTick ?? tick) <= tick && (w.availableTick ?? tick) <= tick && (w.blocked || w.unresolved ||
     Number.isFinite(w.expected) && Number.isFinite(w.lane) && (!marker || typeof w.canConvert === "boolean"));
   const decide = (target, w, reason, override) => {
     state.phase = "committed";
@@ -113,7 +113,7 @@ export function scanStrict(state, tick, pressure, observe, variation, trace) {
   const short = marker && !w.canConvert;
   const thirdOutlet = state.down === 3 && (closing || late || state.index === state.order.length - 1);
   const threshold = closing || late ? (aggressive || state.down === 4 ? .27 : .34) : floor;
-  const reason = w.blocked ? w.blockNote || "In protection"
+  const reason = w.unresolved ? "H branch unresolved" : w.blocked ? w.blockNote || "In protection"
     : w.lane >= .47 ? "Throwing lane closed"
     : short && !thirdOutlet ? "Short of the marker"
     : id === outlet && w.isHot && w.expected < (aggressive ? .36 : .45) ? "Covered hot outlet"

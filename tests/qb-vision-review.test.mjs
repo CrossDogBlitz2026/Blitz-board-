@@ -189,7 +189,7 @@ test("35–36, 38–39 · diagnostics, headless, worker, practice, restored call
     running:()=>true,onProgress(){},onGroup(i,reps){groups[i]=reps[0].result;}
   });
   assert.deepEqual(groups,expected);
-  imported.reps[1].replay.playVersion = 9;
+  imported.reps[1].replay.playVersion = 10;
   assert.equal(importPractice(JSON.parse(serializePractice(imported))),null);
 });
 

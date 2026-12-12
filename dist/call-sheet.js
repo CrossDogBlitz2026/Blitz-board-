@@ -1,4 +1,4 @@
-import { DOWN_DISTANCE, scopeLooks } from "./game-plan.js?rev=87";
+import { DOWN_DISTANCE, scopeLooks } from "./game-plan.js?rev=88";
 
 const downGroups = DOWN_DISTANCE.flatMap(([key, title, down, min, max]) => {
   const groups = [{ key, title, match: rep => rep.down === down

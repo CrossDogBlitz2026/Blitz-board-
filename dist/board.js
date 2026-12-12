@@ -1,6 +1,6 @@
-import { renderFormationInspection } from "./formation-inspection-ui.js?rev=87";
-import { mountEdgeProfiles } from "./edge-profile-ui.js?rev=87";
-import { installEdge, manualEdge, readEdgeLibrary } from "./edge-profile.js?rev=87";
+import { renderFormationInspection } from "./formation-inspection-ui.js?rev=88";
+import { mountEdgeProfiles } from "./edge-profile-ui.js?rev=88";
+import { installEdge, manualEdge, readEdgeLibrary } from "./edge-profile.js?rev=88";
 import { stepFilmTime } from "./film-step.js?rev=27";
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
@@ -8,42 +8,42 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel, alignPassCoverage, planMotion,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=87";
+} from "./simulation.js?rev=88";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded, BLOCKING_VERSION, FULL_SLIDE_BLOCKING_VERSION } from "./situation.js?rev=87";
-import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=87";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=87";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded, BLOCKING_VERSION, FULL_SLIDE_BLOCKING_VERSION } from "./situation.js?rev=88";
+import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=88";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=88";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=60";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=87";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=88";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES } from "./defense-book.js?rev=76";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=87";
-import { edgeTightEndTarget } from "./man-coverage.js?rev=87";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=88";
+import { edgeTightEndTarget } from "./man-coverage.js?rev=88";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=87";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=87";
-import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=87";
-import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=87";
-import { PASS_HELP_RULES } from "./protection.js?rev=87";
-import { mountPractice } from "./practice-ui.js?rev=87";
-import { rpoRead } from "./rpo.js?rev=87";
-import { readPracticeLibrary } from "./practice.js?rev=87";
-import { readGamePlans } from "./game-plan.js?rev=87";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=87";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=87";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=87";
-import { mountCallLibrary } from "./call-library-ui.js?rev=87";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=87";
+  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=88";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=88";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=88";
+import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=88";
+import { PASS_HELP_RULES } from "./protection.js?rev=88";
+import { mountPractice } from "./practice-ui.js?rev=88";
+import { rpoRead } from "./rpo.js?rev=88";
+import { readPracticeLibrary } from "./practice.js?rev=88";
+import { readGamePlans } from "./game-plan.js?rev=88";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=88";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=88";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=88";
+import { mountCallLibrary } from "./call-library-ui.js?rev=88";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=88";
 import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=78";
-import { mountGamePlan } from "./game-plan-ui.js?rev=87";
-import { analyzeMatchups } from "./analysis.js?rev=87";
-import { readOrder } from "./quarterback.js?rev=87";
+import { mountGamePlan } from "./game-plan-ui.js?rev=88";
+import { analyzeMatchups } from "./analysis.js?rev=88";
+import { readOrder } from "./quarterback.js?rev=88";
 import { mountBoardShell } from "./board-shell.js?rev=41";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=87";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=88";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -2422,7 +2422,27 @@ function showReads() {
       p.textContent = text;
       vision.append(p);
     };
-    line("Strict v8 · " + e.delay + " tick delay · " + (e.presentation || "unknown") + " at snap");
+    line("Strict v" + preview.playVersion + " · " + e.delay + " tick delay · " + (e.presentation || "unknown") + " at snap");
+    const mesh = preview.meshReview;
+    if (mesh) {
+      const { decision, recognition, gateTick, stopTick, exclusion } = mesh;
+      const when = tick => formatTime(tick * STEP) + " (tick " + tick + ")";
+      if (exclusion) line("H choice off · " + exclusion);
+      else if (!decision) line("H · fixed cross · " + (gateTick ? "still reading" : "gate not reached") +
+        (mesh.release ? " at release to " + mesh.release.target : " at end of play"));
+      else {
+        line("H · shallow cross → " + decision.branch + " · " + decision.reason +
+          " · gate " + when(gateTick) + " → decision " + when(decision.tick));
+        const keys = [decision.pursuit.length && "Trail " + decision.pursuit.join(", "),
+          decision.occupied.length && "In corridor " + decision.occupied.join(", ")].filter(Boolean);
+        if (keys.length) line(keys.join(" · "));
+        if (decision.branch === "settle") line("H slowed from " + decision.brake.speed.toFixed(1) +
+          " yd/s · " + (stopTick ? "stopped " + when(stopTick) : "stop not reached before play changed") +
+          " · landmark " + mesh.stop[1].toFixed(1) + " yd deep");
+        line(recognition ? "QB saw H " + recognition.branch + " · movement " + when(recognition.cueTick) +
+          " → available " + when(recognition.availableTick) : "QB had no confirmed branch before release or the end of the play.");
+      }
+    }
     const cue = e.hot ? e.key + " at " + e.range.toFixed(1) + " yd" : "No immediate threat indicated";
     if (read.pressureRead) {
       line(read.pressureRead.key + " pressure cue at tick " + read.pressureRead.cueTick +
