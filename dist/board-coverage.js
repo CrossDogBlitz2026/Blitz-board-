@@ -33,3 +33,14 @@ export function coverageMatchups(setup, frame, display) {
     .map(player => [player.id, player.target]);
   return links.filter(([defender]) => visible(defender, display));
 }
+
+// Film draws links under the players. Put a selected close matchup beyond both markers.
+export function closeMatchupTag(view, from, to, radius, defender, receiver) {
+  if (Math.hypot(from[0] - to[0], from[1] - to[1]) > radius * 2 + 3) return null;
+  const middle = (from[0] + to[0]) / 2;
+  if (middle < 0 || middle > view.width) return null;
+  const x = Math.max(29, Math.min(view.width - 29, middle));
+  const above = Math.min(from[1], to[1]) - radius - 14;
+  const y = above >= 9 ? above : Math.max(from[1], to[1]) + radius + 14;
+  return { x, y, label: defender + " → " + receiver };
+}

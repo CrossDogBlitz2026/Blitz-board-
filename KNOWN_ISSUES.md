@@ -22,6 +22,7 @@ Priorities refer to order of development. The first release is an owner-private 
 
 | Reported problem | Permanent regression file |
 | --- | --- |
+| A tight corner could hide the selected Film link and the receiver label at the mesh. | [Close coverage labels](tests/board-coverage.test.mjs) and [both Glance hashes](tests/rpo-glance.test.mjs) |
 | An outward step into the backside B gap could look like a drop on Glance. A guard could climb beyond two yards before release. | [Glance reads, blocking depth and coverage help](tests/rpo-glance.test.mjs) |
 | Safety leaves a middle streak for an outside route | tests/coverage.test.mjs |
 | Palms loses the safety's help on a late wheel while the trap corner is still closing | tests/palms-wheel.test.mjs |

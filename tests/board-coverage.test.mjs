@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coverageLandmarks, coverageMatchups } from "../dist/board-coverage.js";
+import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "../dist/board-coverage.js";
 import { coveragePlan } from "../dist/coverage.js";
 import { createPlay, simulate, STEP, ZONES } from "../dist/simulation.js";
 import { applyHash } from "../dist/situation.js";
 
 const defense = { side: "defense", paths: "team", selected: "MIKE" };
+
+test("Film leaves a visible coverage link alone and keeps a close label inside the sideline", () => {
+  const view = { width: 360 };
+  assert.equal(closeMatchupTag(view, [90, 120], [90, 150], 10, "S", "Y"), null);
+  assert.equal(closeMatchupTag(view, [-38, 5], [-30, 9], 10, "S", "Y"), null);
+  const tag = closeMatchupTag(view, [348, 10], [351, 9], 10, "S", "Y");
+  assert.ok(tag.y > 10 + 10 && tag.x + 27 <= view.width);
+});
 
 test("the defense board shows each Bunch Box landmark from either high school hash", () => {
   for (const [hash, call, flat] of [["left", "bunchLSwitch", "flatLeft"], ["right", "bunchRSwitch", "flatRight"]]) {

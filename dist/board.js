@@ -31,7 +31,7 @@ import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=76";
 import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=76";
 import { mountCallLibrary } from "./call-library-ui.js?rev=76";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=76";
-import { coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=76";
+import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=77";
 import { mountGamePlan } from "./game-plan-ui.js?rev=76";
 import { analyzeMatchups } from "./analysis.js?rev=76";
 import { readOrder } from "./quarterback.js?rev=76";
@@ -1405,6 +1405,23 @@ function drawManLink(from, to, label, radius, active) {
   ctx.restore();
 }
 
+function drawMatchupTag(tag, from, to) {
+  const end = [tag.x, tag.y + (tag.y < from[1] ? 7 : -7)];
+  ctx.save();
+  line(from, end, "#b9eaff", 1.8);
+  line(to, end, "#b9eaff", 1.8);
+  ctx.font = "750 12px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#14382f";
+  ctx.fillStyle = "#b9eaff";
+  ctx.strokeText(tag.label, tag.x, tag.y, 54);
+  ctx.fillText(tag.label, tag.x, tag.y, 54);
+  ctx.restore();
+}
+
 function fieldPlayerPosition(player, team) {
   return gesture?.tool === "move" && gesture.team === team && gesture.id === player.id ? gesture.point : playerOrigin(player);
 }
@@ -1428,9 +1445,14 @@ function drawCoverageLinks(setup, frame, display, radius, passCoverage) {
     if (!from || !to) continue;
     const a = pointOnScreen(from);
     const b = pointOnScreen(to);
+    const pair = (focused || technique === "press") && matchups.some(([d, r]) => d === defender && r === receiver);
+    const tag = focused && pair && closeMatchupTag(view, a, b, radius, setup.defense[d].label, setup.offense[r].label);
+    if (tag) {
+      drawMatchupTag(tag, a, b);
+      continue;
+    }
     const matchup = !technique && !focused;
-    const closePress = technique === "press" && distance(a, b) <= radius * 2 + 3
-      && matchups.some(([d, r]) => d === defender && r === receiver);
+    const closePress = technique === "press" && pair && distance(a, b) <= radius * 2 + 3;
     if (matchup || closePress) drawManLink(a, b, setup.offense[r].label, radius, side === "defense" && selected === defender);
     if (matchup) continue;
     const contact = ["chip", "chuck", "press"].includes(technique);

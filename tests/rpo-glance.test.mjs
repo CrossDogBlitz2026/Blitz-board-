@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { executeAnalysis } from "../dist/analysis-jobs.js";
+import { closeMatchupTag } from "../dist/board-coverage.js";
+import { fieldToScreen, fieldViewport, playerMarkerRadius } from "../dist/board-viewport.js";
 import { importPractice, setupPracticeRep } from "../dist/practice.js";
 import { practiceImportChoices, reviewPracticeRep } from "../dist/practice-import.js";
 import { scoutAssignments } from "../dist/scout-card.js";
 import { createPlay, simulate, STEP } from "../dist/simulation.js";
-import { applyDriveSnap, applyHash, driveReplayOptions, GLANCE_RPO_PLAY_VERSION, newDrive, RPO_KEEP_PLAY_VERSION } from "../dist/situation.js";
+import { applyDriveSnap, applyHash, driveReplayOptions, gameSituation, GLANCE_RPO_PLAY_VERSION, newDrive, RPO_KEEP_PLAY_VERSION } from "../dist/situation.js";
 
 const file = new URL("../docs/examples/glance-rpo-coach-review.json", import.meta.url);
 const script = importPractice(JSON.parse(readFileSync(file, "utf8")));
@@ -83,6 +85,20 @@ for (const [offset, hash, call, key, name, target, corner] of [
     const fraction = (flightTime - pass.start) / (pass.end - pass.start);
     const projected = pass.origin.map((value, axis) => value + (pass.targetPoint[axis] - value) * fraction);
     assert.ok(at(pull, flightTime).ball.every((value, axis) => Math.abs(value - projected[axis]) < 1e-6));
+  });
+
+  test(`Film labels the tight corner and receiver outside their overlapping markers on the ${hash} hash`, () => {
+    const frame = at(simulate(covered, replay), mesh);
+    for (const [width, height] of [[350, 420], [980, 400], [1320, 620]]) {
+      const view = fieldViewport(width, height, gameSituation(covered), 1);
+      const radius = playerMarkerRadius(width);
+      const from = fieldToScreen(view, position(covered, frame, "defense", corner));
+      const to = fieldToScreen(view, position(covered, frame, "offense", target));
+      const tag = closeMatchupTag(view, from, to, radius, player(covered.defense, corner).label, target);
+      assert.equal(tag.label, "CB → " + target);
+      assert.ok(tag.y + 7 < Math.min(from[1], to[1]) - radius);
+      assert.ok(tag.x >= 27 && tag.x <= width - 27);
+    }
   });
 
   test(`a called backside B gap takes priority through the mesh on the ${hash} hash`, () => {
