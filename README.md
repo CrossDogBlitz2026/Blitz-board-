@@ -59,6 +59,18 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Compare run-edge profiles
+
+1. In **Practice → Script settings and sharing → Import script**, choose [the six pinned reps](docs/examples/run-edge-review.json). Select **Open on field**. Each rep waits for **Run**.
+2. Open **Run review → Assignments** for the saved profile, revision, edge rule and defensive jobs. Use **Film events** to jump to contact. Step a frame at a time around the exchange. Use **Next rep** for the next setup.
+3. Compare A and B at 1.23–1.38 seconds. Against Counter, the right end boxes the pulling guard in A and wrong-arms him in B. In B the corner starts with force and the safety replaces him. Both plays gain one yard.
+4. Compare C and D at 0.57 seconds. In C the end holds width and the QB gives. In D the end squeezes the dive and Mike scrapes for the keeper. Follow Mike at 1.10 seconds.
+5. E installs Spill with an explicit force job for the end. Compare him with B. F is an earlier Box revision of the same Scout profile. Compare F with A. All six use seed 27 and first-and-10 at the offense’s 30.
+
+To install a rule on your own editable board, open **Run review** (on a pass, **Coverage → Run fits**), then **Assignments → Run-edge profiles**. Choose a sample or use **New profile**. **Save and preview** saves only the library entry. Read the proposed changes, preserved settings and warnings. Select the replacement button to apply or **Cancel** to leave the board alone. **Tools → Undo** reverses the board change. Changing **Edge rule** manually detaches the profile.
+
+Custom profiles live in this browser. Back them up through **Playbook → Backup and restore**. Sharing a practice script includes installed snapshots and teaching notes. Staff HTML shows each selected profile and the recorded film. Keep private notes out of material you share. [Engineering checks](docs/football-intelligence/BB-FI-26A.md)
+
 ## Compare Mike on Y
 
 Import [Mike on Y · Speed and observation](docs/examples/man-profile-review.json) through **Practice → Script settings and sharing → Import script**. Choose **Open on field**, then **Run**. Four Verticals faces Cover 1 on the left high school hash, first-and-10 at the offense’s 35. All six reps use seed 27.

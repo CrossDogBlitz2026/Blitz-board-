@@ -1,9 +1,10 @@
-import { readManProfiles } from "./man-profile.js?rev=83";
-import { readCallLibrary } from "./call-library.js?rev=83";
-import { readGamePlans } from "./game-plan.js?rev=83";
-import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=83";
-import { SERIES_CALLERS } from "./series.js?rev=83";
-import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION } from "./situation.js?rev=83";
+import { readEdgeLibrary } from "./edge-profile.js?rev=84";
+import { readManProfiles } from "./man-profile.js?rev=84";
+import { readCallLibrary } from "./call-library.js?rev=84";
+import { readGamePlans } from "./game-plan.js?rev=84";
+import { readPracticeLibrary, validPracticePlay } from "./practice.js?rev=84";
+import { SERIES_CALLERS } from "./series.js?rev=84";
+import { BLOCKING_VERSION, COVERAGE_VERSION, HASHES, HASH_PROFILES, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION } from "./situation.js?rev=84";
 
 const format = "blitz-board-backup";
 export const BACKUP_FILE_LIMIT = 32_000_000;
@@ -58,8 +59,9 @@ function validWorkspace(workspace) {
     && (workspace.drive === null || validDrive(workspace.drive));
 }
 
-export function serializePlaybookBackup({ calls, scripts, plans }, workspace) {
+export function serializePlaybookBackup({ calls, scripts, plans, edgeProfiles }, workspace) {
   const backup = { format, version: workspace === undefined ? 1 : 2, calls, scripts, plans };
+  if (edgeProfiles?.length) backup.edgeProfiles = edgeProfiles;
   if (workspace !== undefined) backup.workspace = workspace;
   return JSON.stringify(backup);
 }
@@ -75,7 +77,7 @@ export function mergePlaybookBackup(raw, current) {
 
   const additions = {};
   const merge = (kind, incoming) => {
-    const saved = current[kind];
+    const saved = current[kind] ?? [];
     const ids = new Set(saved.map(item => item.id));
     const missing = [];
     for (const item of incoming) {
@@ -87,7 +89,13 @@ export function mergePlaybookBackup(raw, current) {
     return [...saved, ...missing];
   };
   const library = { calls: merge("calls", calls), scripts: merge("scripts", scripts), plans: merge("plans", plans) };
-  const added = additions.calls + additions.scripts + additions.plans;
+  if (Object.hasOwn(raw, "edgeProfiles") || current.edgeProfiles?.length) {
+    const incoming = readEdgeLibrary(Object.hasOwn(raw, "edgeProfiles") ? raw.edgeProfiles : []);
+    if (!incoming) return null;
+    library.edgeProfiles = readEdgeLibrary(merge("edgeProfiles", incoming));
+    if (!library.edgeProfiles) return null;
+  }
+  const added = Object.values(additions).reduce((sum, n) => sum + n, 0);
   return { library, added, additions, ...(raw.version === 2 ? { workspace: raw.workspace } : {}) };
 }
 

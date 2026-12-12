@@ -1,6 +1,6 @@
-import { scanStrict, finishStrict } from "./strict-progression.js?rev=83";
+import { scanStrict, finishStrict } from "./strict-progression.js?rev=84";
 import { expectedCompletion } from "./rep-stats.js?rev=23";
-import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=83";
+import { FIELD, HOT_READ_PLAY_VERSION, THIRD_DOWN_PLAY_VERSION } from "./situation.js?rev=84";
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

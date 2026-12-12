@@ -55,6 +55,14 @@ The browser stores the app’s draft, playbook, drive, practice, opponent plan a
 
 Derived alignment is resolved for the actual offense, hash and personnel. Secondary adjustments and press placement occur before motion, with an optional front check at the snap. The rendered board uses derived setup for previews. Historical film retains its own original setup and reads from recorded frame positions.
 
+### Defensive edge profiles
+
+[BB-FI-26A](football-intelligence/BB-FI-26A.md) adds an optional setup field `edgeProfile`. The DOM-free `dist/edge-profile.js` validates a closed schema and resolves a proposed install against the same prepared positions and read defender as Run fits. `edge-profile-ui.js` owns the picker and revision editor. Board writes the resolved `runEdge` and detached snapshot in one undoable operation after confirmation. Manual selection clears provenance. The simulator validates the pair once on entry. All football code continues to use the existing edge setting.
+
+The browser stores up to 32 current custom revisions under `blitz-board-edge-profiles-v1`. Browser-generated ID and revision tokens use independent 64-bit values outside simulation. They supply identity only. A library update checks for intervening edits. Both backup flavors include nonempty custom libraries. Restore retains existing IDs, rejects overflow and uses the existing checked write and rollback path. Historical snapshots remain self-contained even when the library lacks that revision. Practice import does not populate the library. Saved defense swaps bring or clear provenance, offense swaps leave it alone, and comparison defenses with their own rules clear it.
+
+Future conditional rules need a versioned data contract with position, situation, delivered cues, priority, responsibility, authorized actions, transfer conditions, reassessment, release, conflicts and fallback for unknown evidence. Apply the 03A observation boundary, 04A timing and 06A exchange checks. Keep executable code, future samples, private opponent state, recursion and direct movement writes outside that contract. No rule interpreter ships in this slice.
+
 ## Execution and performance
 
 Single-snap simulation runs synchronously and can return a complete frame sequence. The field has separate turf and overlay canvases. Pointer editing is drawn through requestAnimationFrame, canvas size follows ResizeObserver, and the backing pixel ratio is capped. Simulation batches request no film frames and normally run in a module Web Worker. The inline fallback yields between work chunks. A replay uses the selected comparison seed when requested.

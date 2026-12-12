@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#102d25">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=45">
-  <script type="module" src="./board.js?rev=83"></script>
+  <link rel="stylesheet" href="./styles.css?rev=46">
+  <script type="module" src="./board.js?rev=84"></script>
 </head>
 <body>
   <header class="app-header">
@@ -366,11 +366,39 @@
       <button id="fit-jobs" type="button" aria-pressed="true">Assignments</button>
       <button id="fit-film" type="button" aria-pressed="false">Film events</button>
     </div>
+    <p id="edge-status" class="dialog-help" role="status"></p>
     <div id="fit-job-view">
       <div class="lineup-settings fit-controls">
         <label class="input-label"><span>Defensive front</span><select id="run-front"></select></label>
         <label class="input-label"><span>Edge rule</span><select id="run-edge"></select></label>
       </div>
+      <details id="edge-panel" class="model-note">
+        <summary>Run-edge profiles</summary>
+        <div id="edge-picker">
+          <label class="input-label">Staff profile<select id="edge-choice"></select></label>
+          <div class="review-tools">
+            <button type="button" class="button outline" id="edge-new">New profile</button>
+            <button type="button" class="button plain" id="edge-revise">Revise</button>
+            <button type="button" class="button plain" id="edge-delete">Delete</button>
+          </div>
+          <div id="edge-preview" aria-live="polite"></div>
+          <div class="review-tools">
+            <button type="button" class="button primary" id="edge-apply"></button>
+            <button type="button" class="button plain" id="edge-cancel">Cancel</button>
+          </div>
+        </div>
+        <form id="edge-editor" hidden>
+          <label class="input-label">Staff name<input id="edge-name" required maxlength="40" placeholder="e.g. Fence"></label>
+          <label class="input-label">Edge rule<select id="edge-policy"></select></label>
+          <label class="input-label">Teaching note (optional)<input id="edge-note" maxlength="160"></label>
+          <p>Save to this browser. Plays and film keep their installed revision until you choose a replacement.</p>
+          <div class="review-tools">
+            <button class="button primary" type="submit">Save and preview</button>
+            <button type="button" class="button plain" id="edge-back">Cancel edit</button>
+          </div>
+        </form>
+        <p id="edge-error" role="alert"></p>
+      </details>
       <p id="fit-note" class="dialog-help"></p>
       <p id="fit-alert" class="coverage-check" role="status" hidden></p>
       <div id="fit-map" class="fit-map" aria-label="Run gaps and their primary defenders"></div>
@@ -869,7 +897,7 @@
 
   <dialog id="library-backup-dialog" class="compare-dialog" aria-labelledby="library-backup-title">
     <div class="dialog-head"><h2 id="library-backup-title">Backup and restore</h2><button type="button" class="button plain" data-close="library-backup-dialog" aria-label="Close">✕</button></div>
-    <p class="dialog-help">A workspace backup includes the current board, drive and drawing grid along with saved plays, practice scripts and game plans.</p>
+    <p class="dialog-help">A workspace backup includes the current board, drive and drawing grid along with saved plays, practice scripts, custom run-edge profiles and game plans.</p>
     <div class="practice-actions">
       <button id="export-workspace-backup" class="button primary" type="button">Download workspace backup</button>
       <button id="export-library-backup" class="button outline" type="button">Download playbook backup</button>

@@ -55,6 +55,10 @@ A receiver declaring a vertical is a cue, and a match lock is an assignment deci
 
 ## Run fits and pursuit
 
+**Staff edge terminology.** [BB-FI-26A](docs/football-intelligence/BB-FI-26A.md) lets a coach install one existing defensive edge policy. Fence, Bounce and Switch are sample names for Box, Spill and Scrape. Run-defense Box and Bunch Box coverage are independent. Scrape requires an eligible option read and a free scraper. On other looks the current fit rules still apply. The preview uses the at-snap front and option key. It shows projected jobs before movement or contact.
+
+Historical versions and normal legal and physical constraints still apply. Explicit player jobs precede automatic edge distribution. A force override can box the guard even with Spill installed. Back keys, rush lanes, alignment, paths and coverage keep their existing precedence. Unfilled gaps remain visible. Check actual help and leverage in Film events. Labels, teaching notes and revision identifiers have no role in the simulation.
+
 - A gaps sit between center and guards. B gaps sit between guard and tackle. C is off the tackle, or between a tackle and attached TE. D is the edge outside an attached TE.
 - An automatic fit is derived from the front, player roles, drawn rush paths and a declared edge technique. A coach can override a player’s run gap or job.
 - Force keeps outside leverage to turn the back inside. Spill wrong-arms the kick-out so another player can cap the perimeter. Alley is the lane between those players. Cutback protects the backside. Scrape exchange puts the edge on the dive and a replacement linebacker on the keeper.

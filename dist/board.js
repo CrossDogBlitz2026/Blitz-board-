@@ -1,3 +1,5 @@
+import { mountEdgeProfiles } from "./edge-profile-ui.js?rev=84";
+import { installEdge, manualEdge, readEdgeLibrary } from "./edge-profile.js?rev=84";
 import { stepFilmTime } from "./film-step.js?rev=27";
 import {
   FIELD, STEP, GAPS, ZONES, ELIGIBLE, OFFENSIVE_CALLS, DEFENSIVE_CALLS,
@@ -5,42 +7,42 @@ import {
   createPlay, makeOffense, stockDefense, stockOffense, changePersonnel, pickFormation, callFitsPersonnel, alignPassCoverage, planMotion,
   clamp, clampPoint, defaultGap, defaultMan, defaultZone, defensePath, routeTemplate, simulate,
   protectionJob, canUseProtection, protectionFront, applyStunt, blockingPoint, blockingPath
-} from "./simulation.js?rev=83";
+} from "./simulation.js?rev=84";
 import { NFL_RATES, QUICK_PRESSURE_TIME, summarizeReps } from "./rep-stats.js?rev=23";
 import { HASHES, HASH_PROFILES, hashOffset, gameSituation, fieldPosition, fieldSpotChoices, downAndDistance, applyHash, formationIssue,
-  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded, BLOCKING_VERSION, FULL_SLIDE_BLOCKING_VERSION } from "./situation.js?rev=83";
-import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=83";
-import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=83";
+  newDrive, nextDown, driveReplayOptions, applyDriveSnap, playSucceeded, BLOCKING_VERSION, FULL_SLIDE_BLOCKING_VERSION } from "./situation.js?rev=84";
+import { MOTION_SPOTS, MATCH_KEYS, motionLandmark, motionPlayers, receiverDistribution, matchReceiver } from "./motion.js?rev=84";
+import { DEFENSE_INSTALLS, defenseInstallKey, installName } from "./formation-library.js?rev=84";
 import { CONCEPT_GROUPS } from "./playbook.js?rev=60";
-import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=83";
+import { SERIES_CALLERS, nextSeriesSnap } from "./series.js?rev=84";
 import { DEFENSE_FAMILIES, MATCH_RULES, ZONE_TECHNIQUES } from "./defense-book.js?rev=76";
-import { alignCoverage, coveragePlan } from "./coverage.js?rev=83";
-import { edgeTightEndTarget } from "./man-coverage.js?rev=83";
+import { alignCoverage, coveragePlan } from "./coverage.js?rev=84";
+import { edgeTightEndTarget } from "./man-coverage.js?rev=84";
 import { RUN_FRONTS, RUN_EDGES, RUN_ROLES, RUN_GAPS, RUN_PACKAGES, alignRunFront, runFitPlan, runFitSettings,
-  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=83";
-import { runLabCases, summarizeRuns } from "./run-lab.js?rev=83";
-import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=83";
-import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=83";
-import { PASS_HELP_RULES } from "./protection.js?rev=83";
-import { mountPractice } from "./practice-ui.js?rev=83";
-import { rpoRead } from "./rpo.js?rev=83";
-import { readPracticeLibrary } from "./practice.js?rev=83";
-import { readGamePlans } from "./game-plan.js?rev=83";
-import { restoreLibraryStorage } from "./playbook-backup.js?rev=83";
-import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=83";
-import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=83";
-import { mountCallLibrary } from "./call-library-ui.js?rev=83";
-import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=83";
+  runFrontFitsPackage, fitLandmark, jobText, backCoverageTarget, optionReadDefender } from "./run-fits.js?rev=84";
+import { runLabCases, summarizeRuns } from "./run-lab.js?rev=84";
+import { RUN_BLOCK_TYPES, runBlockJob } from "./run-action.js?rev=84";
+import { COMBO_STYLES, RUN_COMBO_RULES, planRunLine } from "./run-blocking.js?rev=84";
+import { PASS_HELP_RULES } from "./protection.js?rev=84";
+import { mountPractice } from "./practice-ui.js?rev=84";
+import { rpoRead } from "./rpo.js?rev=84";
+import { readPracticeLibrary } from "./practice.js?rev=84";
+import { readGamePlans } from "./game-plan.js?rev=84";
+import { restoreLibraryStorage } from "./playbook-backup.js?rev=84";
+import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=84";
+import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=84";
+import { mountCallLibrary } from "./call-library-ui.js?rev=84";
+import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=84";
 import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=78";
-import { mountGamePlan } from "./game-plan-ui.js?rev=83";
-import { analyzeMatchups } from "./analysis.js?rev=83";
-import { readOrder } from "./quarterback.js?rev=83";
+import { mountGamePlan } from "./game-plan-ui.js?rev=84";
+import { analyzeMatchups } from "./analysis.js?rev=84";
+import { readOrder } from "./quarterback.js?rev=84";
 import { mountBoardShell } from "./board-shell.js?rev=41";
 import { DEFENSE_PACKAGES, DEFENDER_TYPES, assignDefender, defaultDefenderType, defensePackageID,
   defenderName, setDefensePackage } from "./defense-personnel.js?rev=26";
 import { cleanStroke, nearestLeg, gripPoint } from "./board-stroke.js?rev=15";
 import { CHIP_TIMINGS, PRESS_TECHNIQUES, canChip, usesChipRelease, chipTargetFor, chuckTargetFor,
-  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=83";
+  isTightEnd, pressTargetFor } from "./snap-contact.js?rev=84";
 
 const $ = id => document.getElementById(id);
 const canvas = $("field");
@@ -52,6 +54,7 @@ const colors = {
   offenseFill: "#3a2b20", defenseFill: "#102f2b",
   offenseLabel: "#ffebc3", defenseLabel: "#ddfff6"
 };
+const edgeKey = "blitz-board-edge-profiles-v1";
 const draftKey = "blitz-board-draft-v1";
 const bookKey = "blitz-board-playbook-v1";
 const driveKey = "blitz-board-drive-v1";
@@ -292,10 +295,13 @@ function changed(action, editedSide) {
   action();
   if (editedSide === "offense") play.customOffense = true;
   if (editedSide === "defense") play.customDefense = true;
-  if (play.qbRead !== "auto" && !canTarget(play.qbRead)) play.qbRead = "auto";
-  if (Array.isArray(play.qbProgression)) play.qbProgression = [...new Set(play.qbProgression)].filter(id => ELIGIBLE.includes(id) && canTarget(id));
-  if (play.motion?.player && !motionPlayers(play).some(p => p.id === play.motion.player)) play.motion = null;
-  play.defense = alignCoverage(play);
+  // Installing an edge rule leaves the existing alignment, motion and progression intact.
+  if (editedSide !== "edge") {
+    if (play.qbRead !== "auto" && !canTarget(play.qbRead)) play.qbRead = "auto";
+    if (Array.isArray(play.qbProgression)) play.qbProgression = [...new Set(play.qbProgression)].filter(id => ELIGIBLE.includes(id) && canTarget(id));
+    if (play.motion?.player && !motionPlayers(play).some(p => p.id === play.motion.player)) play.motion = null;
+    play.defense = alignCoverage(play);
+  }
   invalidatePlayback();
   saveDraft();
   refresh();
@@ -2835,6 +2841,22 @@ function showLineLinks(links, seconds) {
   $("pitch").scrollIntoView({ block: "nearest" });
 }
 
+function storedProfiles() {
+  const raw = storedItem(edgeKey);
+  return raw === null ? [] : readEdgeLibrary(parseStored(raw, null));
+}
+
+const edgePanel = mountEdgeProfiles({
+  read: storedProfiles,
+  save: profiles => writeStorage(edgeKey, profiles),
+  apply(profile) {
+    if (film()) return;
+    const installed = installEdge(play, profile, { replace: true });
+    changed(() => { play = installed; }, "edge");
+    showRunFits(false);
+  }
+});
+
 function showRunFits(open = true) {
   stopPlayback();
   updateTransport();
@@ -2854,6 +2876,8 @@ function showRunFits(open = true) {
   makeOptions($("run-front"), optionPairs(RUN_FRONTS).filter(([key]) => runFrontFitsPackage(setup, key)), plan.front);
   makeOptions($("run-edge"), optionPairs(RUN_EDGES), plan.edge);
   $("run-front").disabled = $("run-edge").disabled = Boolean(historical);
+  const snap = motionPreview ? { ...fieldSetup, offense: motionPreview.offense, defense: motionPreview.defense } : fieldSetup;
+  edgePanel(setup, Boolean(historical), snap, OFFENSIVE_CALLS[setup.offenseCall].run?.read);
   $("fit-overlay").textContent = showFitPaths && atEdit ? "Hide fit paths" : "Show fits on field";
   $("fit-front-note").textContent = RUN_FRONTS[plan.front].note;
   const missing = plan.uncovered.map(id => RUN_GAPS[id].name).join(", ");
@@ -3487,8 +3511,10 @@ $("run-front").addEventListener("change", event => {
   showRunFits(false);
 });
 $("run-edge").addEventListener("change", event => {
-  changed(() => { play.runEdge = event.target.value; });
+  const prior = play.edgeProfile;
+  changed(() => { play = manualEdge(play, event.target.value); }, "edge");
   showRunFits(false);
+  if (prior) $("edge-status").textContent = prior.name + " detached. Using the manual edge rule.";
 });
 $("fit-jobs").addEventListener("click", () => fitTab(false));
 $("fit-film").addEventListener("click", () => fitTab(true));
@@ -3590,11 +3616,12 @@ $("open-save").addEventListener("click", () => {
 });
 
 function backupSnapshot() {
-  const keys = [bookKey, practiceKey, gamePlanKey, draftKey, driveKey, gridKey];
+  const keys = [bookKey, practiceKey, gamePlanKey, draftKey, driveKey, gridKey, edgeKey];
   const expected = new Map(keys.map(key => [key, storedItem(key)]));
   const practiceState = parseStored(expected.get(practiceKey), {});
   const gamePlanState = parseStored(expected.get(gamePlanKey), {});
   const library = {
+    edgeProfiles: readEdgeLibrary(parseStored(expected.get(edgeKey), [])),
     calls: readCallLibrary(parseStored(expected.get(bookKey), [])),
     scripts: readPracticeLibrary(practiceState.scripts),
     plans: readGamePlans(gamePlanState.plans)
@@ -3607,8 +3634,9 @@ mountPlaybookBackup({
   notify,
   snapshot: backupSnapshot,
   workspace: () => ({ draft: play, drive, grid: gridSize }),
-  restore({ library: { calls, scripts, plans }, additions }, imported, { expected, practiceState, gamePlanState }) {
+  restore({ library: { calls, scripts, plans, edgeProfiles }, additions }, imported, { expected, practiceState, gamePlanState }) {
     const updates = [];
+    if (additions.edgeProfiles) updates.push([edgeKey, edgeProfiles]);
     if (additions.calls) updates.push([bookKey, calls]);
     if (additions.scripts) updates.push([practiceKey, { ...practiceState, scripts }]);
     if (additions.plans) updates.push([gamePlanKey, { ...gamePlanState, plans }]);

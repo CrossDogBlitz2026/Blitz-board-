@@ -1,19 +1,20 @@
-import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=83";
-import { FORMATIONS, simulate } from "./simulation.js?rev=83";
+import { validEdgeSetup, edgeLabel } from "./edge-profile.js?rev=84";
+import { HASHES, HASH_PROFILES, fieldPosition, fieldSpotChoices, downAndDistance, gameSituation, formationIssue } from "./situation.js?rev=84";
+import { FORMATIONS, simulate } from "./simulation.js?rev=84";
 import {
   PRACTICE_FILE_LIMIT, PRACTICE_LIMIT, changePracticeRep, demoInstall, duplicatePracticeRep, duplicatePracticeScript,
   importPractice, makePracticeRep, makeScript,
   linkPracticeRep, matchupName, practiceReplay, readPracticeLibrary, serializePractice, setupPracticeRep
-} from "./practice.js?rev=83";
-import { mountPracticeImport } from "./practice-import-ui.js?rev=83";
-import { practiceImportChoices } from "./practice-import.js?rev=83";
-import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=83";
-import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=83";
-import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=83";
-import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=83";
+} from "./practice.js?rev=84";
+import { mountPracticeImport } from "./practice-import-ui.js?rev=84";
+import { practiceImportChoices } from "./practice-import.js?rev=84";
+import { planPracticeDefense, practiceCopyPeriods } from "./practice-copy.js?rev=84";
+import { drawScoutCard, scoutAssignments } from "./scout-card.js?rev=84";
+import { CALL_KINDS, bookMatchup } from "./call-library.js?rev=84";
+import { captureInstallFilm, renderCallSheetInstall, renderCallSheetSections, renderStaffInstall } from "./staff-install.js?rev=84";
 import { downloadText, exportStem } from "./download.js?rev=25";
-import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=83";
-import { groupCallSheet, groupCallSheetRows } from "./call-sheet.js?rev=83";
+import { renderWristbandInserts, wristbandCalls } from "./qb-wristbands.js?rev=84";
+import { groupCallSheet, groupCallSheetRows } from "./call-sheet.js?rev=84";
 import { mountFieldCards } from "./field-cards.js?rev=45";
 
 const $ = id => document.getElementById(id);
@@ -56,7 +57,8 @@ function practiceDetails(rep, { includeCode = true, includePeriod = true } = {})
 }
 
 function repMatchup(rep) {
-  return rep.play ? matchupName(rep.play) : "Printable call";
+  if (!rep.play) return "Printable call";
+  return matchupName(rep.play) + (rep.play.edgeProfile ? " · " + edgeLabel(rep.play.edgeProfile) : "");
 }
 
 function nextPlayableRep(script, index, direction) {
@@ -754,7 +756,7 @@ export function mountPractice({ read, save, board, book, show, openOnField, load
       cancelImport.hidden = !documentType;
       if (documentType) {
         banner(isPDF ? "Reading practice PDF…" : "Opening practice photo…");
-        const { readPracticeDocument } = await import("./practice-ocr.js?rev=83");
+        const { readPracticeDocument } = await import("./practice-ocr.js?rev=84");
         if (!canReview()) return;
         const table = await readPracticeDocument(file, documentType, {
           signal: request.signal,
@@ -768,7 +770,7 @@ export function mountPractice({ read, save, board, book, show, openOnField, load
       const data = isWorkbook ? await file.arrayBuffer() : await file.text();
       if (!canReview()) return;
       if (isWorkbook) {
-        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=83");
+        const { readPracticeWorkbook } = await import("./practice-xlsx.js?rev=84");
         if (!canReview()) return;
         practiceImport.openWorkbook(readPracticeWorkbook(data), file.name.replace(/\.xlsx$/i, ""));
         return;
@@ -777,7 +779,12 @@ export function mountPractice({ read, save, board, book, show, openOnField, load
         practiceImport.openCSV(data, file.name.replace(/\.csv$/i, ""));
         return;
       }
-      const script = importPractice(JSON.parse(data));
+      const raw = JSON.parse(data);
+      if (Array.isArray(raw?.script?.reps) && raw.script.reps.some(rep => rep?.play && !validEdgeSetup(rep.play))) {
+        banner("Invalid run-edge profile or conflicting edge setting. Check the practice file.", true);
+        return;
+      }
+      const script = importPractice(raw);
       if (!script) {
         banner("Choose a Blitz Board practice file.", true);
         return;

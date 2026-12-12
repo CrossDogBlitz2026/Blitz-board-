@@ -1,4 +1,4 @@
-import { CALL_KINDS, callName, describeCall, matchupName, readCallLibrary, readCallTags } from "./call-library.js?rev=83";
+import { CALL_KINDS, callName, describeCall, matchupName, readCallLibrary, readCallTags } from "./call-library.js?rev=84";
 
 const $ = id => document.getElementById(id);
 const compareTags = new Intl.Collator(undefined, { numeric: true }).compare;

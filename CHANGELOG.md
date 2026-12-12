@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [reusable run-edge profiles](README.md#compare-run-edge-profiles) with a preview, explicit replacement, teaching notes and protected replay revisions. Six pinned snaps show Box, Spill, Scrape and an individual force override.
+
 - Added [six synthetic Mike-on-Y comparisons](README.md#compare-mike-on-y). Explicit coverage v19 pins keep individual man-coverage speed and observation delay separate. Coverage shows the delivered position, intended leverage and actual movement at one second. Default v18 and archived film keep their prior rules.
 - Fixed order-dependent Rip/Liz hook assignments and handoffs to a defender with the check switched off. Coverage v18 shows why the first hook stayed, when the carry ended and when the same defenders legitimately exchanged again. [Six pinned reps](README.md#review-ripliz-hook-exchanges)
 - Added [experimental strict QB reads](README.md#compare-hybrid-and-strict-qb-reads) to explicit play v7 pins. Quick-game and dropback reps show the actual sequence and timing, including an installed RB alert. Normal snaps, older film, RPOs and screens retain their prior rules.

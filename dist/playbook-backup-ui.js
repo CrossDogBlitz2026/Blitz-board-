@@ -1,6 +1,6 @@
-import { matchupName } from "./call-library.js?rev=83";
+import { matchupName } from "./call-library.js?rev=84";
 import { downloadText } from "./download.js?rev=25";
-import { BACKUP_FILE_LIMIT, BackupRollbackError, mergePlaybookBackup, serializePlaybookBackup } from "./playbook-backup.js?rev=83";
+import { BACKUP_FILE_LIMIT, BackupRollbackError, mergePlaybookBackup, serializePlaybookBackup } from "./playbook-backup.js?rev=84";
 
 const $ = id => document.getElementById(id);
 const restoreNotice = "blitz-board-restore-notice";
@@ -82,7 +82,7 @@ export function mountPlaybookBackup({ snapshot, workspace, restore, show, notify
       if (merged) {
         status.textContent = "";
         showReview(raw, merged);
-      } else status.textContent = "Choose a valid Blitz Board backup file.";
+      } else status.textContent = "Cannot restore this backup. Check the file, run-edge settings and 32-profile limit.";
     } catch {
       if (selected === request && dialog.open) status.textContent = "This file couldn’t be read as a Blitz Board backup.";
     }
@@ -93,6 +93,11 @@ export function mountPlaybookBackup({ snapshot, workspace, restore, show, notify
     try {
       const current = snapshot();
       const merged = mergePlaybookBackup(loaded.raw, current.library);
+      if (!merged) {
+        clearReview();
+        status.textContent = "The library changed. Check the run-edge profile limit and review the backup again.";
+        return;
+      }
       const imported = useWorkspace.checked ? merged.workspace : undefined;
       if (!merged.added && !imported) {
         showReview(loaded.raw, merged);

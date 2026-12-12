@@ -88,6 +88,8 @@ Play v6 adds Inside Zone Glance in both Gun Trips alignments. Six seed-matched r
 - Cover defensive ends and linebackers assigned to backs and tight ends through release, check-release, stay-in, chip and explicit green dog. Exercise manual locks, fixed alignments and authored run-role overrides throughout.
 - Define versioned coaching rules with trigger, responsibility and override semantics. Let staffs map their own terms to stable roles and calls. Keep coach labels portable and preserve the rule revision used by a saved replay.
 
+BB-FI-26A · Software-tested defensive edge profiles. The Run fits preview installs a named Box, Spill or Scrape revision, shows projected changes and preserves individual jobs. Saved plays and pins carry the effective choice. Staff terminology for other systems and conditional rules remain planned. Independent coaching review and the existing physical release gates remain open. Next, have a coordinator compare the six reps and flag any misleading assignment or leverage explanation before extending the settings. [Verification record](docs/football-intelligence/BB-FI-26A.md) · [Coach walkthrough](README.md#compare-run-edge-profiles)
+
 BB-FI-04A · Experimental play v7. Six pinned reps compare hybrid and strict progression, a covered primary, an authorized hot and conversion timing. Software checks cover both HS hashes and preserved film. Hybrid v6 stays the default. The next recommended check is an independent coordinator review of the QB order, RB authorization and conversion judgments before expanding policy support. Keep the physical iPad, offline handoff and print gates open. [Engineering record](docs/football-intelligence/BB-FI-04A.md) · [Coach walkthrough](README.md#compare-hybrid-and-strict-qb-reads)
 
 ## 3. Blocking, protection and run-fit mechanics
@@ -129,7 +131,7 @@ BB-FI-02A · Experimental run-fit v12. Tested pursuit continuity after a cut ins
 **Priority 2 · Partially implemented.** The existing opponent-look workflow includes matched Game Plan comparisons, cue and film pins, script reuse with new scout looks, import review, one-card Field view and portable print packs. Keep the weekly path direct and measure it with coordinators.
 
 - Refine practice preparation, report layouts, professional print and assistive reading. Build from the original rep numbers, reviewable workbook sheets, scan/PDF source rows, mapped calls and corrections. Test common coach files with missing values, hard-to-read photos and repeated names. Preserve the original source information and review uncertain matches.
-- Add compact player attributes and staff terms using stable role IDs and saved rule revisions from milestone 2. Work toward portable teaching notes and useful stepping controls on exports. Confirm that a coach can compare a look, identify a responsibility and hand an assistant the install in the first session.
+- Extend the synthetic man-coverage traits and staff edge terms only after coach review, using stable role IDs and saved rule revisions from milestone 2. Work toward portable teaching notes and useful stepping controls on exports. Confirm that a coach can compare a look, identify a responsibility and hand an assistant the install in the first session.
 
 ### Scheme Lab
 

@@ -1,16 +1,17 @@
-import { readManProfiles } from "./man-profile.js?rev=83";
+import { validEdgeSetup } from "./edge-profile.js?rev=84";
+import { readManProfiles } from "./man-profile.js?rev=84";
 import { OFFENSIVE_CALLS, DEFENSIVE_CALLS, GAPS, ZONES, PROTECTIONS, PERSONNEL, FORMATIONS,
-  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=83";
-import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=83";
-import { MOTION_SPOTS } from "./motion.js?rev=83";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=83";
-import { callName } from "./call-library.js?rev=83";
-import { RUN_BLOCK_TYPES } from "./run-action.js?rev=83";
-import { RUN_COMBO_RULES } from "./run-blocking.js?rev=83";
-import { PASS_HELP_RULES } from "./protection.js?rev=83";
+  QB_RESPONSES, createPlay, changePersonnel } from "./simulation.js?rev=84";
+import { HASHES, HASH_PROFILES, BLOCKING_VERSION, COVERAGE_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION, STRICT_QB_PLAY_VERSION, applyHash, gameSituation } from "./situation.js?rev=84";
+import { MOTION_SPOTS } from "./motion.js?rev=84";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=84";
+import { callName } from "./call-library.js?rev=84";
+import { RUN_BLOCK_TYPES } from "./run-action.js?rev=84";
+import { RUN_COMBO_RULES } from "./run-blocking.js?rev=84";
+import { PASS_HELP_RULES } from "./protection.js?rev=84";
 import { DEFENDER_TYPES, DEFENSE_PACKAGES, setDefensePackage } from "./defense-personnel.js?rev=26";
-import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=83";
-export { matchupName } from "./call-library.js?rev=83";
+import { CHIP_TIMINGS, PRESS_TECHNIQUES } from "./snap-contact.js?rev=84";
+export { matchupName } from "./call-library.js?rev=84";
 
 export const PRACTICE_LIMIT = 64;
 export const PRACTICE_FILE_LIMIT = 6_000_000;
@@ -167,7 +168,7 @@ export function validPracticePlay(play) {
   return Boolean(play && known(OFFENSIVE_CALLS, play.offenseCall) && known(DEFENSIVE_CALLS, play.defenseCall)
     && optional(HASHES, play.hash) && optional(HASH_PROFILES, play.hashProfile)
     && optional(PROTECTIONS, play.protection) && optional(PERSONNEL, play.personnel) && optional(FORMATIONS, play.formation)
-    && optional(QB_RESPONSES, play.qbResponse) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
+    && optional(QB_RESPONSES, play.qbResponse) && validEdgeSetup(play) && optional(RUN_EDGES, play.runEdge) && optional(RUN_FRONTS, play.runFront)
     && optional(DEFENSE_PACKAGES, play.defensePackage)
     && optional(RUN_COMBO_RULES, play.runComboRule) && optional(PASS_HELP_RULES, play.passHelp)
     && (play.runComboTag == null || typeof play.runComboTag === "string" && /^[A-Z]{1,2}:[A-Z]{1,2}:[A-Z]{2,4}$/.test(play.runComboTag))

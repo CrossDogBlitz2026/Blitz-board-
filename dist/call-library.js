@@ -1,7 +1,8 @@
-import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=83";
-import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=83";
-import { applyHash, gameSituation } from "./situation.js?rev=83";
-import { motionPlayers } from "./motion.js?rev=83";
+import { validEdgeSetup, edgeLabel } from "./edge-profile.js?rev=84";
+import { DEFENSIVE_CALLS, OFFENSIVE_CALLS, PERSONNEL, FORMATIONS, canUseProtection, makeDefense, protectionJob } from "./simulation.js?rev=84";
+import { RUN_EDGES, RUN_FRONTS } from "./run-fits.js?rev=84";
+import { applyHash, gameSituation } from "./situation.js?rev=84";
+import { motionPlayers } from "./motion.js?rev=84";
 import { DEFENSE_PACKAGES, defensePackageID } from "./defense-personnel.js?rev=26";
 
 export const CALL_KINDS = {
@@ -12,7 +13,7 @@ export const CALL_KINDS = {
 
 export function validMatchup(play) {
   return Boolean(play && Object.hasOwn(OFFENSIVE_CALLS, play.offenseCall) && Object.hasOwn(DEFENSIVE_CALLS, play.defenseCall)
-    && Array.isArray(play.offense) && play.offense.length === 11
+    && validEdgeSetup(play) && Array.isArray(play.offense) && play.offense.length === 11
     && Array.isArray(play.defense) && play.defense.length === 11);
 }
 
@@ -64,19 +65,20 @@ export function describeCall(entry) {
     const chucks = play.defense.filter(p => p.chuckTarget && p.kind === "blitz").map(p => p.label);
     const press = play.defense.some(p => p.pressTechnique && ["man", "zone"].includes(p.kind));
     return [DEFENSE_PACKAGES[defensePackageID(play)].name, DEFENSIVE_CALLS[play.defenseCall].name,
-      RUN_FRONTS[play.runFront]?.name, RUN_EDGES[play.runEdge]?.name, press && "Press alignment",
+      RUN_FRONTS[play.runFront]?.name, play.edgeProfile ? edgeLabel(play.edgeProfile) : RUN_EDGES[play.runEdge]?.name, press && "Press alignment",
       chucks.length && chucks.join(", ") + " chuck & rush"].filter(Boolean).join(" · ");
   }
-  return matchupName(play);
+  return matchupName(play) + (play.edgeProfile ? " · " + edgeLabel(play.edgeProfile) : "");
 }
 
 export function restoreSavedDefense(setup) {
-  if (setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
+  if (setup.edgeProfile || setup.customDefense || !["quarters", "cover6", "cover1"].includes(setup.defenseCall)) return setup;
   const current = setup.defense.some(player => player.coverageSlot || player.zoneTechnique);
   return current ? setup : { ...setup, defense: makeDefense(setup.defenseCall, setup.hash, setup.hashProfile, setup) };
 }
 
 export function bookMatchup(editor, entry) {
+  if (!validEdgeSetup(entry.play)) throw new TypeError("Invalid saved edge profile.");
   const source = structuredClone(entry.kind === "defense" ? restoreSavedDefense(entry.play) : entry.play);
   if (entry.kind === "matchup") return source;
   const { hash, hashProfile } = gameSituation(editor);
@@ -85,7 +87,8 @@ export function bookMatchup(editor, entry) {
   const identity = { id: entry.id, name: entry.name };
   if (entry.kind === "defense") {
     const { defense, defenseCall, defensePackage, customDefense, runFront, runEdge } = source;
-    return { ...editor, defense, defenseCall, defensePackage, customDefense, runFront, runEdge, defenseLabel: identity };
+    const { edgeProfile, ...rest } = editor;
+    return { ...rest, ...(source.edgeProfile && { edgeProfile: source.edgeProfile }), defense, defenseCall, defensePackage, customDefense, runFront, runEdge, defenseLabel: identity };
   }
 
   const { offense, offenseCall, customOffense, personnel, formation, protection, protectionPoint, qbRead, qbProgression, qbResponse,

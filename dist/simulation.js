@@ -1,28 +1,29 @@
-import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=83";
-import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=83";
-import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=83";
-import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=83";
+import { validEdgeSetup } from "./edge-profile.js?rev=84";
+import { readManProfiles, startManExperiment, manOverride, recordManStep } from "./man-profile.js?rev=84";
+import { stepPursuit, pursuitLimits } from "./pursuit-motion.js?rev=84";
+import { startManReads, observeManReleases, manLeverage, edgeTightEndTarget, inheritedTightEndRush } from "./man-coverage.js?rev=84";
+import { PROTECTIONS, closingCheckRush, coordinateProtection, engagedRushPoint, passSet, protectionFront, releasePassHelp, rushActive } from "./protection.js?rev=84";
 import { repRoll } from "./rep-stats.js?rev=23";
 import { BLOCKING_VERSION, COVERAGE_VERSION, PALMS_WHEEL_COVERAGE_VERSION, SPECIAL_WHEEL_COVERAGE_VERSION, RIP_WHEEL_COVERAGE_VERSION,
   EDGE_TIGHT_END_COVERAGE_VERSION, GREEN_DOG_CHECK_COVERAGE_VERSION, MAN_OBSERVATION_VERSION, HOOK_EXCHANGE_VERSION, EXPERIMENTAL_MAN_VERSION, STRICT_QB_PLAY_VERSION, EXPERIMENTAL_PURSUIT_VERSION, RUN_FIT_VERSION, PLAY_VERSION,
   OPTION_EXCHANGE_RUN_FIT_VERSION, JET_MOTION_RUN_FIT_VERSION,
   DELAYED_RUN_FIT_BLOCKING_VERSION, CHECK_RELEASE_BLOCKING_VERSION, RPO_KEEP_PLAY_VERSION,
-  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=83";
-import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=83";
+  FIELD, gameSituation, putPlayerOnHash, shiftedPlayer, spotResult } from "./situation.js?rev=84";
+import { buildMotion, receiverDistribution, matchReceiver } from "./motion.js?rev=84";
 import { FORMATION_OFFENSE } from "./formation-offense.js?rev=76";
 import { BUILT_IN_CONCEPTS } from "./playbook.js?rev=60";
-import { strictPlan, observedPocket } from "./strict-progression.js?rev=83";
-import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=83";
-import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=83";
+import { strictPlan, observedPocket } from "./strict-progression.js?rev=84";
+import { breaksOnPass, buildReadPlan, choosePass, finishRead, releaseRpoBubble, releaseRpoGlance } from "./quarterback.js?rev=84";
+import { fitsDuringMesh, observeRpo, rpoEnabled, RPO_PULL_TIME, startRpo } from "./rpo.js?rev=84";
 import { DEFENSIVE_CALLS, ZONES } from "./defense-book.js?rev=76";
-import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=83";
+import { alignCoverage, checkMotionCoverage, coverageGoal, coverageLinks, coverageReview, readCoverage, startCoverage, zoneLinks } from "./coverage.js?rev=84";
 import { alignRunFront, checkMotionFront, optionReadDefender, runFitPlan, startRunFits, runFitGoal, readRunFlow, runBlockLeverage,
   rateRunLane, advanceRunPursuit, markForceShed, runContact, logRunRead, logRunContact, runFitReview, logRunAction, logDelayedRunFit,
-  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=83";
-import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=83";
-import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=83";
+  pursuitPoint, backCoverageTarget, backManPoint } from "./run-fits.js?rev=84";
+import { isAtTurn, leadBlockSpeed, runActionReview, runTrackPoint, startRunAction, stepRunAction } from "./run-action.js?rev=84";
+import { coordinateRunLine, startRunLine } from "./run-blocking.js?rev=84";
 import { DEFENSE_LINEUP, DEFENDER_TYPES, assignDefender, defensePackageID, defenderName } from "./defense-personnel.js?rev=26";
-import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=83";
+import { alignPress, canChip, usesChipRelease, startSnapContact, stepSnapContact, snapContactLinks } from "./snap-contact.js?rev=84";
 
 export { DEFENSIVE_CALLS, FIELD, PROTECTIONS, ZONES, protectionFront };
 export const STEP = 1 / 60;
@@ -331,6 +332,7 @@ export function stockDefense(play, call, { resetFront = false } = {}) {
     : resetFront ? { runFront: undefined, runEdge: undefined } : {};
   const setup = { ...play, ...settings, defenseCall: call, customDefense: false };
   delete setup.defenseLabel;
+  delete setup.edgeProfile;
   setup.defense = makeDefense(call, setup.hash, setup.hashProfile, setup);
   return setup;
 }
@@ -1147,6 +1149,7 @@ export function simulate(setup, {
   seed = 0, recordFrames = true, manProfiles, onManStep, onManRead, onHookExchange, onPursuit, onQBDecision, legacyCoverage = false, coverageVersion = COVERAGE_VERSION, legacyRun = false, legacyRunTiming = false,
   runFitVersion = legacyRunTiming ? 1 : RUN_FIT_VERSION, blockingVersion = BLOCKING_VERSION, playVersion = PLAY_VERSION
 } = {}) {
+  if (!validEdgeSetup(setup)) throw new TypeError("Invalid run-edge profile or conflicting edge setting.");
   if (coverageVersion === EXPERIMENTAL_MAN_VERSION || manProfiles !== undefined) {
     manProfiles = readManProfiles(setup, manProfiles, coverageVersion, legacyCoverage);
     if (!manProfiles) throw new TypeError("Coverage v19 requires valid synthetic man profiles and a compatible replay.");

@@ -1,7 +1,7 @@
-import { bookMatchup, callName, callNameKey } from "./call-library.js?rev=83";
+import { bookMatchup, callName, callNameKey } from "./call-library.js?rev=84";
 import { defensePackageID } from "./defense-personnel.js?rev=26";
-import { changePracticeRep, setupPracticeRep } from "./practice.js?rev=83";
-import { stockDefense } from "./simulation.js?rev=83";
+import { changePracticeRep, setupPracticeRep } from "./practice.js?rev=84";
+import { stockDefense } from "./simulation.js?rev=84";
 
 export function practiceCopyPeriods(script) {
   const periods = new Map();
@@ -16,7 +16,7 @@ export function practiceCopyPeriods(script) {
 
 function defenseKey(play) {
   const { defense, defenseCall, defenseLabel, runFront, runEdge, customDefense } = play;
-  const snapshot = [defenseCall, defensePackageID(play), runFront, runEdge, Boolean(customDefense), defenseLabel, defense];
+  const snapshot = [defenseCall, defensePackageID(play), runFront, runEdge, Boolean(customDefense), defenseLabel, defense, play.edgeProfile];
   return JSON.stringify(snapshot, (_, item) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
 }

@@ -704,6 +704,16 @@ summary { color: #31594b; font-size: .95rem; font-weight: 670; }
 #line-review h3 { font-size: 1rem; }
 #coverage-keys { color: #426d5c; font-variant-numeric: tabular-nums; }
 .fit-controls { margin-bottom: 6px; }
+#edge-panel { margin: 10px 0; }
+#edge-panel summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+#edge-panel .input-label, #edge-panel .review-tools { margin-top: 10px; }
+#edge-panel select, #edge-panel input { width: 100%; min-width: 0; }
+#edge-preview, #edge-status { overflow-wrap: anywhere; }
+#edge-preview { background: #edf5ef; border-radius: 8px; padding: 12px; margin-top: 10px; }
+#edge-preview ul { list-style: none; padding: 0; margin: 10px 0; font-size: .92rem; line-height: 1.55; }
+#edge-panel[open] { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#edge-status:empty, #edge-error:empty { display: none; }
+#edge-error { color: #953a22; }
 .fit-map {
   display: grid;
   grid-template-columns: repeat(var(--fit-columns, 6), minmax(0, 1fr));
