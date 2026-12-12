@@ -1,3 +1,4 @@
+import { renderFormationInspection } from "./formation-inspection-ui.js?rev=1";
 import { mountEdgeProfiles } from "./edge-profile-ui.js?rev=84";
 import { installEdge, manualEdge, readEdgeLibrary } from "./edge-profile.js?rev=84";
 import { stepFilmTime } from "./film-step.js?rev=27";
@@ -3530,6 +3531,16 @@ $("return-run-lab").addEventListener("click", showRunLab);
 $("lab-run").addEventListener("click", runLab);
 $("lab-scope").addEventListener("change", clearRunLab);
 $("lab-package").addEventListener("change", clearRunLab);
+$("inspect-formation").addEventListener("click", () => {
+  stopPlayback();
+  updateTransport();
+  const recorded = atEdit ? null : preview;
+  renderFormationInspection($("formation-details"), film() || fieldSetup, {
+    motion: recorded ? recorded.motion : motionPreview, frame: recorded?.frames[0]
+  });
+  openDialog("formation-report");
+  $("formation-report").scrollTop = 0;
+});
 $("open-line").addEventListener("click", () => showLinePlan());
 for (const [control, field] of [["run-combo-rule", "runComboRule"], ["run-combo-tag", "runComboTag"], ["pass-help-rule", "passHelp"]]) {
   $(control).addEventListener("change", event => {

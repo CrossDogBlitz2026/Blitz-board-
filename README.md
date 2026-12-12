@@ -59,6 +59,12 @@ Try **Mesh** against **Cover 1 Robber** under **General concepts**. The corners 
 
 To see a safety hand off an inside vertical, import the pinned Trips Poach rep from **Practice → Script settings and sharing → Import script**. Tap **Watch** and open **Coverage → Film events** to jump to the exchange. [Pinned practice file](docs/examples/trips-poach-practice.json) · [Both-hash exchange matrix](docs/TRIPS_BUNCH_COVERAGE.md)
 
+## Inspect a formation
+
+Choose **Tools → Formation** from the field on a drawing or replay. The report shows the alignment at the snap, even when you pause later in the play. It lists split distances in yards, numbers from the sideline inward, shows field and boundary space and separates the passing count, run surface and protection. Expand **How the board counts** for the conventions. The starting template may describe a different shape from the one produced by motion.
+
+In **Practice → Script settings and sharing → Import script**, select [the eight pinned formation examples](docs/examples/formation-review.json) and choose **Open on field**. Inspect A, tap **Next rep** and inspect B. Both use 11 personnel. The back moves out, so the shape changes from 2×2 to Empty 3×2 left. Protection stays right. In C, W is a wide receiver using the RB slot. Compare D’s four receivers on one side, E’s boundary bunch, F’s attached Y, G’s possible stack and H’s change in bunch side. See the [engineering checks and interpretation limits](docs/football-intelligence/BB-FI-07A.md).
+
 ## Compare run-edge profiles
 
 1. In **Practice → Script settings and sharing → Import script**, choose [the six pinned reps](docs/examples/run-edge-review.json). Select **Open on field**. Each rep waits for **Run**.

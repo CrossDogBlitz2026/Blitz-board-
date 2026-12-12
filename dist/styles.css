@@ -1268,3 +1268,28 @@ td .button { padding: 5px 6px; min-height: 36px; font-size: .87rem; }
   .scout-sheet thead { display: table-header-group; }
   .scout-sheet tr { break-inside: avoid; }
 }
+
+/* On-demand formation report. The field itself stays unobstructed. */
+#formation-details { font-size: .91rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.formation-summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; color: var(--accent); }
+.formation-summary strong { font-size: 1.13rem; }
+.formation-space { display: grid; grid-template-columns: var(--ball) 1fr; overflow: hidden; border-radius: 9px; color: #fff; background: #254c40; }
+.formation-space div { display: grid; gap: 3px; padding: 10px 6px; font-size: .84rem; }
+.formation-space div:first-child { border-right: 2px solid #ffd78c; padding-left: 12px; }
+.formation-space div:last-child { text-align: right; padding-right: 12px; }
+.formation-space .wide-side { background: var(--accent); }
+.formation-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.formation-groups section { background: var(--quiet); padding: 10px; border-radius: 9px; }
+.formation-groups h3 { font-size: .95rem; margin-bottom: 6px; }
+.formation-groups p { font-size: .83rem; color: var(--muted); margin-top: 6px; }
+.split-row { display: grid; grid-template-columns: 1.7fr 1fr 1.25fr; gap: 4px; line-height: 1.65; }
+.split-row span:last-child { text-align: right; }
+.formation-facts { display: grid; grid-template-columns: minmax(95px, 24%) 1fr; margin: 11px 0; line-height: 1.4; }
+.formation-facts > * { padding: 7px 0; margin: 0; border-bottom: 1px solid var(--line); }
+.formation-facts dt { font-weight: 650; padding-right: 8px; }
+#formation-details .model-note { border: none; padding: 0; }
+#formation-details summary { color: var(--accent); padding-block: 10px; font-weight: 650; }
+@media (max-width: 530px) {
+  .formation-groups { grid-template-columns: 1fr; gap: 6px; }
+  .formation-space div { font-size: .78rem; }
+}

@@ -55,6 +55,10 @@ The browser stores the app’s draft, playbook, drive, practice, opponent plan a
 
 Derived alignment is resolved for the actual offense, hash and personnel. Secondary adjustments and press placement occur before motion, with an optional front check at the snap. The rendered board uses derived setup for previews. Historical film retains its own original setup and reads from recorded frame positions.
 
+### Read-only formation inspection
+
+The Tools command in `board.js` passes the prepared board and existing motion preview, or the selected film’s setup, motion and frame zero, to `formation-inspection-ui.js`. The DOM-free `formation-inspection.js` projects a detached report on demand. It uses the coverage reader, the run-fit planner’s strength, protectionFront and the formation check. A motion report compares the actual starting positions with the snap by tactical ID. The geometry labels describe the current conventions. They never drive alignment or assignment. There are no inspector inputs in simulation, worker jobs, storage or replay records. [Evidence](football-intelligence/BB-FI-07A.md)
+
 ### Defensive edge profiles
 
 [BB-FI-26A](football-intelligence/BB-FI-26A.md) adds an optional setup field `edgeProfile`. The DOM-free `dist/edge-profile.js` validates a closed schema and resolves a proposed install against the same prepared positions and read defender as Run fits. `edge-profile-ui.js` owns the picker and revision editor. Board writes the resolved `runEdge` and detached snapshot in one undoable operation after confirmation. Manual selection clears provenance. The simulator validates the pair once on entry. All football code continues to use the existing edge setting.

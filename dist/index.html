@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#102d25">
   <meta name="description" content="Draw and save football calls, simulate scout drives, build practice scripts, and print scout cards.">
   <title>Blitz Board</title>
-  <link rel="stylesheet" href="./styles.css?rev=46">
-  <script type="module" src="./board.js?rev=84"></script>
+  <link rel="stylesheet" href="./styles.css?rev=47">
+  <script type="module" src="./board.js?rev=85"></script>
 </head>
 <body>
   <header class="app-header">
@@ -89,6 +89,7 @@
                   <div class="pitch-actions">
                     <button id="field-fit-toggle" class="button outline" type="button" aria-pressed="false" aria-controls="field-fit-view">Run fits</button>
                     <button id="field-fit-assignments" class="button outline" type="button" aria-haspopup="dialog" aria-controls="run-fits-dialog" hidden>Fit jobs</button>
+                    <button id="inspect-formation" class="button outline" type="button" aria-haspopup="dialog" aria-controls="formation-report">Formation</button>
                     <button id="open-line" class="button outline" type="button" aria-haspopup="dialog" aria-controls="line-dialog" title="Offensive line assignments and film">O-line</button>
                   </div>
                 </div>
@@ -358,6 +359,11 @@
       <p><a href="https://bleacherreport.com/articles/2047445-nfl-101-introducing-the-basics-of-cover-3" target="_blank" rel="noopener">Matt Bowen on Cover 3 Cloud</a> · <a href="https://www.xandolabs.com/wp-content/uploads/2023/12/The-Quarters-Coverage-Study-1.pdf#page=21" target="_blank" rel="noopener">Pat Narduzzi on press technique</a></p>
       <p><a href="https://blogs.usafootball.com/blog/7544/how-to-play-cover-3-behind-a-simulated-pressure" target="_blank" rel="noopener">USA Football on simulated pressure</a> · <a href="https://www.philadelphiaeagles.com/news/eagle-eye-dalvin-cook-is-the-real-deal" target="_blank" rel="noopener">Eagles film study on green dog</a></p>
     </details>
+  </dialog>
+
+  <dialog id="formation-report" class="compare-dialog" aria-labelledby="formation-title">
+    <div class="dialog-head"><h2 id="formation-title">Formation at the snap</h2><button type="button" class="button plain" data-close="formation-report" aria-label="Close">✕</button></div>
+    <div id="formation-details"></div>
   </dialog>
 
   <dialog id="run-fits-dialog" class="compare-dialog" aria-labelledby="run-fits-title">

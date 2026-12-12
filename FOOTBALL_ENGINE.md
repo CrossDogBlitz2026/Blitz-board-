@@ -18,6 +18,12 @@ Blitz Board resolves an 11-on-11 teaching rep from a formation, two sets of call
 - The formation library builds stock positions, routes, progressions, puller tracks and defensive assignments. General concepts remain available. Formation variants are authored teaching versions of documented schemes.
 - 3–4 Under shades the nose to strength, puts a weak 3-technique outside the guard and sets a strong end next to the tackle. The weak Jack and strong Sam set opposite edges, with weak A and strong B fit by the inside backers by default. Attached tight ends create additional interior/outside responsibilities. The overlay displays openings, including uncovered gaps this call leaves against a new surface.
 
+## Read-only formation report
+
+[BB-FI-07A](docs/football-intelligence/BB-FI-07A.md) reports the installed personnel, starting template and actual alignment separately. Coverage numbers receivers outside-in. Receivers and backs need a split of at least 2 yards from C. Backs also need less than 3.1 yards of depth or a split of at least 6 yards. The report marks Empty when all five eligible slots are in that count. Block intent and future routes do not affect numbering. Equal splits retain the existing order. A possible stack uses at most 1 yard of horizontal separation and at least 1 yard of depth difference as a display assumption. A three-player span of up to 7.25 yards matches the existing Bunch geometry.
+
+Raw passing ties remain visible. Coverage keys left on the right hash and right otherwise in a tie. The run front compares attached TE extensions beyond the tackles, then uses receiver-role counts. Visible protection load, slide direction and the declared point are independent. No general coach strength declaration exists. Sideline space uses the center’s actual snap x and nominal 160 ft width. The help text also gives the engine distances to ±26.65 yards. A movement delta shows displacement only, without claiming assignment success.
+
 ## Resolution order
 
 1. Build the chosen personnel, call and field situation. Derive front strength and secondary alignments from the actual offense. Respect fixed spots and specific assignments.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [Tools → Formation](README.md#inspect-a-formation) to compare the snap alignment with the called personnel and template, review receiver splits, and distinguish coverage, run and protection choices. Eight pinned examples include an 11-personnel back moving out to Empty.
+
 - Added [reusable run-edge profiles](README.md#compare-run-edge-profiles) with a preview, explicit replacement, teaching notes and protected replay revisions. Six pinned snaps show Box, Spill, Scrape and an individual force override.
 
 - Added [six synthetic Mike-on-Y comparisons](README.md#compare-mike-on-y). Explicit coverage v19 pins keep individual man-coverage speed and observation delay separate. Coverage shows the delivered position, intended leverage and actual movement at one second. Default v18 and archived film keep their prior rules.
