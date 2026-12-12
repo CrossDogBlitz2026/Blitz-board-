@@ -70,6 +70,8 @@ Coverage v15 keeps ends and stand-up outside linebackers with the tight end thro
 
 Coverage v16 keeps the 3–4 stand-up outside linebacker on a checking back until the back holds his block and the call permits a green dog. Tested a late pickup, an outlet release, plain man coverage and a called stay-in on both high school hashes. Eight archived coverage v15 replays keep their original film. Independent coach grades are pending. [Green-dog review](README.md#review-green-dog-after-check-release)
 
+Coverage v17 · BB-FI-03A. Ordinary man leverage now follows the same delayed movement history through a stay-in or release. Tested on both HS hashes, including two archived v16 films, delayed and missing cues, route changes, observer order, diagnostic parity and staff export. Independent football validation is pending. The wider run/pass, ball-flight and teammate-information questions are open. [Audit and test register](docs/football-intelligence/BB-FI-03A.md)
+
 Play v3 checks the throwing lane on hot reads and links the triggering rusher in Film. Verified both high school hashes against Cover 0 and Cross Dog, including a seed-matched protection change and play v2 replay compatibility. Independent coach grades are pending. [QB hot answer review](README.md#review-qb-hot-answers)
 
 Play v4 distinguishes a third-down conversion opportunity from a short outlet. Tested both high school hashes with paired distances, late pressure and a clean-pocket progression control. Saved play v3 third-down film keeps its original decisions. Independent coach grades are pending. [Third-down review](README.md#review-third-down-decisions)

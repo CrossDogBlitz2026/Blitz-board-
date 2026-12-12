@@ -22,6 +22,7 @@ Priorities refer to order of development. The first release is an owner-private 
 
 | Reported problem | Permanent regression file |
 | --- | --- |
+| Ordinary man leverage skipped the observation delay when Y stayed in protection. Other player knowledge risks remain under review in the [dependency audit](docs/football-intelligence/BB-FI-03A.md). | [Coverage v17](tests/man-observation.test.mjs) |
 | A tight corner could hide the selected Film link and the receiver label at the mesh. | [Close coverage labels](tests/board-coverage.test.mjs) and [both Glance hashes](tests/rpo-glance.test.mjs) |
 | An outward step into the backside B gap could look like a drop on Glance. A guard could climb beyond two yards before release. | [Glance reads, blocking depth and coverage help](tests/rpo-glance.test.mjs) |
 | Safety leaves a middle streak for an outside route | tests/coverage.test.mjs |

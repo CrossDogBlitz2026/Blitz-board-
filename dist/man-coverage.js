@@ -1,5 +1,5 @@
 import { defaultDefenderType } from "./defense-personnel.js?rev=26";
-import { isTightEnd } from "./snap-contact.js?rev=76";
+import { isTightEnd } from "./snap-contact.js?rev=79";
 
 export function edgeTightEndTarget(player, play) {
   if (player.kind !== "man") return;
@@ -20,8 +20,13 @@ export function inheritedTightEndRush(player, play, target = edgeTightEndTarget(
 // be shared by multiple man defenders with different recognition delays.
 const reaction = player => player.role === "linebacker" ? .19 : .12;
 
-export function startManReads(defense, offense, step) {
-  const size = Math.round(.19 / step) + 1;
+export function startManReads(defense, offense, step, { delayedBlocks = true, situation, onManRead } = {}) {
+  const assignments = new Map();
+  const game = situation && Object.freeze({ down: situation.down, toGo: situation.toGo,
+    ballOn: situation.ballOn, hash: situation.hash, hashProfile: situation.hashProfile });
+  // Retain the preceding sample too, for causal displacement diagnostics.
+  const size = Math.round(.19 / step) + 2;
+  const capture = [];
   const links = [];
   const tracks = new Map();
   for (const defender of defense) {
@@ -29,29 +34,55 @@ export function startManReads(defense, offense, step) {
     const athlete = offense.get(target);
     if (kind !== "man" || defender.backKey || !athlete) continue;
     links.push([id, target]);
-    if (!tracks.has(target)) tracks.set(target, {
-      athlete, positions: Array.from({ length: size }, () => [...athlete.pos])
+    assignments.set(id, { id, target, lag: Math.round(reaction(defender.player) / step), previous: "aligned" });
+    if (tracks.has(target)) continue;
+    const positions = Array.from({ length: size }, () => [athlete.pos?.[0], athlete.pos?.[1]]);
+    tracks.set(target, { positions, legacySource: delayedBlocks ? null : athlete });
+    capture.push(cursor => {
+      positions[cursor][0] = athlete.pos?.[0];
+      positions[cursor][1] = athlete.pos?.[1];
     });
   }
-  return tracks.size ? { size, step, cursor: 0, links, tracks } : null;
+  return tracks.size ? { size, step, cursor: 0, tick: 0, links, capture, tracks, assignments, delayedBlocks, game, onManRead } : null;
 }
 
 export function observeManReleases(unit) {
   if (!unit) return;
+  unit.tick++;
   unit.cursor = (unit.cursor + 1) % unit.size;
-  for (const { athlete, positions } of unit.tracks.values()) {
-    const sample = positions[unit.cursor];
-    sample[0] = athlete.pos[0];
-    sample[1] = athlete.pos[1];
-  }
+  for (const capture of unit.capture) capture(unit.cursor);
+}
+
+// Read only a delivered point. The caller owns the ring and never exposes an athlete to this rule.
+export function insideLeverage(x, y, center) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(center)) return null;
+  const inside = Math.max(-.35, Math.min(.35, (center - x) * .45));
+  return [x + inside, y + .65];
 }
 
 export function manLeverage(unit, defender, center) {
-  const track = unit?.tracks.get(defender.player.target);
-  if (!track) return null;
-  const lag = Math.round(reaction(defender.player) / unit.step);
-  const sample = (unit.cursor + unit.size - lag) % unit.size;
-  const [x, y] = track.athlete.isBlocking ? track.athlete.pos : track.positions[sample];
-  const inside = Math.max(-.35, Math.min(.35, (center - x) * .45));
-  return [x + inside, y + .65];
+  const assignment = unit?.assignments.get(defender.player.id);
+  if (!assignment) return null;
+  const { id, target, lag, previous } = assignment;
+  const track = unit.tracks.get(target);
+  const slot = (unit.cursor + unit.size - lag) % unit.size;
+  // Coverage 5–16 read a blocking target immediately. Preserve that timing on saved film.
+  const legacy = track.legacySource;
+  const [x, y] = legacy && legacy.isBlocking ? legacy.pos : track.positions[slot];
+  const intent = insideLeverage(x, y, center);
+  // An unavailable sample must not fall through to the old route sampler.
+  const goal = intent ?? [...defender.pos];
+  if (unit.delayedBlocks && unit.onManRead) {
+    const tick = Math.max(0, unit.tick - lag);
+    const state = !intent ? "unknown" : tick ? "tracking" : "aligned";
+    const prior = track.positions[(slot + unit.size - 1) % unit.size];
+    const movement = intent && tick && Number.isFinite(prior[0]) && Number.isFinite(prior[1])
+      ? [x - prior[0], y - prior[1]] : null;
+    unit.onManRead({ id, assignment: "man", target, rule: "inside leverage", game: unit.game,
+      time: unit.tick * unit.step, observedAt: tick * unit.step, availableAt: tick ? (tick + lag) * unit.step : 0,
+      position: intent ? [x, y] : null, movement, previous, state, intent: [...goal],
+      reason: intent ? "Shade the last delivered position toward the center" : "Hold until a valid position arrives" });
+    assignment.previous = state;
+  }
+  return goal;
 }

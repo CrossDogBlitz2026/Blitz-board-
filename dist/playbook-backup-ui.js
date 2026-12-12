@@ -1,6 +1,6 @@
-import { matchupName } from "./call-library.js?rev=76";
+import { matchupName } from "./call-library.js?rev=79";
 import { downloadText } from "./download.js?rev=25";
-import { BACKUP_FILE_LIMIT, BackupRollbackError, mergePlaybookBackup, serializePlaybookBackup } from "./playbook-backup.js?rev=76";
+import { BACKUP_FILE_LIMIT, BackupRollbackError, mergePlaybookBackup, serializePlaybookBackup } from "./playbook-backup.js?rev=79";
 
 const $ = id => document.getElementById(id);
 const restoreNotice = "blitz-board-restore-notice";

@@ -1,0 +1,78 @@
+# BB-FI-03A · Causal man coverage
+
+[Engineering handoff](handoffs/BB-FI-03A-CODEX.md) · [Six pinned reps](../examples/man-observation-review.json) · [Pilot tests](../../tests/man-observation.test.mjs)
+
+Inspected 2026-12-12 on clean `codex/practice-period-packs` at `20b149c6b04e50e7a3d39eb5efb87e5d1d11b17c`. Package 0.27.0. Baseline coverage 16, run fit 11, blocking 8, play 6. Retained baseline log recorded 459 tests and 9,672 formation checks.
+
+## Decision and boundary
+
+Mike in Cover 1 used his man's live position whenever the engine marked the man as a blocker. On the same movement track, changing only that private flag changed his leverage target on the very first moving sample. In actual Four Verticals film his position diverged by tick 2 across the two protection calls. This is a reproducible current-path leak with a local correction.
+
+Run versus play action crosses setup, interaction, movement and flow selection. Changing just the linebacker goal would still let hidden call metadata select his subsystem. The selected receiver pilot addresses ordinary man leverage when the pass or RPO tracker owns the read. It leaves the larger run/pass boundary for a separately authorized migration.
+
+## Dependency audit
+
+All source paths are under `dist/`. Test names refer to `tests/*.test.mjs`. “Source” means the branch and dependency are present in code. It does not establish a paired behavioral failure. Severity estimates the risk of an incorrect decision for the stated task.
+
+| Source and function | Input and classification | Reachability, evidence and severity | Correction or control and related tests |
+| --- | --- | --- | --- |
+| man-coverage.js · startManReads, observeManReleases, manLeverage | Own man key and center alignment are permitted. Positions are observable. A private isBlocking flag bypassed delivery. | Current at baseline, reproduced directly and in both-hash film. High. | Fixed for v17. Keep a delayed position ring through blocking. man-observation, assignment-discipline, edge-tight-end. |
+| simulation.js · simulate, defensiveGoal | The call type executes the world legitimately. It also selects runFits, manReads, coverage reads, flow and defender goals. preset.fake steers eligible zone LBs from .16 to .56 s directly. | Current source, high. Matching run/fake cues have yet to be isolated. | Capture guard and backfield keys on both calls before selecting a response. Preserve ordered blitz paths. assignment-discipline, delayed-run-fits. |
+| simulation.js · simulate, defensiveGoal | The .34 s look ahead samples the actual future opponent route. | Legacy only. Only legacyCoverage builds distribution and sets matchTarget. Low current risk. | Keep replay path isolated. replay-compatibility, trips-bunch-coverage. |
+| simulation.js · defensiveGoal, readBackProtection | Blitz and green-dog calls belong to the defender. Rush pursuit can switch to the true carrier after exchange.end + .05. Green dogs initialize on passes and consult protection, check and chip state alongside real contact. | Current source, high for carrier identity, medium for dog timing. Specific false recognition unproven. | Deliver possession and sustained engagement evidence. Keep the .10 s check-release confirmation and independent blitz timing. green-dog-check, back-coverage, check-release. |
+| coverage.js · declare, receiver, matchPlayCall | Observed releases and numbered keys are valid. Nonempty authored paths, isBlocking and routeHeldUntil can exclude threats. This is a path-presence check, not a geometric route-length measurement. | Current source, high. Paired zone effect unproven. legacyUnderneath also uses eligibility filters. | Replace eligibility shortcuts with observed release/contact states. Regression anchors include palms-wheel, special-wheel, trips-bunch-coverage. |
+| coverage-reads.js · readThreats, capRead, readPoach, assignWalls and coverage.js · matchPlayCall | Short projections from observed velocity and actual leverage are inference. Blocking, chip, future hold expiry and path presence are private filters. Teammate matched, focus and availability can be read immediately. | Current source, medium–high. No modeled communication delay identified. | Preserve motion projection. Require evidence of commitment or installed communication for help. rip-crossing, rip-wheel, coverage. |
+| run-fits.js · readRunFlow, readFitKeys, runCue | Guard steps and pulls are visible evidence. Counter flag selects spill support. Pitch and stretch combinations select perimeter help. Draw suppresses early keys. These offensive tags are hidden. | Current source, high. Paired causal tests deferred. | Infer pull, width, pitch and conflicting evidence from motion. counter-spill, perimeter-force, jet-run-fits. |
+| run-fits.js · readFitGoal, scrapeExchangeGoal, pursuitGoal, backManPoint | Gap, scrape and force jobs are authorized. exchange.end and read.decided are world timing and decision state. Using these, draw, back.isBlocking or carrier identity to infer possession before delivery risks leakage. | Current source, high. runFitGoal also retains earlier version paths. | Share observable handoff/retention evidence with pursuit. Keep unknown possession possible. scrape-exchange, run-pursuit, two-te-run-fits, force-recovery. |
+| rpo.js · fitsDuringMesh, observeRpo and simulation.js · simulate | The QB knows the tag and reads a live key. The defense can be selected by tag. A pull sets context.isRun false after this tick's defender intents, changing the next tick's flow and coverage gates. | Current source, high. An early physical response solely from this flag remains unproven. | Separate the QB's choice from delivery of observable ball movement. rpo, rpo-zone-read, rpo-glance. |
+| quarterback.js · flightWindow, scoutWindows, windowCoverage | The QB can project his own landmarks and extrapolate defenders. Internal matching, blitz and coverage flags used in estimates can expose opponent intent. | Current source, medium. No future defensive trajectory sampler established. | Keep own-route planning. Compare identical observed defenders with different hidden jobs. qb-hot, qb-third-down. |
+| quarterback.js · breaksOnPass and simulation.js · defensiveGoal, resolvePass | A reaction delay exists, then target identity and exact endpoint affect eligibility and movement. Placement, interpolation and catch resolution legitimately use the endpoint. | Current direct dependency, high. Identical early ball tracks with different endings require a controlled fixture. | Feed defenders delivered flight samples and uncertainty. Keep placement authoritative for physics. coverage, pressure, qb-hot. |
+
+## Coverage 17 implementation
+
+The existing tracker records target positions after route and snap contact updates, before blocker advancement and defender movement. It shares a fixed 13-position ring per marked target at 60 Hz. One extra slot retains the sample preceding the longest delayed read. Alignment is available at tick zero. Existing .19 s linebacker and .12 s other delays round to 11 and 7 ticks. These are modeling assumptions. The model assumes visibility of the marked player and formation center. Contact affects observed displacement. This rule needs neither ball identity nor a separate contact classification.
+
+The observation adapter records stable assignments at the snap. Only old versions retain the direct blocking shortcut. The v17 inside-leverage rule consumes delivered X, Y and center X as numbers. It shades up to .35 yards inside and aims .65 yards deeper using the existing formula. A missing or nonfinite delivered point yields unknown and a hold at the defender's current position. The next valid point restores tracking. No run/pass diagnosis or assignment exchange is inferred. Back keys, explicit steps, press, zone matches, pass breaks and live run jobs have their own precedence outside this rule.
+
+For engineering review, pass an optional synchronous `onManRead(read)` to `simulate`. It reports the ID, assignment and key, public situation, rule, observed and available times, decision time, position, displacement in yards per tick, prior and current state, intent and reason. Coordinates are detached from the ring and movement result. The engine stores no extra diagnostic timeline and consumes no extra rolls. Actual movement still depends on speed, engagement and pursuit. The callback covers the active v17 ordinary man rule only. Standard Film and staff export use the existing recorded positions.
+
+Coverage version 17 flows through the existing replay tuple, practice reader, drive, workspace validator and batch options. The other mechanic versions retain their baseline values. Staff HTML contains sampled film, so use the live board for exact frames. Current ordinary man tracking is a limited perception pilot. Field of view, occlusion, probabilistic recognition, a general uncertainty model and new simulation modes remain outside this slice.
+
+## Test evidence and first divergence
+
+Ticks are 1/60 s. The six-rep file uses seed 27, Gun Doubles Four Verticals, Cover 1, HS first-and-10 at own 30, Mike (base 7.65 yd/s) on Y (7.8). Change only max protection versus half-slide with RB scan for the current pair. Test comparisons use the ordered read stream, actual frame coordinates and named jobs.
+
+| Cases in the handoff | First observation and decision | Pass criterion and prohibited shortcut |
+| --- | --- | --- |
+| 19, 25, 28, 31, 35 · flag isolation, ring and order | Identical tracks throughout 48 ticks. Old shortcut diverges on first moving sample. V17 has no divergence. | Changing only the blocking flag, only the path presence, or reversing Mike and corner iteration must preserve every read and goal. |
+| 25, 31, 35 · two hash pairs | First Y film difference tick 1. At capture the blocker has yet to advance. First differing sample tick 2, delivered tick 13. First Mike intent and physical divergence tick 13, versus old physical tick 2. | Identical delivered read and responsibility through tick 12. Must react at 13. |
+| 11, 12 · real route pairs on left hash | Slant/go first differing Y point tick 27, delivered intent change 38. Slant/double move first difference 49, decision 60. | Full read prefix equal. First decision difference exactly 11 ticks after the measured break. |
+| 25, 32, 35 · controlled cut or invalid sample | Change at tick 20. Corner receives and reacts at 27, Mike at 31. Missing point recovers one tick later. | Each changes with the cut. Invalid data holds finite current position, with no fallback to a live opponent or future sampler. |
+| 29, 30, 31, 36 · diagnostics and portability | Identical inputs, zero expected divergence. | Require identical traced frames despite mutation of callback copies, equal batch events, reads and results, practice and drive film parity, and identical packed clips. Both archived v16 max-protection digests must match pre-edit frames, events, result and duration. |
+
+**Deferred causal comparisons.** Existing regression tests protect examples of behavior in these areas. They provide narrower evidence than the proposed matched-observation experiments.
+
+- 1–6, 10, 23–24 require synchronized guard, back, draw, delayed screen, misdirection, possession and play-action cues across subsystems.
+- 7–9 require defensive traces through matched RPO and option meshes. Existing give/keep, scrape and pass decisions have regression coverage.
+- 13–16 and 26 require controlled zone eligibility, wheel, seam, sit and teammate delivery histories. Existing match and exchange tests ran.
+- 17–18 and 27 have existing green-dog, edge TE, chip, drawn-step and run-role controls. The pilot's stay-in/release pair omits a chip. Full causal comparisons under those overrides remain open.
+- 20 requires common observation delivery across distinct hidden play types. 21–22 require receiver-independent ball tracks. 33–34 require isolating future sampling from observed projections and testing QB estimates under changed defensive intent. Case 19 covers ordinary man only. Case 28 covers rule iteration, not the entire physics loop.
+
+## Coach walkthrough
+
+Import the linked JSON through Practice → Script settings and sharing → Import script. Choose Open on field, then Run play. Pause and step through the first .22 seconds. Compare reps 2 and 3 on the left hash, then 5 and 6 on the right. Watch M stay on the same initial angle before responding to Y. Compare the paths again around .50 s for a clearer visual difference. Reps 1 and 4 replay the earlier timing for the same stay-in call. The early difference is small. Use the trace assertions for exact timing.
+
+## Verification record
+
+Ten pilot tests passed. Final `npm run verify` passed 68 static assets, 469 tests and 9,672 formation checks. With Node 24.22.3 Linux x64, `npm run bench` measured these times in milliseconds, one run per revision.
+
+| Case | Baseline median / p95 | Pilot median / p95 |
+| --- | --- | --- |
+| Mesh Rail vs Cover 1 Press | 5.78 / 17.43 | 3.90 / 6.78 |
+| Wing Split Zone vs Sam Fire | 2.40 / 4.38 | 2.00 / 3.39 |
+| I Wide Zone vs Under | 3.02 / 8.25 | 2.54 / 6.03 |
+| 32 unrendered reps | 46.75 / 105.88 | 46.78 / 58.16 |
+
+The batch median rose 0.03 ms. Tail variation warrants repeated measurements before drawing a speed conclusion. Chromium 156 at 1440×900 and 390×844 and Linux WebKit 26.5 at 1024×768 imported all six pins and exported six staff cards. The downloaded HTML loaded in fresh pages with networking disabled. All six clips drew and scrubbed to .20 s. Physical iPad Safari, reopening a file from Files, paper sizing, player visibility and independent coaching grades remain unverified.
+
+Recommended next engineering task, subject to authorization, is to capture matched guard and backfield observation streams across inside zone and play action before migrating a single linebacker trigger. Keep the defense's assignment, athlete attributes, seed and alignment constant and measure the first cue, delivered observation and commitment separately.
