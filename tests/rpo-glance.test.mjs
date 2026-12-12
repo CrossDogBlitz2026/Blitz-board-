@@ -89,15 +89,17 @@ for (const [offset, hash, call, key, name, target, corner] of [
 
   test(`Film labels the tight corner and receiver outside their overlapping markers on the ${hash} hash`, () => {
     const frame = at(simulate(covered, replay), mesh);
-    for (const [width, height] of [[350, 420], [980, 400], [1320, 620]]) {
+    for (const [width, height] of [[366, 300], [350, 420], [980, 400], [1320, 620]]) {
       const view = fieldViewport(width, height, gameSituation(covered), 1);
       const radius = playerMarkerRadius(width);
       const from = fieldToScreen(view, position(covered, frame, "defense", corner));
       const to = fieldToScreen(view, position(covered, frame, "offense", target));
-      const tag = closeMatchupTag(view, from, to, radius, player(covered.defense, corner).label, target);
+      const markers = [...frame.offense, ...frame.defense].map(point => fieldToScreen(view, point));
+      const tag = closeMatchupTag(view, from, to, radius, player(covered.defense, corner).label, target, markers);
       assert.equal(tag.label, "CB → " + target);
-      assert.ok(tag.y + 7 < Math.min(from[1], to[1]) - radius);
+      assert.ok(tag.y >= 9 && tag.y <= height - 9);
       assert.ok(tag.x >= 27 && tag.x <= width - 27);
+      assert.ok(markers.every(([x, y]) => Math.abs(x - tag.x) > radius + 27 || Math.abs(y - tag.y) > radius + 7));
     }
   });
 

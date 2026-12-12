@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Selecting a Film event now shows both position labels when the matchup markers overlap. A tight corner covering X displays as CB → X.
+- Selecting a Film event now shows both position labels when the matchup markers overlap. A tight corner covering X displays as CB → X. On small screens the label looks for open space above or below the pair.
 - Added Inside Zone Glance RPO in both Gun Trips formations. The QB reads the backside linebacker and checks the passing lane at the mesh and again before release. The line holds its climb while the throw is live. Film identifies the key and shows the defender closing the route. Six practice reps cover both high school hashes. Six saved play v5 Zone Read Bubble replays keep their original film.
 - An explicit green dog keeps the outside linebacker on a checking back until the back has held a block for at least 0.10 s. Film names the rusher the back picked up. Added six review reps across both high school hashes and preserved coverage v15 film.
 - Defensive ends and outside linebackers assigned to a tight end read his chip and release from the snap when an older rush path remains on the play. Film links the defender to the tight end at the snap and release. Added eight review reps across both high school hashes and preserved coverage v14 film.

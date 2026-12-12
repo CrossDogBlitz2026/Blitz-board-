@@ -31,7 +31,7 @@ import { mountPlaybookBackup } from "./playbook-backup-ui.js?rev=76";
 import { bookMatchup, callName, describeCall, matchupName, readCallLibrary, restoreSavedDefense, validMatchup } from "./call-library.js?rev=76";
 import { mountCallLibrary } from "./call-library-ui.js?rev=76";
 import { FIELD_ZOOMS, fieldToScreen, fieldViewport, playerMarkerRadius, screenToField } from "./board-viewport.js?rev=76";
-import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=77";
+import { closeMatchupTag, coverageLandmarks, coverageMatchups } from "./board-coverage.js?rev=78";
 import { mountGamePlan } from "./game-plan-ui.js?rev=76";
 import { analyzeMatchups } from "./analysis.js?rev=76";
 import { readOrder } from "./quarterback.js?rev=76";
@@ -1429,6 +1429,7 @@ function fieldPlayerPosition(player, team) {
 function drawCoverageLinks(setup, frame, display, radius, passCoverage) {
   const { paths, side, selected } = display;
   const focused = Boolean(frame && coverageFocus.length);
+  const markers = focused && [...frame.offense, ...frame.defense].map(pointOnScreen);
   const recorded = time >= 0 ? frame : null;
   const matchups = focused ? coverageFocus : passCoverage || recorded && paths === "all"
     ? coverageMatchups(setup, recorded, display) : [];
@@ -1446,7 +1447,7 @@ function drawCoverageLinks(setup, frame, display, radius, passCoverage) {
     const a = pointOnScreen(from);
     const b = pointOnScreen(to);
     const pair = (focused || technique === "press") && matchups.some(([d, r]) => d === defender && r === receiver);
-    const tag = focused && pair && closeMatchupTag(view, a, b, radius, setup.defense[d].label, setup.offense[r].label);
+    const tag = focused && pair && closeMatchupTag(view, a, b, radius, setup.defense[d].label, setup.offense[r].label, markers);
     if (tag) {
       drawMatchupTag(tag, a, b);
       continue;

@@ -8,10 +8,10 @@ import { applyHash } from "../dist/situation.js";
 const defense = { side: "defense", paths: "team", selected: "MIKE" };
 
 test("Film leaves a visible coverage link alone and keeps a close label inside the sideline", () => {
-  const view = { width: 360 };
-  assert.equal(closeMatchupTag(view, [90, 120], [90, 150], 10, "S", "Y"), null);
-  assert.equal(closeMatchupTag(view, [-38, 5], [-30, 9], 10, "S", "Y"), null);
-  const tag = closeMatchupTag(view, [348, 10], [351, 9], 10, "S", "Y");
+  const view = { width: 360, height: 280 };
+  assert.equal(closeMatchupTag(view, [90, 120], [90, 150], 10, "S", "Y", []), null);
+  assert.equal(closeMatchupTag(view, [-38, 5], [-30, 9], 10, "S", "Y", []), null);
+  const tag = closeMatchupTag(view, [348, 10], [351, 9], 10, "S", "Y", []);
   assert.ok(tag.y > 10 + 10 && tag.x + 27 <= view.width);
 });
 
