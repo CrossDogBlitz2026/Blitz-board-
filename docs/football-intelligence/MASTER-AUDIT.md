@@ -4,15 +4,15 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 **Missing inputs** — 01A and 01B have no located handoff or implementation record in the checkout or searched Git history. Their requirements, case counts and completion are unknown. Obtain the original versioned text before assessing them. No gaps inferred from chapter numbering.
 
-**344 requested scenarios across 70 permanent rules.** 293 have bounded pilot evidence, 10 have explicitly partial coverage and 41 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
+**344 requested scenarios across 70 permanent rules.** 293 have bounded pilot evidence, 11 have explicitly partial coverage, 2 share a reproduced failure and 38 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
 
 ## Chapter checks
 
 | Chapter | Entry and integration | Pilot evidence / partial / deferred | Open case IDs and dependency |
 |---|---|---|---|
 | 02A | Pursuit review, run-fit v12 opt-in | 39 / 0 / 1 | 40 performance and physical review. Keep v11 default. |
-| 03A | Ordinary man observation v17 carried into v18 | 9 / 2 / 25 | Partial 19, 28. Deferred 1–10, 13–18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
-| 04A | Strict QB v7 on supported passes | 36 / 0 / 4 | 25–27 depend on 03A cue controls. 30 shares a release fixture with 06A #23. |
+| 03A | Ordinary man observation v17 carried into v18 | 9 / 3 / 23 + 1 failure | Failed 1. Partial 2, 19, 28. Deferred 3–10, 13–18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
+| 04A | Strict QB v7 on supported passes | 36 / 0 / 3 + 1 failure | Failed 25. Cases 26–27 depend on 03A cue controls. 30 shares a release fixture with 06A #23. |
 | 05A | Synthetic ordinary man profiles, coverage v19 opt-in | 32 / 1 / 7 | Partial 20 contact transition. Deferred 30–32, 34–37 need participation and recovery records. No fatigue effects. |
 | 06A | Rip/Liz hooks in default v18 | 28 / 5 / 3 | Partial 8, 21, 23, 27, 35. Deferred 15, 19–20 need staged transfers or Banjo outside this install. |
 | 07A | Tools → Formation, read only | 36 / 0 / 0 | Complete handoff supersedes truncated checkpoint. Grade actual alignment and separate strength conventions before changing geometry. |
@@ -22,7 +22,7 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 ## Integrated risk and release checks
 
-- [defensiveGoal](../../dist/simulation.js#L576) still selects run processing using engine run state. This is a dependency to isolate. Comparing two unrelated stock animations cannot prove premature recognition. Pair identical delivered guard, back, mesh, alignment and own state, vary only hidden intent and compare first responsibility, goal and movement ticks. Then change one visible cue and verify a response. Preserve called blitz and explicit fits as controls. Repeat both HS hashes and seeds 0 and 27. Reuse for 04A #25 before adding counter or oscillation.
+- [Follow-up on 5c579c6](BB-FI-03A.md#mike-first-step-comparison) reproduced the shared MIKE failure on both hashes. Historical audit benchmark below predates these tests.
 - Keep [version gates](../../dist/situation.js) and pinned snapshots. Default play v6, blocking v8, coverage v18 and run-fit v11 stay unchanged. For each future change verify historical film, manual overrides, batch and worker parity, practice import, drive, backup and staff output. Individual chapter checks do not establish all cross-products.
 - 02A recorded +14.7% batch time alongside +13.9% ticks. 08A recorded +16.8% time and +11.3% per tick in its original comparison. These are historical host measurements. Repeat equal-work comparisons before any default change. No performance promotion here.
 - Review via the linked chapter walkthroughs and Practice pins. Keep two independent coaches and at least 24 held-out plays separate from tuning. Record expected assignments before outcomes, disagreements, proposed corrections and retests. Physical iPad Safari touch, Duo from Files offline and the measured 3.5 × 2 inch Team pass insert remain open across chapters.
@@ -223,8 +223,8 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 
 | Case | Requested check | Evidence status | Recorded observation |
 |---|---|---|---|
-| 1 | Inside zone versus matching play action: identical initial linebacker decisions. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
-| 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
+| 1 | Inside zone versus matching play action: identical initial linebacker decisions. | Reproduced failure | Identical visible markers, opposite first steps at tick 1. See 03A follow-up. |
+| 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Partial | Test-only possession control at ticks 36 and 42. Live integration open. |
 | 3 | Counter versus counter play action: same early pulling-guard read. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 4 | Misdirection versus true backfield flow: follow selected key philosophy. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 5 | Draw versus dropback: no advance knowledge of the draw. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
@@ -291,7 +291,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 22 | Repeated identical scan inputs. No duplicate commitment or progression advance. | Pilot evidence | No duplicate rejection or commitment. |
 | 23 | Diagnostic callback enabled versus disabled. Identical gameplay. | Pilot evidence | Same film digest and QB review as without diagnostics. |
 | 24 | Strict selected for an unsupported RPO or designed screen. Preserve existing behavior and disclose policy exclusion. | Pilot evidence | Exclusion at setup. Same events, frames, read, RPO and outcome as v6. |
-| 25 | Linebacker facing matched run/play-action observations. No premature decision divergence. | Deferred | Separate linebacker perception work. |
+| 25 | Linebacker facing matched run/play-action observations. No premature decision divergence. | Reproduced failure | Identical visible markers, opposite first steps at tick 1. See 03A follow-up. |
 | 26 | Counter with misleading backfield flow. Preserve selected guard-first or other coaching policy. | Deferred | No new selectable guard-first policy. |
 | 27 | Alternating weak flow cues followed by stable evidence. Characterize commitment and oscillation. | Deferred | No oscillation experiment in this pilot. |
 | 28 | Palms out-and-up. Preserve vertical help and appropriate reassessment. | Pilot evidence | v12 shades at 93 versus prior coverage, passes at 98 after help. No early release. |

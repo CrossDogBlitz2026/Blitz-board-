@@ -76,3 +76,20 @@ Ten pilot tests passed. Final `npm run verify` passed 68 static assets, 469 test
 The batch median rose 0.03 ms. Tail variation warrants repeated measurements before drawing a speed conclusion. Chromium 156 at 1440×900 and 390×844 and Linux WebKit 26.5 at 1024×768 imported all six pins and exported six staff cards. The downloaded HTML loaded in fresh pages with networking disabled. All six clips drew and scrubbed to .20 s. Physical iPad Safari, reopening a file from Files, paper sizing, player visibility and independent coaching grades remain unverified.
 
 Recommended next engineering task, subject to authorization, is to capture matched guard and backfield observation streams across inside zone and play action before migrating a single linebacker trigger. Keep the defense's assignment, athlete attributes, seed and alignment constant and measure the first cue, delivered observation and commitment separately.
+
+## MIKE first-step comparison
+
+At 5c579c6, [controlled tests](../../tests/linebacker-evidence.test.mjs) reproduce **two current-path violations**. The tests intentionally characterize existing film. Passing them confirms reproduction. The football requirement for identical early decisions still fails in 03A #1 and 04A #25. Case 03A #2 has only a fixture contract.
+
+First and 10 at own 30, HS left and right, seeds 0 and 27, Cover 3 MIKE with hookRight and no path. Defaults coverage 18, fit 11, blocking 8 and play 6. A Node-only loader records all 22 positions, ball, Mike speed, contact and goal immediately around the ordinary decision call before blocking. It instruments a separate module URL, restores fixture presets and checks the Inside film against the untouched module. Current markers represent visible evidence for this test. No claim about real visibility.
+
+| Pair | Equal evidence | First difference | Left hash seed 0, depth in yards |
+|---|---|---|---|
+| Inside Zone vs synthetic play action using Inside tracks and Boot timing, reads and fake | Decision 1, including guards, back, QB and ball | Tick 1, fit step vs hook drop. End-of-tick blockers already differ so no longer prefix claimed. | From 4.60, goals 4.12 vs 8.00, actual 4.538 vs 4.616. |
+| Boot vs same Boot with only fake set to zero | First nine goals and steps and decision 10 positions | Tick 10, 0.167 s, scripted bite vs hook | From 4.790, goals 3.05 vs 8.00, actual 4.705 vs 4.817. |
+
+**Control.** The fixture-only read holds unknown for an obscured mesh. Use frame 36 Inside tracks and substitute only the marker location at the QB or RB. Exact coincidence with just one represents clear possession in this synthetic drill. At delivery tick 36 or 42, move intent changes to fit on give or retain hook on retention. Retention alone does not establish a pass. No physical execution or calibration claimed. Explicit force C-right stays in the planner. A called rush follows its path with identical first ten steps across Boot flags.
+
+**Migration boundary.** Simulation initializes fits only on runs, configures coverage by pass eligibility, dispatches different flow and coverage updates, then selects the fit via isRun or a scripted bite via fake. Removing the bite alone leaves tick 1 wrong. Simply toggling isRun would also affect protection, contact and ball execution. Keep authoritative world state separate. Next isolate a versioned read for unblocked auto hook linebackers with a common pre-snap assignment and bounded delivered guard, back and possession evidence. Compare intent in shadow before enabling movement. Preserve paths, blitz, locks, explicit jobs and RPO precedence. Add equal-prefix checks on the new version and retain these old-version traces. No engine, pin or export changes here.
+
+**Verification.** On codex/practice-period-packs, local and origin started at 5c579c6. All 14 focused checks passed. npm run verify passed with 77 assets, 615 tests, zero failures or skips and 9,672 formation matchups. No runtime edits or benchmark changes. Physical iPad, offline Files, measured printing and independent coach review remain open.
