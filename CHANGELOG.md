@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Indexed nine football intelligence handoffs, scoped evidence and unresolved tests in the [master audit](docs/football-intelligence/MASTER-AUDIT.md). No gameplay change.
 - Added a [Mesh regression](docs/football-intelligence/BB-FI-09A.md#recheck-after-the-qb-pressure-follow-up) for a missed braking observation. The quarterback waits for fresh movement evidence before projecting H’s stop.
 
 - Verified delayed QB pressure with an interrupted defender track in the [Drive sack example](docs/football-intelligence/BB-FI-08A.md#recheck-after-the-mesh-pilot).

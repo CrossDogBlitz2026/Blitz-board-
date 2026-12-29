@@ -40,6 +40,8 @@ The owner deferred the hands-on checks and asked to continue development. Coach 
 
 ## 1. Football simulation accuracy
 
+**Football intelligence master audit** · [Requirements and case evidence](docs/football-intelligence/MASTER-AUDIT.md). Keep Priority 0 open. Recover missing 01A and 01B handoffs in parallel. The next engineering slice is the shared 03A #1–2 and 04A #25 linebacker run versus play-action comparison. Establish identical delivered evidence and a visible possession control before changing behavior. Follow with counter and unstable flow, then the shared 04A #30 and 06A #23 green-dog release test. Keep experimental defaults unchanged pending cost checks and independent grading.
+
 **Priority 1 · Partially implemented.** Build a coach-reviewed catalog for representative high school fronts, coverages, runs and game situations. Keep field geometry and rules explicit. HS and NFL hashes exist. Broader college and high school rules belong in separate tested profiles. Add timing distributions from licensed or coach-provided examples when available.
 
 - Start with Trips and Bunch exchanges, Empty and motion, pressure pickup, RPO conflicts and puller/run-fit timing. For each fixture record the formation, ball spot and situation, hash, called jobs, permitted keys, expected observable decision, time window and a negative control. Mirror field-sensitive cases and cover either end zone where relevant.
