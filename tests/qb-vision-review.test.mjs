@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { qbObservations } from "../dist/qb-observations.js";
 import { simulate, createPlay, STEP } from "../dist/simulation.js";
 import { applyHash, applyDriveSnap, newDrive, driveReplayOptions, OBSERVED_QB_PLAY_VERSION, PLAY_VERSION } from "../dist/situation.js";
 import { importPractice, serializePractice, setupPracticeRep, practiceReplay } from "../dist/practice.js";
@@ -49,6 +50,42 @@ test("03, 12, 14–15, 23 · pinned pressure timing, SS rotation, lane obstructi
   assert.deepEqual(e.film.reads.reads,[]);
   assert.equal(f.log[1].reason,"Strict read 2 · viable window");
   assert.equal(f.film.result.code,"incomplete");
+});
+
+test("14, 18 · a lost pressure cue cannot leak through live geometry before the recorded sack", () => {
+  const { play, replay } = script.reps[4];
+  const film = simulate(play, replay);
+  const qb = play.offense.findIndex(player => player.id === "QB");
+  const ids = play.defense.map(player => player.id);
+  const full = qbObservations(ids);
+  const interrupted = qbObservations(ids);
+  const sack = tick(film.duration);
+  assert.equal(film.result.code, "sack");
+  assert.equal(sack, 108);
+  assert.deepEqual(film.reads.pressureRead, { key: "RE", cueTick: 82, availableTick: 88 });
+
+  // Replay the same physical track twice. Suppress only the observation
+  // of RE from cue 82 through 102, then restore it before the sack.
+  for (let t = 0; t <= sack; t++) {
+    const frame = film.frames[t];
+    const defense = play.defense.map((player, i) => ({ player, pos: frame.defense[i] }));
+    full.capture(t, defense);
+    const missing = t >= 82 && t <= 102;
+    interrupted.capture(t, missing ? defense.filter(d => d.player.id !== "RE") : defense);
+    const origin = frame.offense[qb];
+    const normal = full.pocket(t, origin, play.qbResponse);
+    const lost = interrupted.pocket(t, origin, play.qbResponse);
+    assert.equal(lost.hot, false);
+    if (t < 88) {
+      assert.deepEqual(interrupted.delivered(t), full.delivered(t));
+      assert.deepEqual(lost, normal);
+    } else {
+      assert.equal(normal.hot, true);
+      assert.equal(normal.key, "RE");
+      assert.equal(lost.unknown, true);
+      assert.equal(interrupted.delivered(t), null);
+    }
+  }
 });
 
 test("24–27 · conventional passes retain installed order with no automatic high-low rule", () => {

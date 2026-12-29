@@ -2,6 +2,18 @@
 
 [Owner specification](handoffs/BB-FI-08A-CODEX.md) · [Six pinned examples](../examples/qb-vision-review.json) · [Coach instructions](../../README.md#review-qb-vision) · [Observation tests](../../tests/qb-observations.test.mjs) · [Integrated tests](../../tests/qb-vision-review.test.mjs)
 
+## Recheck after the Mesh pilot
+
+At `131be62` on `codex/practice-period-packs`, the full handoff, v8 implementation (`0a4dc32`), [07A reconciliation](BB-FI-07A.md) and six review pins were already present. The results below this section describe the original v8 checkpoint. Play v9 now installs the separate [Mesh choice](BB-FI-09A.md), and the invalid future replay test uses v10.
+
+**Cases 14 and 18.** In the [additional regression](../../tests/qb-vision-review.test.mjs), rep E supplies two identical tracks of Drive against Double A. Both use the same QB launch positions and all eleven aligned defenders. The control receives each captured frame. In the second observation stream the test omits RE during captures 82–102 and restores him at 103. Both delivered views and pressure estimates agree through tick 87. The control first reports RE hot at 88, with a 4.00 yd range. The incomplete view must stay unknown and never trigger hot through tick 108. Both assertions passed. Capture 103 would arrive at 109, after the actual recorded sack. The interruption is a test input. The pin still shows an earlier warning and zero receiver decisions. A live no-warning sack remains unverified.
+
+**07A.** Confirmed the full handoff through section 12, recorded 36-case coverage and the eight original plus eight supplemental examples. Both the formation inspector and structure tests ran alongside QB and Mesh checks. Independent review of Empty fallback rules and TE attachment, physical Safari, offline Duo from Files and the measured 3.5 × 2 inch wristband remain open.
+
+**Fresh checks.** The initial focused run passed 83 tests. After adding the interruption fixture, the integrated QB file passed 13/13. These runs overlap. `npm run verify` passed 77 asset checks, 600 tests with zero skips or failures, and 9,672 standard matchups. This follow-up changed tests and documentation only. Browser results below are from the original run.
+
+**Fresh performance.** Node 24.22.3, Linux x64. Default `npm run bench` medians in ms were 7.82 Mesh Rail, 6.32 Split Zone, 5.75 Wide Zone and 101.17 for 32 headless snaps. Host timings vary. On this same checkout, the 16-snap workload described below, alternating policies with six warmups and 30 timed batches, measured v7 at 56.24 ms for 2,632 ticks (21.37 µs/tick) and v8 at 71.56 ms for 2,760 ticks (25.93 µs/tick). The 27.2% increase exceeded the 10% investigation threshold. Repeating the eight equal-duration, same-release, same-target and same-result cases three times per batch gave 3,705 ticks each and 78.71 vs 97.29 ms (+23.6%). The adapter overhead persists even controlling for play length. Mixed process heap after GC ranged from 8.46 to 8.65 MiB across both checks. Profile capture and pocket evaluation on target hardware before broader rollout.
+
 ## Scope and checkpoint
 
 On 2026-12-12 the clean local and remote branch `codex/practice-period-packs` matched at `50ab236d6100190d2710dc696781c427eb9c3f9a`. Application 0.27.0 already had 563 passing tests, 75 static checks and 9,672 matchups. The supplied 549 count predates completion of [07A](BB-FI-07A.md). Coverage 18/19, run fit 11/12, blocking 8, default hybrid play 6 and opt-in strict 7 are unchanged. This pilot adds explicit play 8 only. No migrations, infrastructure or new dependencies.

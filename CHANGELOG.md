@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verified delayed QB pressure with an interrupted defender track in the [Drive sack example](docs/football-intelligence/BB-FI-08A.md#recheck-after-the-mesh-pilot).
+
 - Added [six Mesh review reps](README.md#review-the-mesh-crossing-window). On experimental play v9 only, H can settle in a clear corridor. Film separates H’s decision from the QB’s recognition and the result. Stock Mesh stays fixed.
 
 - Added [six QB vision reps](README.md#review-qb-vision) and opt-in play v8. Film separates delivered pressure and lane evidence from actual pressure, release and result. QB reads also opens after a v8 sack before any receiver scan. Hybrid v6 and strict v7 remain available.
