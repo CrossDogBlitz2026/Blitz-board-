@@ -2,6 +2,14 @@
 
 [Original handoff](handoffs/BB-FI-09A-CODEX.md) · [Six practice pins](../examples/mesh-choice-review.json) · [Coach walkthrough](../../README.md#review-the-mesh-crossing-window) · [Controlled tests](../../tests/mesh-choice.test.mjs) · [Film tests](../../tests/mesh-review.test.mjs)
 
+## Recheck after the QB pressure follow-up
+
+Local and remote `codex/practice-period-packs` matched at `3805592`. The complete 07A reconciliation, v8 delivered observations, v9 H choice and subsequent 08A interrupted-pressure regression were already present. This review adds an interrupted receiver observation test to the existing implementation. The original verification record follows below.
+
+**Cases 11 and 21–23.** The paired fixture uses the same 7.5 yd/s shallow cross and clearing nickel described below. H receives the gate picture at tick 26 and commits to settle in both trials. Omit only the H position captured at tick 27 from one observation stream. The QB views match through tick 32. The missing position first becomes evident at 33. The control recognizes braking at 34. The interrupted QB must have neither a confirmed choice nor an aim point at 33–36. Positions 28–31 reach him together by tick 37 and permit projection of the installed (4.5, 5) stop. All assertions passed. This models a lost sample in the observation adapter. Case 20 still requires a supported late-contact mechanism.
+
+**Current results.** 18 focused tests passed. `npm run verify` passed 77 static checks, 601 tests with no skips or failures and 9,672 standard matchups. `npm run bench` medians in ms were 8.70 Mesh Rail, 4.90 Split Zone, 6.95 Wide Zone and 129.80 for 32 headless snaps. Alternating v8 and v9 over six warmups and 30 measured batches, B–F repeated four times took 105.45 ms for 3,864 ticks vs 115.90 ms for 3,884 ticks (27.29 vs 29.84 µs/tick, +9.9% batch time). Equal-duration C/D/F repeated six times took 103.62 vs 106.60 ms over 3,576 ticks (+2.9%). Sampled post-GC process heap ranged 8.90–9.21 MiB. Device and independent review gates remain open.
+
 ## Baseline and audit
 
 2026-12-12, `codex/practice-period-packs`. The clean local and remote starting point was `0a4dc32ff0a8b4302b4b562f31cd003dae119f9e`. Version 0.27.0 already included the [full 07A reconciliation](BB-FI-07A.md) at `50ab236` with two eight-rep reviews, and [08A delivered QB geometry](BB-FI-08A.md) at `0a4dc32`. Its record reports 582 tests, 76 assets and 9,672 standard matchups. The 549 count predates both changes. Formation inspection is read-only. No 01A or 01B dependency was assumed.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a [Mesh regression](docs/football-intelligence/BB-FI-09A.md#recheck-after-the-qb-pressure-follow-up) for a missed braking observation. The quarterback waits for fresh movement evidence before projecting H’s stop.
+
 - Verified delayed QB pressure with an interrupted defender track in the [Drive sack example](docs/football-intelligence/BB-FI-08A.md#recheck-after-the-mesh-pilot).
 
 - Added [six Mesh review reps](README.md#review-the-mesh-crossing-window). On experimental play v9 only, H can settle in a clear corridor. Film separates H’s decision from the QB’s recognition and the result. Stock Mesh stays fixed.

@@ -95,7 +95,7 @@ test("16–18,38 · reject impossible stop, off-field gate, invalid movement and
 
 // A new opening at cue 20. Different private labels and samplers are poison
 // controls. Feed only measured movement, never a branch flag, to the QB.
-function paired(open, hidden) {
+function paired(open, hidden, missingTick = null) {
   const obs = qbObservations(ids,6,["H"],{...plan,end:[16,5]});
   const state = {...plan}, frames = [], reads = [];
   const receiver = { player:{label:"H"}, privateBranch:hidden };
@@ -109,14 +109,14 @@ function paired(open, hidden) {
     }));
     const d = state.decision;
     receiver.pos = d?.branch === "settle" ? settlePosition(d,plan.stop,tick) : at(tick);
-    obs.capture(tick,defense,own,samplers);
+    obs.capture(tick, defense, tick === missingTick ? null : own, samplers);
     const delivered = obs.meshCue(tick);
     readMesh(state,tick,receiver.pos,at(tick-1),true,delivered);
     obs.recognize(tick);
     const r = obs.delivered(tick).routes.H;
-    if (!r.recognition) assert.equal(r.sample,null);
+    if (r && !r.recognition) assert.equal(r.sample,null);
     frames.push({delivered,decision:state.decision?.branch});
-    reads.push({pos:r.pos,choice:r.recognition?.branch,aim:r.sample?.(tick/60+.5)});
+    reads.push({pos:r?.pos,choice:r?.recognition?.branch,aim:r?.sample?.(tick/60+.5)});
   }
   assert.equal(obs.capacity,10);
   return {frames,reads};
@@ -136,4 +136,20 @@ test("09–10,21–23,40 · opening first arrives at 26, QB needs separate evide
   assert.equal(b.reads[49].choice,undefined);
   assert.equal(b.reads[50].choice,"continue");
   assert.ok(Math.abs(b.reads[50].aim[0] - at(80)[0]) < 1e-9);
+});
+
+test("11, 21–23 · a lost braking sample delays QB recognition without changing H's choice", () => {
+  const complete = paired(true, false);
+  const interrupted = paired(true, false, 27);
+  assert.deepEqual(interrupted.reads.slice(0, 33), complete.reads.slice(0, 33));
+  assert.equal(interrupted.reads[33].pos, undefined);
+  assert.equal(complete.reads[34].choice, "settle");
+  for (let tick = 33; tick < 37; tick++) {
+    assert.equal(interrupted.frames[tick].decision, "settle");
+    assert.equal(interrupted.reads[tick].choice, undefined);
+    assert.equal(interrupted.reads[tick].aim, undefined);
+  }
+  // Four consecutive positions from ticks 28–31 first arrive together at 37.
+  assert.equal(interrupted.reads[37].choice, "settle");
+  assert.deepEqual(interrupted.reads[37].aim, plan.stop);
 });
