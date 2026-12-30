@@ -3,7 +3,23 @@
 import { pursuitLimits, stepPursuit } from "../dist/pursuit-motion.js";
 import { FIELD } from "../dist/situation.js";
 
-const point = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) ? [...p] : null;
+const point = p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [...p] : null;
+
+// A visible teammate in the flat path could be a second pickup. The
+// protection contact radius is a drill assumption, not proof of contact.
+// [] explicitly means a clear view. Omitted or malformed views are unknown.
+function pickupInPath(rb, center, teammates) {
+  if (!rb || !Array.isArray(teammates) || teammates.length > 10) return null;
+  const side = Math.sign(rb[0] - center);
+  let possible = false;
+  for (const marker of teammates) {
+    const other = point(marker);
+    if (!other) return null;
+    const dx = other[0] - rb[0];
+    if (side * dx >= 0 && Math.hypot(dx, other[1] - rb[1]) <= 1.35) possible = true;
+  }
+  return possible;
+}
 
 export function greenDogShadow({ center, pos, velocity, rushTarget, speed, ownGoal, goal, lag = 6 }) {
   if (![0, 6].includes(lag) || !point(rushTarget) || !point(pos) || !point(velocity) ||
@@ -20,13 +36,15 @@ export function greenDogShadow({ center, pos, velocity, rushTarget, speed, ownGo
       throw new RangeError("Supply every tick, including unknown samples");
     }
     last = tick;
-    ring[tick % ring.length] = { tick, rb: point(sample?.rb), qb: point(sample?.qb),
+    const back = point(sample?.rb);
+    ring[tick % ring.length] = { tick, rb: back, qb: point(sample?.qb),
+      pickup: pickupInPath(back, center, sample?.teammates),
       contact: typeof sample?.contact === "boolean" ? sample.contact : null };
     const seen = ring[(tick + 1) % ring.length];
     const rb = seen?.rb;
     let reason = "unknown";
     if (!peeled) {
-      if (!rb || seen.contact !== false) {
+      if (!rb || seen.contact !== false || seen.pickup === null) {
         prior = origin = null;
         steps = 0;
         if (seen?.contact) reason = "pickup";
@@ -41,8 +59,11 @@ export function greenDogShadow({ center, pos, velocity, rushTarget, speed, ownGo
         prior = rb;
         reason = "unconfirmed";
         if (steps >= 2 && Math.abs(rb[0] - center) - Math.abs(origin[0] - center) >= .25) {
-          peeled = true;
-          reason = "flat release";
+          if (seen.pickup) reason = "possible pickup";
+          else {
+            peeled = true;
+            reason = "flat release";
+          }
         }
       }
     } else reason = rb ? "carry" : "unknown";

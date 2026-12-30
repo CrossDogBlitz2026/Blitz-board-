@@ -149,7 +149,8 @@ function compare(rep, end, lag) {
     const { actors, contact } = read(t);
     const position = id => actors.find(a => a[0] === id).slice(1, 3);
     const rb = position("RB");
-    const row = observe(t, { rb, qb: position("QB"), contact });
+    const teammates = play.defense.filter((_, i) => i !== edge).map(p => position(p.id));
+    const row = observe(t, { rb, qb: position("QB"), contact, teammates });
     rows.push({ ...row, gap: distance(row.pos, rb) });
   }
   return rows;
@@ -192,7 +193,7 @@ function drill(lag = 0, side = 1) {
   return greenDogShadow({ center: 0, pos: [side, 0], velocity: [0, -8],
     speed: 8, ownGoal: -30, goal: 70, lag, rushTarget: [side, -7] });
 }
-const cue = (x, contact = false) => ({ rb: [x, -2], qb: [1, -7], contact });
+const cue = (x, contact = false) => ({ rb: [x, -2], qb: [1, -7], contact, teammates: [] });
 
 test("shadow peel · renewed contact, unknown and slow shuffles cannot establish release", () => {
   for (const disruption of [null, cue(1.4, true), cue(1.4, null), { rb: [NaN, 0], contact: false }]) {
@@ -238,5 +239,71 @@ test("shadow peel · matched prefix, delivery, detached diagnostics and mirrored
       b.velocity[1] = b.pos[0] = b.target[0] = NaN;
     }
     assert.ok(turned);
+  }
+});
+
+// Synthetic pair. Neither the call nor a hidden assignment is a decision
+// input. Both tracks meet the old widening rule before the pickup.
+for (const side of [-1, 1]) for (const lag of [0, 6]) {
+  test(`pickup lane · side ${side} lag ${lag} · identical steps until a block or clearance`, () => {
+    const slide = drill(lag, side), flat = drill(lag, side), open = drill(lag, side);
+    const mirrored = x => [side * x, -2];
+    const decision = 24 + lag;
+    for (let tick = 19; tick <= decision + 3; tick++) {
+      const x = 1 + .125 * (tick - 19);
+      const markers = [[side * 1.6, -.875], [side * .5, -2]];
+      const common = { qb: [side, -7], contact: false, rb: mirrored(x), teammates: markers };
+      const protection = tick < 24 ? common : { ...common, rb: mirrored(1.5), contact: true };
+      const a = slide(tick, { ...protection, isBlocking: true });
+      const b = flat(tick, { ...common, teammates: [...markers].reverse(), isBlocking: false });
+      const c = open(tick, { ...common, teammates: [] });
+      markers[0][0] = NaN;
+      assert.equal(a.job, "rush");
+      if (tick < decision) assert.deepEqual(a, b);
+      if (tick === 21 + lag) {
+        assert.equal(a.reason, "possible pickup");
+        assert.equal(c.reason, "flat release");
+      }
+      if (tick === decision) {
+        assert.equal(a.reason, "pickup");
+        assert.equal(b.observed, 24);
+        assert.equal(b.reason, "flat release");
+        assert.notDeepEqual(a.target, b.target);
+        assert.notDeepEqual(a.pos, b.pos);
+        assert.ok(b.velocity[1] < 0);
+      }
+      if (tick > decision) assert.equal(b.reason, "carry");
+    }
+  });
+}
+
+test("pickup lane · uncertain view needs new evidence and contact clears pending motion", () => {
+  for (const teammates of [undefined, null, [[NaN, 0]], Array(1), Array(11).fill([0, 0])]) {
+    const read = drill();
+    read(1, cue(1));
+    read(2, cue(1.125));
+    assert.equal(read(3, { ...cue(1.25), teammates }).reason, "unknown");
+    assert.equal(read(4, cue(1.375)).job, "rush");
+    assert.equal(read(5, cue(1.5)).job, "rush");
+    assert.equal(read(6, cue(1.625)).reason, "flat release");
+  }
+  const read = drill();
+  const lane = [[2, -2]];
+  for (let t = 1; t <= 4; t++) {
+    assert.equal(read(t, { ...cue(1 + .125 * t), teammates: lane }).job, "rush");
+  }
+  assert.equal(read(5, cue(1.5, true)).reason, "pickup");
+  assert.equal(read(6, cue(1.625)).job, "rush");
+  assert.equal(read(7, cue(1.75)).job, "rush");
+  assert.equal(read(8, cue(1.875)).reason, "flat release");
+});
+
+test("pickup lane · a teammate behind or outside contact reach does not veto a release", () => {
+  for (const [x, expected] of [[1.24, "flat release"], [1.25, "possible pickup"],
+    [2.60, "possible pickup"], [2.61, "flat release"]]) {
+    const read = drill();
+    read(1, cue(1));
+    read(2, cue(1.125));
+    assert.equal(read(3, { ...cue(1.25), teammates: [[x, -2]] }).reason, expected);
   }
 });

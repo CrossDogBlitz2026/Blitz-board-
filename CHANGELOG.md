@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Prevented an early peel in the offline [matched second pickup drill](docs/football-intelligence/BB-FI-06A.md#second-pickup-versus-flat-release). The edge waits for the back to clear a possible pickup before committing.
 - Compared [visible green-dog release and recovery](docs/football-intelligence/BB-FI-06A.md#visible-green-dog-recovery) with a second pickup and measured turning under the existing pursuit limits. Offline only.
 - Characterized [green-dog release after commitment](docs/football-intelligence/BB-FI-06A.md#green-dog-release-after-commitment) under a forced late release on both hashes. No gameplay change.
 - Compared [Counter and matched play action](docs/football-intelligence/BB-FI-03A.md#counter-and-counter-play-action) with a provisional guard-first shade. Offline hook review now covers six calls.
