@@ -4,15 +4,15 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 **Missing inputs** — 01A and 01B have no located handoff or implementation record in the checkout or searched Git history. Their requirements, case counts and completion are unknown. Obtain the original versioned text before assessing them. No gaps inferred from chapter numbering.
 
-**344 requested scenarios across 70 permanent rules.** 293 have bounded pilot evidence, 16 have explicitly partial coverage, 2 share a reproduced failure and 33 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
+**344 requested scenarios across 70 permanent rules.** 294 have bounded pilot evidence, 17 have explicitly partial coverage, 2 share a reproduced failure and 31 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
 
 ## Chapter checks
 
 | Chapter | Entry and integration | Pilot evidence / partial / deferred | Open case IDs and dependency |
 |---|---|---|---|
 | 02A | Pursuit review, run-fit v12 opt-in | 39 / 0 / 1 | 40 performance and physical review. Keep v11 default. |
-| 03A | Ordinary man observation v17 carried into v18 | 9 / 6 / 20 + 1 failure | Failed 1. Partial 2–5, 19, 28. Deferred 6–10, 13–18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
-| 04A | Strict QB v7 on supported passes | 36 / 2 / 1 + 1 failure | Failed 25. Partial 26–27 in shadow. 30 shares a release fixture with 06A #23. |
+| 03A | Ordinary man observation v17 carried into v18 | 9 / 7 / 19 + 1 failure | Failed 1. Partial 2–5, 17, 19, 28. Deferred 6–10, 13–16, 18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
+| 04A | Strict QB v7 on supported passes | 37 / 2 / 0 + 1 failure | Failed 25. Partial 26–27 in shadow. 30 shares a release fixture with 06A #23. |
 | 05A | Synthetic ordinary man profiles, coverage v19 opt-in | 32 / 1 / 7 | Partial 20 contact transition. Deferred 30–32, 34–37 need participation and recovery records. No fatigue effects. |
 | 06A | Rip/Liz hooks in default v18 | 28 / 5 / 3 | Partial 8, 21, 23, 27, 35. Deferred 15, 19–20 need staged transfers or Banjo outside this install. |
 | 07A | Tools → Formation, read only | 36 / 0 / 0 | Complete handoff supersedes truncated checkpoint. Grade actual alignment and separate strength conventions before changing geometry. |
@@ -239,7 +239,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 14 | Palms out versus out-and-up: adjust only after observable wheel evidence. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 15 | Rip/Liz seam versus fast out: distinguish releases from actual cues. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 16 | Mesh crosser versus sit: no hidden route endpoint awareness. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
-| 17 | Running back stay-in versus check-release: preserve green-dog confirmation rules. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
+| 17 | Running back stay-in versus check-release: preserve green-dog confirmation rules. | Partial | [Paired drill](BB-FI-06A.md#green-dog-release-after-commitment) Stock confirmation holds. Forced peel uses a private flag. |
 | 18 | Tight end chip-and-release versus stay-in: no premature assignment abandonment. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 19 | Identical receiver movement with different hidden authored route lengths: same decisions. | Partial | Changing only the blocking flag, only the path presence, or reversing Mike and corner iteration must preserve every read and goal. |
 | 20 | Identical observations with different offensive play names or hidden play types: same decisions. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
@@ -296,7 +296,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 27 | Alternating weak flow cues followed by stable evidence. Characterize commitment and oscillation. | Partial | [Shadow](BB-FI-03A.md#counter-and-counter-play-action) Alternating pulls need fresh confirmation. |
 | 28 | Palms out-and-up. Preserve vertical help and appropriate reassessment. | Pilot evidence | v12 shades at 93 versus prior coverage, passes at 98 after help. No early release. |
 | 29 | Green-dog check-release. Preserve observed pickup confirmation. | Pilot evidence | Rush 107 after sustained pickup. Prior branch rushed at 101. |
-| 30 | Back releases after green-dog commitment. Characterize peel and recovery behavior. | Deferred | Source peel identified. No new forced-release fixture. |
+| 30 | Back releases after green-dog commitment. Characterize peel and recovery behavior. | Pilot evidence | [Paired drill](BB-FI-06A.md#green-dog-release-after-commitment) Immediate peel and reversal measured under controlled release only. |
 | 31 | Offensive line double-team exchange. Preserve ownership until help is ready. | Pilot evidence | Hold double at 42, RG climbs at 43, Mike pickup 56. RT retains RE. |
 | 32 | Defender changes decision while moving away from target. Separate new intent from physical recovery. | Pilot evidence | Intent turns at 94. Physical reversal at 108 versus original 94. |
 | 33 | Mirrored high-school hash fixtures. Verify appropriate mirrored policy behavior. | Pilot evidence | Same reflected choice and timing. Stick 77/98, hot 77, Drive 95/116. No assumption of identical stock geometry. |
@@ -385,7 +385,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 20 | Future Banjo both-vertical or same-direction releases: explicit fallback. | Deferred | Locked-man exclusion passed in 5. Banjo and its same-direction or vertical fallback are outside this pilot. |
 | 21 | Bunch Box late wheel: preserve existing deep help. | Partial | [Box](../../tests/trips-bunch-coverage.test.mjs) kept the inside cap on switch verticals until corner help. A dedicated late Box wheel pair is deferred. |
 | 22 | Trips Poach helper occupied by a vertical: preserve cap and split logic. | Pilot evidence | Same file, Trips verticals on both hashes. Opposite safety locked on No. 1, No. 3 at 3 yards at 0.45 s and 6.7 at 0.85 s. No false handoff. Wheel split also holds 0.45 s after the split cue. |
-| 23 | Green-dog back releases: preserve existing peel rules. | Partial | [Green dog](../../tests/green-dog-check.test.mjs), both hashes. When Mike drops the edge stays on the releasing back. Confirmed pickup delays rush by at least 0.10 s. Separate post-commit peel test deferred. |
+| 23 | Green-dog back releases: preserve existing peel rules. | Partial | [Paired drill](BB-FI-06A.md#green-dog-release-after-commitment) Assignment returns on forced release. Stock pickup closes the check. |
 | 24 | Shift or motion after check: prevent stale adjustment and preserve explicit holds. | Pilot evidence | [Empty motion](../../tests/empty-motion.test.mjs), seed 27. Set RB shift updates Box at −1 s with a speed-limited nickel. Hold, live and fixed controls prevent an automatic full reset. |
 | 25 | T/E stunt exchange with reachable versus unreachable helper: preserve protection safeguards. | Pilot evidence | [T/E](../../tests/stunt-pickup.test.mjs), Verts vs Cover 3, seed 33. LG retains NT when LT is distant. Trade only within 1.35 yards in the preceding frame. LG takes the loop later. A drawn set prevents the trade. |
 | 26 | Duo down defender not controlled: no premature climb. | Pilot evidence | [Duo](../../tests/duo-blocking.test.mjs), pinned Even, Odd and Tite. Keep the double when Mike scrapes. Release on the downhill fit after the older premature climb time. Preserve shoulder control and the down defender. |

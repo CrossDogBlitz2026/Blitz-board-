@@ -114,3 +114,7 @@ The >10% difference did not persist under the paired check. An additional policy
 ### Follow-up on cases 26 and 27
 
 [Counter shadow comparisons](BB-FI-03A.md#counter-and-counter-play-action) now exercise guard-first decisions under misleading backfield movement, alternating pulls and interrupted confirmation. These offline checks narrow the historical deferrals above. Live integration and a selectable philosophy remain open.
+
+### Follow-up on case 30
+
+[Post-commit release](BB-FI-06A.md#green-dog-release-after-commitment) now characterizes immediate reassignment and abrupt redirection on both hashes under a controlled late release. This completes the characterization only. The existing check keeps a back in after pickup.

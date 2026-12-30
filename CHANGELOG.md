@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Characterized [green-dog release after commitment](docs/football-intelligence/BB-FI-06A.md#green-dog-release-after-commitment) under a forced late release on both hashes. No gameplay change.
 - Compared [Counter and matched play action](docs/football-intelligence/BB-FI-03A.md#counter-and-counter-play-action) with a provisional guard-first shade. Offline hook review now covers six calls.
 - Added an [offline QB keeper comparison](docs/football-intelligence/BB-FI-03A.md#qb-keeper-comparison) with interrupted possession, rollout and pocket drift controls. Extended the film review to 90 ticks.
 - Added a [shadow hook drop](docs/football-intelligence/BB-FI-03A.md#pass-set-comparison) from visible guard sets and QB retreat, with a matched draw control and a reproducible 256-film comparison.
