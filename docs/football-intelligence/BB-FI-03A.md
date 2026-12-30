@@ -194,3 +194,20 @@ Stay-in protection moved Y differently from tick 1. Blockers step after capture,
 This controlled hold tests the observation ring and man leverage without simulating a second blocking collision. Assignment retention alone cannot establish useful leverage or independent football accuracy. No engine or replay change.
 
 Verification passed all 29 focused tests and npm run verify (675 tests, zero failures or skips, 77 static assets and 9,672 matchups). Physical iPad, offline Files and actual-size printing checks remain open.
+
+## Delayed screen
+
+03A #6 · [Four timing tests](../../tests/delayed-screen.test.mjs) · [Six practice reps](../examples/screen-timing.json)
+
+First and 10 at own 30, both HS hashes, seeds 0 and 27, Cover 1 WILL on RB, coverage 18, fits 11, blocking 8 and play 6. The comparison uses Mesh passing logic with the Middle Screen alignment, QB and downfield paths. The back stays stationary as a route runner and the line has no escort paths. This control isolates the cues better than stock Mesh.
+
+| Comparison with matched dropback | First visible change | Defender response |
+| --- | --- | --- |
+| Middle Screen | All frames matched through tick 18. RB steps at 19. | W changes width on tick 19 at the same depth. |
+| Middle Screen with stationary RB | All frames matched through tick 33. LG releases at 34. | W still matches the control at 34. |
+
+In all four pairs of comparisons, W retained RB through tick 34. No earlier pursuit appeared. The special backManPoint rule uses current movement immediately, including velocity projection. This does not test a human recognition delay. Both backs were nonblocking, so this comparison leaves the private isBlocking check unresolved. Screen escorts can also affect hold time in other contact situations. Zone responses and other pressures remain unverified. No runtime or replay changes.
+
+Import the script in Practice and open on field. Reps 1–3 use the left hash and 4–6 the right, all pinned to seed 27. Run each, pause near 0.30 s and step one frame at a time through 0.57 s. Compare W and RB first, then the guards. The stationary screen is a timing control only. All six reimported films matched the fixture frames.
+
+Verification passed four focused cases and npm run verify (679 tests, 77 static assets, 9,672 formation matchups). Physical iPad, offline Files, measured printing and independent coaching checks remain open.

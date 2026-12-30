@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [six delayed screen review reps](docs/examples/screen-timing.json) and tested Cover 1 reactions to back movement and guard release on both hashes.
+
 - Added [12 tight end pickup reps](docs/examples/te-pickup-review.json) and checked when ends and linebackers react to Y releasing from a chip.
 
 - Prevented an early peel in the offline [matched second pickup drill](docs/football-intelligence/BB-FI-06A.md#second-pickup-versus-flat-release). The edge waits for the back to clear a possible pickup before committing.
