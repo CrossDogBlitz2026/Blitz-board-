@@ -4,14 +4,14 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 **Missing inputs** — 01A and 01B have no located handoff or implementation record in the checkout or searched Git history. Their requirements, case counts and completion are unknown. Obtain the original versioned text before assessing them. No gaps inferred from chapter numbering.
 
-**344 requested scenarios across 70 permanent rules.** 293 have bounded pilot evidence, 11 have explicitly partial coverage, 2 share a reproduced failure and 38 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
+**344 requested scenarios across 70 permanent rules.** 293 have bounded pilot evidence, 12 have explicitly partial coverage, 2 share a reproduced failure and 37 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
 
 ## Chapter checks
 
 | Chapter | Entry and integration | Pilot evidence / partial / deferred | Open case IDs and dependency |
 |---|---|---|---|
 | 02A | Pursuit review, run-fit v12 opt-in | 39 / 0 / 1 | 40 performance and physical review. Keep v11 default. |
-| 03A | Ordinary man observation v17 carried into v18 | 9 / 3 / 23 + 1 failure | Failed 1. Partial 2, 19, 28. Deferred 3–10, 13–18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
+| 03A | Ordinary man observation v17 carried into v18 | 9 / 4 / 22 + 1 failure | Failed 1. Partial 2, 5, 19, 28. Deferred 3–4, 6–10, 13–18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
 | 04A | Strict QB v7 on supported passes | 36 / 0 / 3 + 1 failure | Failed 25. Cases 26–27 depend on 03A cue controls. 30 shares a release fixture with 06A #23. |
 | 05A | Synthetic ordinary man profiles, coverage v19 opt-in | 32 / 1 / 7 | Partial 20 contact transition. Deferred 30–32, 34–37 need participation and recovery records. No fatigue effects. |
 | 06A | Rip/Liz hooks in default v18 | 28 / 5 / 3 | Partial 8, 21, 23, 27, 35. Deferred 15, 19–20 need staged transfers or Banjo outside this install. |
@@ -227,7 +227,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Partial | Offline read separates control at 36 or 42. Synchronized film confirms contact precedence. Live integration open. |
 | 3 | Counter versus counter play action: same early pulling-guard read. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 4 | Misdirection versus true backfield flow: follow selected key philosophy. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
-| 5 | Draw versus dropback: no advance knowledge of the draw. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
+| 5 | Draw versus dropback: no advance knowledge of the draw. | Partial | [Matched shadow decisions](BB-FI-03A.md#pass-set-comparison) until handoff delivery. QB keeper recognition and live integration open. |
 | 6 | Delayed screen versus ordinary pass: no premature screen pursuit. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 7 | Inside Zone Bubble RPO: no hidden RPO play-call awareness. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 8 | Zone-read give versus keep: preserve scrape-exchange assignments. | Deferred | Matched observations still needed. See 03A deferred comparisons. |

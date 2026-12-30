@@ -119,3 +119,30 @@ Run `node --test tests/linebacker-evidence.test.mjs`. Cover 3, first and 10 at o
 - Do not feed recorded later positions into live movement. Changing Mike's first step may alter later blocking. Before enabling any versioned behavior, test a visible QB retreat and pass-set cue against draw and misleading flow, define carry and recovery limits, and compare contact and hook depth with coaches. Current scope excludes general assignments, match locks, motion changes, RPO, live occlusion and collision handling. Continue to keep the iPad, offline Files and measured print gates open.
 
 **Shadow verification.** 21 focused tests passed. Full npm run verify passed with 77 static assets, 622 tests, zero failures or skips and 9,672 formation matchups. No deployed or timing-sensitive engine code changed. Local and remote matched at intake.
+
+## Pass-set comparison
+
+Continuation from bb1767f on codex/practice-period-packs. This extends the offline [automatic MIKE hook read](../../scripts/hook-shadow.mjs) only. It supersedes the Boot waiting result above. Default film and the live failures for #1 and 04A #25 remain unchanged.
+
+### Read and timing
+
+The earlier guard/back lateral disagreement persisted on Boot and Mesh even when both guards were setting. For this drill, contact, missing backfield information and unambiguous possession retain priority. Then compare current delivered coordinates with snap alignment. Require QB retreat of at least 1 yard, neither guard farther than 0.25 yard upfield and combined guard retreat of at least 0.25 yard. Two consecutive qualifying samples allow a provisional drop toward the installed hook before lateral-flow evaluation. A retreat alone cannot select it. Missing evidence interrupts confirmation. These are synthetic coaching choices, with no new RNG or physical movement.
+
+An initial 256-film sweep exposed Boot seed 17 on both hashes. Combined guard retreat fell just under 0.25 at observation 49, making Mike abandon his drop at 55 and resume at 57. Now an established drop can persist while combined retreat stays nonnegative and the other criteria still hold on consecutive samples. New evidence of a give or contact bypasses persistence. Repeating the sweep changed only these two traces, removing the interruption. The scripted signal does not establish pass certainty.
+
+### Evidence and reproduction
+
+Run `node --test tests/linebacker-evidence.test.mjs` and `node scripts/review-hook-shadow.mjs > hook.csv`. The latter replays four stock calls versus Cover 3, first and 10 at own 30, both HS hashes and seeds 0–31. It reports the first 66 ticks of intended assignments with a six-tick delay. It cannot grade changed live movement.
+
+| Scenario | First cue and result |
+|---|---|
+| Matched synthetic dropback and deceptive draw, both hashes | Same guard set and retreat from 20, drop at 21 with zero lag or 27 with six. Same decisions until only the draw shows an RB handoff at 30. First divergence at 30 or 36, fit versus continued drop. |
+| Weak and interrupted cues | Retreat 0.99, combined set 0.24, one guard too far forward or missing guard cannot justify a drop. Contact, a missing sample or skipped ticks interrupt the sequence. |
+| Boot, 64 films | First drop 43–46, maintained through 66. |
+| Mesh, 64 films | First drop 51–65, maintained through 66. |
+| RB Draw, 64 films | First fit at 54 from visible handoff at 48. These stock sets differ from Mesh. Only the synthetic pair establishes matched evidence. |
+| QB Draw, 64 films | Remains in read through 66. No early pass drop, but no positive QB run release either. |
+
+**Open work.** Scope is MIKE on the installed hook, not all defenders. The next comparison should separate a visible upfield keeper from retreat, drift and Boot with matched initial samples. Preserve hook depth until an authorized release. Grade timing with coaches before versioned live integration. No independent validation, physical Safari, offline Files or paper sign-off.
+
+**Verification.** 29 focused tests and npm run verify passed. 630 tests, zero failures or skips, 77 assets and 9,672 formation matchups. Review script reproduced all 256 comparison rows. No runtime code or replay version changes.

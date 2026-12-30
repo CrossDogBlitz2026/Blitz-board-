@@ -207,13 +207,13 @@ test("shadow · weak, incomplete or misleading keys do not confirm possession", 
 
 for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
   test(`synchronized film · contact wins over delivered handoff · ${hash} seed ${seed}`, () => {
-    function review(call) {
+    function review(call, end = 48) {
       const play = engine.createPlay(call, "cover3");
       applyHash(play, hash, "hs");
       const { frames } = baseline(play, { seed });
       const index = play.defense.findIndex(p => p.id === "MIKE");
       const observe = reader(play, 6);
-      return frames.slice(0, 49).map((frame, tick) => {
+      return frames.slice(0, end + 1).map((frame, tick) => {
         if (!tick) return null;
         const keys = Object.fromEntries(play.offense.map((p, i) => [p.id.toLowerCase(), frame.offense[i]]));
         return observe(tick, { ...keys, ball: frame.ball }, frame.blocks.some(pair => pair[1] === index));
@@ -226,6 +226,105 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     assert.equal(run[42].observed, 36);
     assert.equal(run[42].job, seed ? "fit" : "contact");
     assert.equal(run[43].goal, null);
-    assert.ok(review("boot").slice(1).every(d => d.job === "read"));
+    for (const [call, first] of [["boot", seed ? 46 : 44], ["mesh", seed ? 65 : 52]]) {
+      const film = review(call, 66);
+      assert.ok(film.slice(1, first).every(d => d.job === "read"));
+      assert.equal(film[first - 1].reason, "unconfirmed guard set");
+      assert.equal(film[first].observed, first - 6);
+      assert.ok(film.slice(first).every(d => d.job === "drop"));
+    }
+    const draw = review("rbDraw", 66);
+    assert.ok(draw.slice(1, 54).every(d => d.job === "read"));
+    assert.equal(draw[54].observed, 48);
+    assert.equal(draw[54].job, "fit");
+    assert.ok(review("qbDraw", 66).slice(1).every(d => d.job === "read"));
+  });
+}
+
+// Deliberately make a draw look like a dropback. Stock tracks differ.
+function setKeys(play, retreat = 1, depth = .25) {
+  const at = (id, dx, dy) => {
+    const p = play.offense.find(p => p.id === id);
+    return [p.x + dx, p.y + dy];
+  };
+  return { qb: at("QB", 0, -retreat), rb: at("RB", -.75, 0),
+    lg: at("LG", .75, -depth), rg: at("RG", .75, -depth) };
+}
+
+for (const hash of ["left", "right"]) for (const lag of [0, 6]) {
+  test(`delivered dropback and deceptive draw · ${hash} lag ${lag}`, () => {
+    const play = engine.createPlay("mesh", "cover3");
+    applyHash(play, hash, "hs");
+    const pass = reader(play, lag), draw = reader(play, lag);
+    const keys = setKeys(play);
+    const hook = engine.zonePoint(play.defense.find(p => p.id === "MIKE"));
+    for (let tick = 1; tick <= 30 + lag; tick++) {
+      const sample = tick < 20 ? setKeys(play, 0, 0) : keys;
+      const a = pass(tick, { ...sample, ball: sample.qb });
+      const b = draw(tick, { ...sample, ball: tick >= 30 ? sample.rb : sample.qb });
+      if (tick < 30 + lag) assert.deepEqual(a, b);
+      if (tick < 21 + lag) assert.equal(a.job, "read");
+      else {
+        assert.equal(a.job, "drop");
+        assert.deepEqual(a.goal, hook);
+      }
+      if (tick === 30 + lag) {
+        assert.equal(b.observed, 30);
+        assert.equal(b.previous, "drop");
+        assert.equal(b.job, "fit");
+        assert.notDeepEqual(b.goal, hook);
+      }
+    }
+  });
+}
+
+test("drop requires consecutive delivered sets, fresh evidence and no contact", () => {
+  const play = engine.createPlay("mesh", "cover3");
+  const read = reader(play, 0);
+  const set = setKeys(play);
+  for (const weak of [setKeys(play, .99), setKeys(play, 1, .12),
+    { ...set, rg: [3, 0], lg: [-2, -1.5] }, { ...set, lg: null }]) {
+    const next = reader(play, 0);
+    assert.equal(next(1, weak).job, "read");
+    assert.equal(next(2, weak).job, "read");
+  }
+  assert.equal(read(1, set).job, "read");
+  assert.equal(read(3, set).job, "read");
+  assert.equal(read(4, set, true).job, "contact");
+  assert.equal(read(5, set).job, "read");
+  assert.equal(read(6, set).job, "drop");
+  assert.equal(read(7, { ...set, qb: null }).job, "read");
+  assert.equal(read(8, set).job, "read");
+  assert.equal(read(9, set).job, "drop");
+  assert.equal(read(10, setKeys(play, 0, 0)).job, "read");
+});
+
+test("a level pocket sustains a confirmed drop only while fresh", () => {
+  const play = engine.createPlay("mesh", "cover3");
+  const read = reader(play, 0);
+  const set = setKeys(play), level = setKeys(play, 1, 0);
+  assert.equal(read(1, level).job, "read");
+  assert.equal(read(2, set).job, "read");
+  assert.equal(read(3, set).job, "drop");
+  assert.equal(read(4, level).job, "drop");
+  assert.equal(read(6, level).job, "read");
+  assert.equal(read(7, set).job, "read");
+  assert.equal(read(8, set).job, "drop");
+  assert.equal(read(9, setKeys(play, 1, -.1)).job, "read");
+});
+
+for (const hash of ["left", "right"]) {
+  test(`Boot seed 17 · guard depth dip at 49 does not abandon hook at 55 · ${hash}`, () => {
+    const play = engine.createPlay("boot", "cover3");
+    applyHash(play, hash, "hs");
+    const observe = reader(play, 6);
+    const { frames } = baseline(play, { seed: 17 });
+    const mike = play.defense.findIndex(p => p.id === "MIKE");
+    for (let tick = 1; tick <= 66; tick++) {
+      const frame = frames[tick];
+      const keys = Object.fromEntries(play.offense.map((p, i) => [p.id.toLowerCase(), frame.offense[i]]));
+      const intent = observe(tick, { ...keys, ball: frame.ball }, frame.blocks.some(pair => pair[1] === mike));
+      assert.equal(intent.job, tick < 44 ? "read" : "drop");
+    }
   });
 }

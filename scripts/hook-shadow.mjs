@@ -17,6 +17,7 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
   if (!start || !fit || !hook || ![0, 6].includes(lag)) throw new RangeError("Invalid hook drill");
   const snap = snapshot(alignment, 0);
   const ring = new Array(lag + 1);
+  let setTick = null;
   let last = 0, meshTick = null, previous = "read";
 
   return function observe(tick, keys, blocked = false) {
@@ -45,6 +46,21 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
     if (converged && same(ball, qb)) return intent("retain hook", "QB with ball after convergence", hook);
 
     if (!lg || !rg || !snap.lg || !snap.rg || !snap.rb) return intent("read", "missing key");
+    // A retreat plus two guards setting in the pocket suggests a drop.
+    // Confirm on consecutive delivered frames. A draw can show this too.
+    if (!snap.qb) return intent("read", "missing QB alignment");
+    const retreat = snap.qb[1] - qb[1];
+    const lgSet = snap.lg[1] - lg[1], rgSet = snap.rg[1] - rg[1];
+    // Once confirmed, a level pocket can sustain a drop. Never carry a
+    // weaker cue across a missed sample, contact, or contrary possession.
+    const holding = previous === "drop" && setTick === seen.tick - 1;
+    const set = retreat >= 1 && Math.min(lgSet, rgSet) >= -.25 && lgSet + rgSet >= (holding ? 0 : .25);
+    if (set) {
+      const confirmed = setTick === seen.tick - 1;
+      setTick = seen.tick;
+      if (confirmed) return intent("drop", "QB retreat and sustained guard set", hook);
+      return intent("read", "unconfirmed guard set");
+    }
     const left = lg[0] - snap.lg[0], right = rg[0] - snap.rg[0];
     // Same paired guard step threshold as runCue, never proof of a handoff.
     if (left * right > 0 && Math.abs(left + right) >= 1.18) {
