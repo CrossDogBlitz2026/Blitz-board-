@@ -388,3 +388,88 @@ test("QB possession chain resets on interrupted evidence, reversal and contact",
     assert.notEqual(step(9, -2.1).job, "fit");
   }
 });
+
+for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
+  for (const [call, side] of [["counter", -1], ["counterRight", 1]]) {
+    test(`guard-first · ${call} vs matched fake · ${hash} seed ${seed}`, () => {
+      const play = engine.createPlay(call, "cover3");
+      applyHash(play, hash, "hs");
+      const { frames } = baseline(play, { seed });
+      const index = play.defense.findIndex(p => p.id === "MIKE");
+      const mike = play.defense[index];
+      const keyAt = tick => Object.fromEntries(play.offense.map((p, i) =>
+        [p.id.toLowerCase(), frames[tick].offense[i]]));
+      const first = keyAt(0);
+      const puller = side === 1 ? "lg" : "rg";
+      const at = keyAt(24);
+      assert.ok((at[puller][0] - first[puller][0]) * side >= .95);
+      assert.ok((at.rb[0] - first.rb[0]) * side <= -.5);
+      assert.deepEqual(frames[36].ball, keyAt(36).rb);
+      for (const lag of [0, 6]) {
+        const give = reader(play, lag), fake = reader(play, lag);
+        for (let tick = 1; tick <= 37 + lag; tick++) {
+          const frame = frames[tick], keys = keyAt(tick);
+          const blocked = frame.blocks.some(pair => pair[1] === index);
+          const a = give(tick, { ...keys, ball: frame.ball }, blocked);
+          // Only possession changes at 36. Stop before divergent movement
+          // would require a new world simulation.
+          const b = fake(tick, { ...keys, ball: tick < 36 ? frame.ball : keys.qb }, blocked);
+          if (tick < 36 + lag) {
+            assert.deepEqual(a, b);
+            if (tick < 16 + lag) assert.equal(a.job, "read");
+            else {
+              assert.equal(a.job, "shuffle");
+              assert.deepEqual(a.goal, [mike.x + side * .22, mike.y]);
+              if (tick === 24 + lag) assert.equal(a.reason, "pull against back flow");
+            }
+          } else {
+            assert.equal(a.job, "fit");
+            assert.equal(a.reason, "visible give");
+            assert.notEqual(b.job, "fit");
+            if (tick === 37 + lag) assert.equal(b.job, "retain hook");
+          }
+        }
+      }
+    });
+  }
+}
+
+test("guard-first · opposing and agreeing backs change the explanation, not the shade", () => {
+  const play = engine.createPlay("counter", "cover3");
+  const positions = Object.fromEntries(play.offense.map(p => [p.id.toLowerCase(), [p.x, p.y]]));
+  const [x, y] = positions.rg;
+  const [bx, by] = positions.rb;
+  const shade = dx => {
+    const read = reader(play, 0);
+    const keys = { ...positions, rg: [x - 1, y - .6], rb: [bx + dx, by] };
+    read(1, keys);
+    return read(2, keys);
+  };
+  const against = shade(.75), withFlow = shade(-.75);
+  assert.equal(against.reason, "pull against back flow");
+  assert.equal(withFlow.reason, "pull with back flow");
+  assert.deepEqual(against.goal, withFlow.goal);
+  assert.equal(against.job, "shuffle");
+});
+
+test("guard-first · weak, alternating and interrupted pulls require fresh confirmation", () => {
+  const play = engine.createPlay("counter", "cover3");
+  const read = reader(play, 0);
+  const keys = Object.fromEntries(play.offense.map(p => [p.id.toLowerCase(), [p.x, p.y]]));
+  const [x, y] = keys.lg, [u, v] = keys.rg;
+  const left = { ...keys, rg: [u - 1, v - .6] };
+  const right = { ...keys, lg: [x + 1, y - .6] };
+  const shallow = { ...keys, lg: [x + 1, y - .50] };
+  const narrow = { ...keys, rg: [u - .94, v - .6] };
+  const ambiguous = { ...left, lg: right.lg };
+  const sequence = [shallow, shallow, narrow, narrow, left, right, left, right, ambiguous,
+    right, { ...right, rg: null }, right];
+  sequence.forEach((sample, i) => assert.equal(read(i + 1, sample).job, "read"));
+  assert.equal(read(13, right, true).job, "contact");
+  assert.equal(read(14, right).job, "read");
+  assert.equal(read(16, right).job, "read");
+  assert.equal(read(17, right).job, "shuffle");
+  assert.equal(read(18, left).job, "read");
+  assert.equal(read(19, left).job, "shuffle");
+  assert.equal(read(20, { ...left, ball: left.rb }).job, "fit");
+});

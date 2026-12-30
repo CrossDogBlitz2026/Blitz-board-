@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compared [Counter and matched play action](docs/football-intelligence/BB-FI-03A.md#counter-and-counter-play-action) with a provisional guard-first shade. Offline hook review now covers six calls.
 - Added an [offline QB keeper comparison](docs/football-intelligence/BB-FI-03A.md#qb-keeper-comparison) with interrupted possession, rollout and pocket drift controls. Extended the film review to 90 ticks.
 - Added a [shadow hook drop](docs/football-intelligence/BB-FI-03A.md#pass-set-comparison) from visible guard sets and QB retreat, with a matched draw control and a reproducible 256-film comparison.
 - Compared a [shared linebacker read](docs/football-intelligence/BB-FI-03A.md#shared-hook-shadow-read) with live goals and synchronized contact on both hashes. Offline experiment only.

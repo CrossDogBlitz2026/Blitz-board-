@@ -110,3 +110,7 @@ The >10% difference did not persist under the paired check. An additional policy
 ### Follow-up on case 25
 
 [Shared MIKE read](BB-FI-03A.md#shared-hook-shadow-read) now compares delivered keys with the original decisions. Matched initial intents pass in shadow. The live case remains open. No QB policy changed.
+
+### Follow-up on cases 26 and 27
+
+[Counter shadow comparisons](BB-FI-03A.md#counter-and-counter-play-action) now exercise guard-first decisions under misleading backfield movement, alternating pulls and interrupted confirmation. These offline checks narrow the historical deferrals above. Live integration and a selectable philosophy remain open.

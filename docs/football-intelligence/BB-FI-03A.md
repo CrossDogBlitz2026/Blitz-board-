@@ -160,3 +160,23 @@ Starting at 9235757 on codex/practice-period-packs, this follow-up supersedes th
 **Limits.** Thresholds are synthetic. Repeated marker coincidence assumes perfect visibility. A fast climb into a throw may draw a false step. The model does not decide when to pursue beyond the fit or guarantee a tackle. The comparisons use recorded positions that would change if Mike actually moved differently. Keep the live #1 and 04A #25 failures open. Before live integration grade timing, physical recovery, assignment priority and contact with coaches. Physical Safari, offline Files and measured wristband gates remain open.
 
 **Verification.** 34 focused checks passed. npm run verify passed with 635 tests, zero failures or skips, 77 assets and 9,672 matchups. Repeated CSV matched byte for byte. Compared with the prior review, all 192 non-keeper intent sequences matched through tick 66.
+
+## Counter and counter play action
+
+Starting at cb4d0ec on codex/practice-period-packs. [Offline read](../../scripts/hook-shadow.mjs) · [Focused checks](../../tests/linebacker-evidence.test.mjs). This is one guard-first interpretation for automatic Cover 3 hookRight MIKE. The live runCue already detects pulls. The shadow comparison previously left Mike reading through the pull. Only the shadow now makes this provisional lateral adjustment.
+
+**Policy.** Physical contact, visible possession and sustained pass-set checks retain precedence. Use delivered displacement from snap. Reuse runCue's more than 0.50 yard retreat and at least 0.95 lateral yards, narrowed to LG moving right or RG moving left. If both guards retreat over 0.50, withhold a pull decision. Two consecutive qualifying observations on the same side permit a single 0.22-yard lateral target from alignment. Neither successive samples nor a back moving the opposite way increase that distance. A back displaced at least 0.5 yard labels agreement or conflict. It cannot confirm possession. These are drill assumptions. One previous side and timestamp suffice. Skips, contact and missing samples break confirmation.
+
+**Controlled comparison.** Run `node --test tests/linebacker-evidence.test.mjs`. First and 10 at own 30, both high school hashes, both Counter directions, seeds 0 and 27. For the synthetic play fake reuse actual offensive tracks and change only the ball marker from observed tick 36 to coincide with the QB. Stop at delivered observation 37. No claim that two stock animations have the same keys.
+
+| Case | Evidence and result |
+|---|---|
+| 03A #3 | Identical targets through observation 35. Shade at 16 or 22 with zero or six ticks of delay. First differing intent at 36 or 42. Visible give selects assigned gap. Fake withholds fit and retains hook by 37 or 43. This isolates the read, without new ball physics. |
+| 03A #4 and 04A #26 | Both stock back tracks oppose the pull at observation 24. Controlled agreeing and opposing backs produce distinct evidence labels and the same lateral goal. The guard-first philosophy is fixed for this experiment. |
+| 04A #27 | Shallow, narrow, alternating, ambiguous and interrupted pulls stay unconfirmed. After a skipped sample, right cues at 16 and 17 permit shade at 17. Opposite cue at 18 cancels, 19 confirms left, visible give at 20 supersedes it. No global commitment rule. |
+
+**Stock review.** Run `node scripts/review-hook-shadow.mjs > hook.csv`. Six calls, both hashes, seeds 0–31, six-tick delay, through tick 90. All 256 previous rows remained identical. In 128 additional Counter films the first shuffle is at 21–23 and fit at 42. Recorded block contact supersedes intent at 44 on Counter left and 50 on Counter right. This is evidence of limited time to execute. The reader cannot establish whether a changed live defender would reach the gap or encounter identical contact.
+
+All four cases remain partial pending integrated decisions. No production module, save, replay or version changes. No independent coaching or physical device sign-off. Retain the existing release gates.
+
+**Verification.** 44 focused checks passed. npm run verify passed with 645 tests, no failures or skips, 77 static assets and 9,672 formation matchups. Compared 384 distinct review rows with the 256-row baseline.

@@ -27,6 +27,6 @@ function review(hash, seed, call) {
 console.log("HS hash,Seed,Offense,First drop intent (tick),First fit intent (tick),Intent changes through tick 90 (shadow only)");
 for (const hash of ["left", "right"]) {
   for (let seed = 0; seed < 32; seed++) {
-    for (const call of ["mesh", "boot", "rbDraw", "qbDraw"]) console.log(review(hash, seed, call).join(","));
+    for (const call of ["mesh", "boot", "rbDraw", "qbDraw", "counter", "counterRight"]) console.log(review(hash, seed, call).join(","));
   }
 }

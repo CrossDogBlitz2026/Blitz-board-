@@ -17,6 +17,7 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
   if (!start || !fit || !hook || ![0, 6].includes(lag)) throw new RangeError("Invalid hook drill");
   const snap = snapshot(alignment, 0);
   const ring = new Array(lag + 1);
+  let pullTick = null, pullSide = 0;
   let setTick = null, lastQB = null, upfieldSteps = 0;
   let last = 0, meshTick = null, previous = "read";
 
@@ -77,6 +78,21 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
       return intent("read", "unconfirmed guard set");
     }
     const left = lg[0] - snap.lg[0], right = rg[0] - snap.rg[0];
+    // Guard-first drill. Reuse runCue depth/width, narrowed to one guard
+    // crossing inward behind a partner who has not also retreated.
+    const fromLeft = lgSet > .50 && left >= .95;
+    const fromRight = rgSet > .50 && right <= -.95;
+    if (fromLeft || fromRight) {
+      if (lgSet > .50 && rgSet > .50) return intent("read", "ambiguous guard depth");
+      const side = fromLeft ? 1 : -1;
+      const confirmed = pullSide === side && pullTick === seen.tick - 1;
+      pullSide = side;
+      pullTick = seen.tick;
+      if (!confirmed) return intent("read", "unconfirmed pull");
+      const back = (rb[0] - snap.rb[0]) * side;
+      const reason = back <= -.5 ? "pull against back flow" : back >= .5 ? "pull with back flow" : "pull alone";
+      return intent("shuffle", reason, [start[0] + side * .22, start[1]]);
+    }
     // Same paired guard step threshold as runCue, never proof of a handoff.
     if (left * right > 0 && Math.abs(left + right) >= 1.18) {
       const back = rb[0] - snap.rb[0];
