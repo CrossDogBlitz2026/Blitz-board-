@@ -232,3 +232,24 @@ In simulation.js, hasPassRoutes enables live coverage reads and contact for RPOs
 Import through Practice → Script settings and sharing → Import script. Open on field and run. Compare each odd rep with the next even rep near 0.28 s. Left hash comes first, then right. Cover 3 precedes Overload on each hash. Inspect FS depth separately from throw success.
 
 Verification passed eight characterization tests and npm run verify (687 tests, 77 static assets, 9,672 formation matchups). The causal requirement remains failed. Independent coaching review, physical iPad, offline Files and measured printing remain open.
+
+## Bubble post shadow
+
+[Offline rule](../../scripts/bubble-post-shadow.mjs) · [Regression tests](../../tests/bubble-post-shadow.test.mjs) · [Practice controls](../examples/bubble-first-step.json)
+
+Run `node --test tests/bubble-post-shadow.test.mjs`. Reuse the eight pinned setups above with seeds 0 and 27. Only FS on automatic deep middle cap is supported. Decline incompatible assignments including fixed alignment, drawn paths, man, pole, explicit match, gap and run jobs. No random draws. The read receives detached H, QB, RB and ball coordinates with a tick. It never receives the play call, match links, future tracks, RPO review or carrier flag. Assume all four markers are visible. Retain at most eight samples including the previous one.
+
+Start at the installed post landmark. Use the middle third and the existing vertical projection thresholds for H alone (depth at least −0.95 yd, projected depth 4.35 yd, projection 0.33 s capped at 3.1 yd, upfield speed above both 2.4 yd/s and 72% of lateral speed). Protect over H if he rises inside that lane. The drill does not distribute other threats. For support require two consecutive observations of ball within 0.25 yd of RB and RB at least 1.5 yd from QB with increasing RB depth. Shade behind the back within the middle third at original FS depth. This remains deep support. No tackle, actual movement, full possession adjudication or permanent assignment transfer is simulated. These synthetic thresholds and the six-tick delivery delay require grading.
+
+| Check | Result through tick 70 |
+|---|---|
+| All matched pairs, both HS hashes | Identical available inputs through tick 17. Different ball drawing at 18 never suffices. Identical delayed intentions through 51. |
+| H release | Left hash caps at tick 36 (seed 27) or 38 (seed 0). Right hash H stays outside the middle third. |
+| Cover 3 | Both give. Instructions agree through 70. |
+| Overload | First allowed difference at 52. Give shades behind RB using observations 45 and 46. Pull keeps protecting H or the post. |
+| Zero-delay control | Every delayed instruction equals the immediate one six ticks earlier. Support first possible at 46 on these films. |
+| Interrupted evidence | Skipped and missing samples cannot confirm possession. Recovery requires consecutive evidence. Input and output mutations do not change stored samples. |
+
+For coach review compare reps 3–4 and 7–8 around 0.60 and 0.87 s. Practice still shows historical movement. Check whether a delayed fake with the same apparent ball proximity could wrongly release deep help before considering gameplay. Test renewed separation and competing seams. No live engine, physics, serialization or version change. 03A #7 remains a live failure.
+
+Verification passed 10 focused cases and npm run verify (697 tests, 77 static assets and 9,672 formation matchups). Independent coach grading and physical iPad, offline Files and print checks remain outstanding.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tested an [offline free safety read](docs/football-intelligence/BB-FI-03A.md#bubble-post-shadow) against matched gives and bubble pulls on both hashes. Live film remains unchanged.
+
 - Reproduced premature secondary movement against Inside Zone Bubble on both hashes. Added [eight practice reps](docs/examples/bubble-first-step.json) for comparison. Live behavior remains unchanged.
 
 - Added [six delayed screen review reps](docs/examples/screen-timing.json) and tested Cover 1 reactions to back movement and guard release on both hashes.

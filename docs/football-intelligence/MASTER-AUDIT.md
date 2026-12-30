@@ -229,7 +229,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 4 | Misdirection versus true backfield flow: follow selected key philosophy. | Partial | [Shadow](BB-FI-03A.md#counter-and-counter-play-action) Guard-first shade survives opposing back flow. |
 | 5 | Draw versus dropback: no advance knowledge of the draw. | Partial | [Matched shadow decisions](BB-FI-03A.md#pass-set-comparison) until handoff delivery. [QB keeper](BB-FI-03A.md#qb-keeper-comparison) tested against rollout and drift in shadow. Live integration open. |
 | 6 | Delayed screen versus ordinary pass: no premature screen pursuit. | Pilot evidence | [Delayed screen](BB-FI-03A.md#delayed-screen) covers Cover 1 WILL on RB. |
-| 7 | Inside Zone Bubble RPO: no hidden RPO play-call awareness. | Reproduced failure | [Bubble first step](BB-FI-03A.md#bubble-first-step) splits secondary movement at tick 1. |
+| 7 | Inside Zone Bubble RPO: no hidden RPO play-call awareness. | Reproduced failure | [Bubble first step](BB-FI-03A.md#bubble-first-step) splits secondary movement at tick 1. [FS shadow](BB-FI-03A.md#bubble-post-shadow) passes the paired comparison offline only. |
 | 8 | Zone-read give versus keep: preserve scrape-exchange assignments. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 9 | Glance RPO: no defensive reaction solely from an internal run/pass state change. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 10 | Delayed blitz versus play action: preserve the selected rush timing and triggers. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
