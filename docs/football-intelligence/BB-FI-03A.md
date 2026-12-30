@@ -55,7 +55,7 @@ Ticks are 1/60 s. The six-rep file uses seed 27, Gun Doubles Four Verticals, Cov
 - 1–6, 10, 23–24 require synchronized guard, back, draw, delayed screen, misdirection, possession and play-action cues across subsystems.
 - 7–9 require defensive traces through matched RPO and option meshes. Existing give/keep, scrape and pass decisions have regression coverage.
 - 13–16 and 26 require controlled zone eligibility, wheel, seam, sit and teammate delivery histories. Existing match and exchange tests ran.
-- 17–18 and 27 have existing green-dog, edge TE, chip, drawn-step and run-role controls. The pilot's stay-in/release pair omits a chip. Full causal comparisons under those overrides remain open.
+- 17 and 27 have existing green-dog, edge TE, chip, drawn-step and run-role controls. The pilot's stay-in/release pair omits a chip. Full causal comparisons under those overrides remain open.
 - 20 requires common observation delivery across distinct hidden play types. 21–22 require receiver-independent ball tracks. 33–34 require isolating future sampling from observed projections and testing QB estimates under changed defensive intent. Case 19 covers ordinary man only. Case 28 covers rule iteration, not the entire physics loop.
 
 ## Coach walkthrough
@@ -180,3 +180,17 @@ Starting at cb4d0ec on codex/practice-period-packs. [Offline read](../../scripts
 All four cases remain partial pending integrated decisions. No production module, save, replay or version changes. No independent coaching or physical device sign-off. Retain the existing release gates.
 
 **Verification.** 44 focused checks passed. npm run verify passed with 645 tests, no failures or skips, 77 static assets and 9,672 formation matchups. Compared 384 distinct review rows with the 256-row baseline.
+
+## Chip or stay in
+
+03A #18 · [Regression tests](../../tests/te-pickup.test.mjs) · [12 playable pins](../examples/te-pickup-review.json)
+
+Import the script through Practice → Script settings and sharing → Import script. Open on field and run each rep. Compare quick chip, firm chip and stay-in in each group of three. Watch Y and the man defender from 0.25 to 0.50 seconds. Reps 1–6 use the left HS hash, 7–12 the right. Each hash starts with a 4–3 end and then a 3–4 outside linebacker.
+
+Wing Chip Sail, first and 10 at own 30, coverage 18, run fits 11, blocking 8, play 6. Pins use seed 27. Tests also use 0. All 24 films retained man responsibility for Y up to the throw. At 60 Hz the two chips made contact on tick 4 and released on ticks 14 and 28. Y first moved differently at tick 15. Neither intent nor defender position diverged until tick 22 for ends and 26 for linebackers, exactly when the sample arrived.
+
+Stay-in protection moved Y differently from tick 1. Blockers step after capture, while route runners step before it. The defender first moved differently at tick 8 or 12. To isolate the hidden assignment, the controlled test also held Y at his tick 14 location through tick 60 versus replaying his quick release. Both tracks produced identical reads with the blocking flag on or off. Intent separated between tracks only at tick 22 or 26.
+
+This controlled hold tests the observation ring and man leverage without simulating a second blocking collision. Assignment retention alone cannot establish useful leverage or independent football accuracy. No engine or replay change.
+
+Verification passed all 29 focused tests and npm run verify (675 tests, zero failures or skips, 77 static assets and 9,672 matchups). Physical iPad, offline Files and actual-size printing checks remain open.

@@ -4,14 +4,14 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 **Missing inputs** — 01A and 01B have no located handoff or implementation record in the checkout or searched Git history. Their requirements, case counts and completion are unknown. Obtain the original versioned text before assessing them. No gaps inferred from chapter numbering.
 
-**344 requested scenarios across 70 permanent rules.** 294 have bounded pilot evidence, 17 have explicitly partial coverage, 2 share a reproduced failure and 31 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
+**344 requested scenarios across 70 permanent rules.** 295 have bounded pilot evidence, 17 have explicitly partial coverage, 2 share a reproduced failure and 30 are deferred, including one deferred performance acceptance. These counts describe the chapter records. Cases can overlap, share a fixture or include preservation checks. They do not count independent passes. The scenario index keeps grouped evidence together under each relevant ID. Historical measurements and rejected version numbers refer to their original checkpoints. Later versions supersede earlier import limits.
 
 ## Chapter checks
 
 | Chapter | Entry and integration | Pilot evidence / partial / deferred | Open case IDs and dependency |
 |---|---|---|---|
 | 02A | Pursuit review, run-fit v12 opt-in | 39 / 0 / 1 | 40 performance and physical review. Keep v11 default. |
-| 03A | Ordinary man observation v17 carried into v18 | 9 / 7 / 19 + 1 failure | Failed 1. Partial 2–5, 17, 19, 28. Deferred 6–10, 13–16, 18, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
+| 03A | Ordinary man observation v17 carried into v18 | 10 / 7 / 18 + 1 failure | Failed 1. Partial 2–5, 17, 19, 28. Deferred 6–10, 13–16, 20–24, 26–27, 33–34. Need controlled evidence across run, match, pass and override paths. |
 | 04A | Strict QB v7 on supported passes | 37 / 2 / 0 + 1 failure | Failed 25. Partial 26–27 in shadow. 30 shares a release fixture with 06A #23. |
 | 05A | Synthetic ordinary man profiles, coverage v19 opt-in | 32 / 1 / 7 | Partial 20 contact transition. Deferred 30–32, 34–37 need participation and recovery records. No fatigue effects. |
 | 06A | Rip/Liz hooks in default v18 | 28 / 5 / 3 | Partial 8, 21, 23, 27, 35. Deferred 15, 19–20 need staged transfers or Banjo outside this install. |
@@ -240,7 +240,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 15 | Rip/Liz seam versus fast out: distinguish releases from actual cues. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 16 | Mesh crosser versus sit: no hidden route endpoint awareness. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 17 | Running back stay-in versus check-release: preserve green-dog confirmation rules. | Partial | [Paired drill](BB-FI-06A.md#green-dog-release-after-commitment) Stock confirmation holds. [Offline recovery](BB-FI-06A.md#visible-green-dog-recovery) uses delivered evidence. [Matched second pickup](BB-FI-06A.md#second-pickup-versus-flat-release) stays in rush. Forced live peel still sees a private flag. |
-| 18 | Tight end chip-and-release versus stay-in: no premature assignment abandonment. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
+| 18 | Tight end chip-and-release versus stay-in: no premature assignment abandonment. | Pilot evidence | [Chip or stay in](BB-FI-03A.md#chip-or-stay-in) covers ordinary man tracking. |
 | 19 | Identical receiver movement with different hidden authored route lengths: same decisions. | Partial | Changing only the blocking flag, only the path presence, or reversing Mike and corner iteration must preserve every read and goal. |
 | 20 | Identical observations with different offensive play names or hidden play types: same decisions. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 21 | Identical QB actions before passes to different receivers: no premature target recognition. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
