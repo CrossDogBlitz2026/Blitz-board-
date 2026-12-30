@@ -22,7 +22,7 @@ Evidence snapshot for **codex/practice-period-packs**, application 0.27.0 at **8
 
 ## Integrated risk and release checks
 
-- [Follow-up on 5c579c6](BB-FI-03A.md#mike-first-step-comparison) reproduced the shared MIKE failure on both hashes. Historical audit benchmark below predates these tests.
+- [Follow-up on 5c579c6](BB-FI-03A.md#mike-first-step-comparison) reproduced the shared MIKE failure on both hashes. [Shadow comparison](BB-FI-03A.md#shared-hook-shadow-read) preserves equal prefixes and tests contact at delivery. Live failures remain open. Historical audit benchmark below predates these tests.
 - Keep [version gates](../../dist/situation.js) and pinned snapshots. Default play v6, blocking v8, coverage v18 and run-fit v11 stay unchanged. For each future change verify historical film, manual overrides, batch and worker parity, practice import, drive, backup and staff output. Individual chapter checks do not establish all cross-products.
 - 02A recorded +14.7% batch time alongside +13.9% ticks. 08A recorded +16.8% time and +11.3% per tick in its original comparison. These are historical host measurements. Repeat equal-work comparisons before any default change. No performance promotion here.
 - Review via the linked chapter walkthroughs and Practice pins. Keep two independent coaches and at least 24 held-out plays separate from tuning. Record expected assignments before outcomes, disagreements, proposed corrections and retests. Physical iPad Safari touch, Duo from Files offline and the measured 3.5 × 2 inch Team pass insert remain open across chapters.
@@ -224,7 +224,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | Case | Requested check | Evidence status | Recorded observation |
 |---|---|---|---|
 | 1 | Inside zone versus matching play action: identical initial linebacker decisions. | Reproduced failure | Identical visible markers, opposite first steps at tick 1. See 03A follow-up. |
-| 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Partial | Test-only possession control at ticks 36 and 42. Live integration open. |
+| 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Partial | Offline read separates control at 36 or 42. Synchronized film confirms contact precedence. Live integration open. |
 | 3 | Counter versus counter play action: same early pulling-guard read. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 4 | Misdirection versus true backfield flow: follow selected key philosophy. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 5 | Draw versus dropback: no advance knowledge of the draw. | Deferred | Matched observations still needed. See 03A deferred comparisons. |

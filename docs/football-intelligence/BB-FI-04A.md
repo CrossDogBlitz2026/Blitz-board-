@@ -106,3 +106,7 @@ Three alternating baseline/current pairs of `npm run bench` on the same host pro
 The >10% difference did not persist under the paired check. An additional policy comparison used the six review setups, each run five times per batch with frames disabled, alternating v6/v7 for six warmups and 30 measured batches. Median across three runs was 51.37 ms hybrid and 53.87 ms strict (+4.9%) for 30 reps. Simulated ticks per batch were 5,220 and 5,255. Post-GC heap samples ranged from 8.62 to 8.82 MiB. These short host checks do not establish peak memory, long-session stability or iPad performance.
 
 **Next recommended check.** Have an independent high school coordinator grade Y Cross priority, Stick hot authorization and the two Drive decisions without seeing the outcome first. Record disagreements about the key, timing, conversion estimate or physical result separately. Keep the pilot opt-in pending that review and the existing device gates.
+
+### Follow-up on case 25
+
+[Shared MIKE read](BB-FI-03A.md#shared-hook-shadow-read) now compares delivered keys with the original decisions. Matched initial intents pass in shadow. The live case remains open. No QB policy changed.

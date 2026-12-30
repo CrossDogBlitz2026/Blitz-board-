@@ -1,3 +1,4 @@
+import { hookShadow } from "../scripts/hook-shadow.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registerHooks } from "node:module";
@@ -43,6 +44,22 @@ function sample(play, seed, preset) {
   }
 }
 
+function reader(play, lag) {
+  const mike = play.defense.find(p => p.id === "MIKE");
+  const job = runFitPlan(play).jobs.get(mike.id);
+  const snap = Object.fromEntries(play.offense.map(p => [p.id.toLowerCase(), [p.x, p.y]]));
+  return hookShadow(mike, { role: job.role, fit: fitLandmark(job), hook: engine.zonePoint(mike) }, snap, lag);
+}
+
+function comparePrefix(play, decisions, lag) {
+  const observe = reader(play, lag);
+  return decisions.map(({ visible }) => {
+    const keys = Object.fromEntries(visible.offense.map(([id, x, y]) => [id.toLowerCase(), [x, y]]));
+    // Ball is one phase behind here. Only synchronized film can establish possession.
+    return observe(visible.tick, keys, visible.blocked);
+  });
+}
+
 for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
   test(`v11 characterization · MIKE sees identical first keys but steps differently · ${hash} seed ${seed}`, () => {
     const play = engine.createPlay("inside", "cover3");
@@ -59,6 +76,11 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     assert.equal(a.visible.blocked, false);
     assert.deepEqual(a.visible, b.visible);
     assert.notDeepEqual(a.goal, b.goal);
+    for (const lag of [0, 6]) {
+      const prefix = 1 + lag;
+      assert.deepEqual(comparePrefix(play, run.decisions, lag).slice(0, prefix),
+        comparePrefix(play, action.decisions, lag).slice(0, prefix));
+    }
     assert.deepEqual(run.steps[0], action.steps[0]);
     assert.ok(run.steps[1][1] < run.steps[0][1]);
     assert.ok(action.steps[1][1] > action.steps[0][1]);
@@ -76,16 +98,10 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     assert.notDeepEqual(fake.decisions[9].goal, plain.decisions[9].goal);
     assert.deepEqual(fake.steps.slice(0, 10), plain.steps.slice(0, 10));
     assert.notDeepEqual(fake.steps[10], plain.steps[10]);
+    for (const lag of [0, 6]) {
+      assert.deepEqual(comparePrefix(play, fake.decisions, lag), comparePrefix(play, plain.decisions, lag));
+    }
   });
-}
-
-// Proposed policy contract only. A delivered ball marker coincident with
-// exactly one player represents explicit, unobscured possession in this drill.
-// Neither a QB keep nor a guard step alone confirms a pass.
-function possessionRead(keys, installed) {
-  const owns = point => keys?.ball?.every((x, i) => x === point[i]);
-  if (!keys || !keys.ball || owns(keys.rb) === owns(keys.qb)) return { job: "read", goal: installed.start };
-  return owns(keys.rb) ? { job: "fit", goal: installed.fit } : { job: "retain hook", goal: installed.hook };
 }
 
 for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
@@ -93,26 +109,32 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     const play = engine.createPlay("inside", "cover3");
     applyHash(play, hash, "hs");
     const film = baseline(play, { seed });
-    const mike = play.defense.find(p => p.id === "MIKE");
-    const job = runFitPlan(play).jobs.get(mike.id);
-    const installed = { start: [mike.x, mike.y], fit: fitLandmark(job), hook: engine.zonePoint(mike) };
-    const frame = film.frames[36];
-    const at = id => frame.offense[play.offense.findIndex(p => p.id === id)];
-    const keys = { rb: at("RB"), qb: at("QB"), guards: [at("LG"), at("RG")] };
-    assert.deepEqual(frame.ball, keys.rb);
-    assert.notDeepEqual(keys.rb, keys.qb);
+    const keys = tick => {
+      const frame = film.frames[tick];
+      return Object.fromEntries(play.offense.map((p, i) => [p.id.toLowerCase(), frame.offense[i]]));
+    };
+    const mesh = keys(36);
+    assert.deepEqual(film.frames[36].ball, mesh.rb);
+    assert.notDeepEqual(mesh.rb, mesh.qb);
     for (const lag of [0, 6]) {
       const delivery = 36 + lag;
-      const sequence = ball => Array.from({ length: delivery + 1 }, (_, tick) =>
-        possessionRead(tick < delivery ? undefined : { ...keys, ball }, installed));
-      const give = sequence(frame.ball), keep = sequence(keys.qb);
-      assert.deepEqual(give.slice(0, delivery), keep.slice(0, delivery));
-      assert.equal(give[delivery - 1].job, "read");
-      assert.equal(give[delivery].job, "fit");
-      assert.equal(keep[delivery].job, "retain hook");
-      assert.notDeepEqual(give[delivery].goal, keep[delivery].goal);
-      assert.equal(sequence(null)[delivery].job, "read");
-      assert.equal(possessionRead({ ...keys, ball: keys.rb, qb: keys.rb }, installed).job, "read");
+      const sequence = cue => {
+        const observe = reader(play, lag);
+        return Array.from({ length: delivery }, (_, index) => {
+          const tick = index + 1;
+          return observe(tick, tick === 36 ? { ...mesh, ...cue } : keys(tick));
+        });
+      };
+      const give = sequence({ ball: mesh.rb }), keep = sequence({ ball: mesh.qb });
+      assert.deepEqual(give.slice(0, -1), keep.slice(0, -1));
+      assert.ok(give.slice(0, -1).every(d => ["read", "shuffle"].includes(d.job)));
+      assert.equal(give.at(-1).observed, 36);
+      assert.equal(give.at(-1).available, delivery);
+      assert.equal(give.at(-1).job, "fit");
+      assert.equal(keep.at(-1).job, "retain hook");
+      assert.notDeepEqual(give.at(-1).goal, keep.at(-1).goal);
+      assert.equal(sequence({}).at(-1).job, "read");
+      assert.equal(sequence({ ball: mesh.rb, qb: mesh.rb }).at(-1).job, "read");
     }
   });
 }
@@ -124,6 +146,7 @@ for (const hash of ["left", "right"]) {
     const mike = play.defense.find(p => p.id === "MIKE");
     Object.assign(mike, { runRole: "force", runGap: "cRight" });
     const fit = runFitPlan(play).jobs.get(mike.id);
+    assert.equal(reader(play, 6), null);
     assert.equal(fit.role, "force");
     assert.equal(fit.gap, "cRight");
     const boot = engine.createPlay("boot", "cover3");
@@ -131,11 +154,78 @@ for (const hash of ["left", "right"]) {
     const rush = boot.defense.find(p => p.id === "MIKE");
     const point = [rush.x, rush.y - 2];
     Object.assign(rush, { kind: "blitz", delay: 0, path: [point] });
+    assert.equal(reader(boot, 6), null);
     const preset = engine.OFFENSIVE_CALLS.boot;
     const fake = sample(boot, 27, preset);
     const plain = sample(boot, 27, { ...preset, fake: 0 });
     assert.deepEqual(fake.decisions[0].goal, point);
     assert.deepEqual(fake.decisions, plain.decisions);
     assert.deepEqual(fake.steps, plain.steps);
+  });
+}
+
+for (const direction of [-1, 1]) {
+  test(`shadow · paired guard step and back flow ${direction} remain tentative`, () => {
+    const play = engine.createPlay("inside", "cover3");
+    const mike = play.defense.find(p => p.id === "MIKE");
+    const move = (id, dx) => {
+      const p = play.offense.find(p => p.id === id);
+      return [p.x + direction * dx, p.y];
+    };
+    const keys = { lg: move("LG", .65), rg: move("RG", .65), rb: move("RB", .55), qb: move("QB", 0) };
+    const observe = reader(play, 6);
+    for (let tick = 1; tick < 20; tick++) observe(tick, null);
+    observe(20, keys);
+    keys.rb[0] = move("RB", -.55)[0];
+    for (let tick = 21; tick < 26; tick++) assert.equal(observe(tick, keys).job, "read");
+    const first = observe(26, keys);
+    assert.equal(first.job, "shuffle");
+    assert.equal(first.observed, 20);
+    assert.deepEqual(first.goal, [mike.x + direction * .22, mike.y]);
+    first.goal[0] = NaN;
+    const next = observe(27, keys);
+    assert.equal(next.previous, "shuffle");
+    assert.equal(next.reason, "conflicting flow");
+    assert.deepEqual(next.goal, [mike.x, mike.y]);
+    assert.equal(observe(28, keys, true).goal, null);
+    assert.equal(observe(101, keys).observed, null);
+    assert.throws(() => observe(101, keys), RangeError);
+  });
+}
+
+test("shadow · weak, incomplete or misleading keys do not confirm possession", () => {
+  const play = engine.createPlay("inside", "cover3");
+  const observe = reader(play, 0);
+  const keys = { lg: [-1, -1], rg: [2.45, -.35], rb: [-2, -5], qb: [0, -5], ball: [0, -5] };
+  assert.equal(observe(1, keys).job, "read");
+  assert.equal(observe(2, { ...keys, ball: null, rg: [NaN, 0] }).reason, "missing key");
+  assert.equal(observe(3, { ...keys, qb: null }).reason, "missing backfield");
+  assert.throws(() => reader(play, 1), RangeError);
+  play.defense.find(p => p.id === "MIKE").path = [[2, 4]];
+  assert.equal(reader(play, 6), null);
+});
+
+for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
+  test(`synchronized film · contact wins over delivered handoff · ${hash} seed ${seed}`, () => {
+    function review(call) {
+      const play = engine.createPlay(call, "cover3");
+      applyHash(play, hash, "hs");
+      const { frames } = baseline(play, { seed });
+      const index = play.defense.findIndex(p => p.id === "MIKE");
+      const observe = reader(play, 6);
+      return frames.slice(0, 49).map((frame, tick) => {
+        if (!tick) return null;
+        const keys = Object.fromEntries(play.offense.map((p, i) => [p.id.toLowerCase(), frame.offense[i]]));
+        return observe(tick, { ...keys, ball: frame.ball }, frame.blocks.some(pair => pair[1] === index));
+      });
+    }
+    const run = review("inside");
+    assert.equal(run.findIndex(d => d?.job === "shuffle"), 25);
+    assert.equal(run[25].observed, 19);
+    assert.ok(run.slice(1, 42).every(d => d.job !== "fit"));
+    assert.equal(run[42].observed, 36);
+    assert.equal(run[42].job, seed ? "fit" : "contact");
+    assert.equal(run[43].goal, null);
+    assert.ok(review("boot").slice(1).every(d => d.job === "read"));
   });
 }

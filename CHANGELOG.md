@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compared a [shared linebacker read](docs/football-intelligence/BB-FI-03A.md#shared-hook-shadow-read) with live goals and synchronized contact on both hashes. Offline experiment only.
 - Reproduced [premature MIKE decisions](docs/football-intelligence/BB-FI-03A.md#mike-first-step-comparison) with matched markers on both hashes. Test-only characterization, gameplay unchanged.
 - Indexed nine football intelligence handoffs, scoped evidence and unresolved tests in the [master audit](docs/football-intelligence/MASTER-AUDIT.md). No gameplay change.
 - Added a [Mesh regression](docs/football-intelligence/BB-FI-09A.md#recheck-after-the-qb-pressure-follow-up) for a missed braking observation. The quarterback waits for fresh movement evidence before projecting H’s stop.

@@ -93,3 +93,29 @@ First and 10 at own 30, HS left and right, seeds 0 and 27, Cover 3 MIKE with hoo
 **Migration boundary.** Simulation initializes fits only on runs, configures coverage by pass eligibility, dispatches different flow and coverage updates, then selects the fit via isRun or a scripted bite via fake. Removing the bite alone leaves tick 1 wrong. Simply toggling isRun would also affect protection, contact and ball execution. Keep authoritative world state separate. Next isolate a versioned read for unblocked auto hook linebackers with a common pre-snap assignment and bounded delivered guard, back and possession evidence. Compare intent in shadow before enabling movement. Preserve paths, blitz, locks, explicit jobs and RPO precedence. Add equal-prefix checks on the new version and retain these old-version traces. No engine, pin or export changes here.
 
 **Verification.** On codex/practice-period-packs, local and origin started at 5c579c6. All 14 focused checks passed. npm run verify passed with 77 assets, 615 tests, zero failures or skips and 9,672 formation matchups. No runtime edits or benchmark changes. Physical iPad, offline Files, measured printing and independent coach review remain open.
+
+## Shared hook shadow read
+
+Starting checkpoint fc2dd08 on codex/practice-period-packs. [Offline read](../../scripts/hook-shadow.mjs) · [Reproduce with the linebacker tests](../../tests/linebacker-evidence.test.mjs). This supersedes the single-sample possession stub. No production caller. **Live failures remain** in 03A #1 and 04A #25. 03A #2 has controlled and synchronized film evidence only.
+
+One reader per snap for the fixed Cover 3 auto hookRight MIKE gap fixture. The caller supplies own landmarks, snap alignment, current visible LG, RG, RB, QB and optional ball coordinates, tick and current physical contact. The reader copies only permitted points into a one- or seven-slot ring. No call type, fake flag, carrier ID, route samples, future block state or RNG. Out-of-order ticks reject. Skipped samples stay unknown. Contact suppresses the target immediately. The pre-block probe withholds the older ball position. Synchronized film uses same-frame ball and player positions.
+
+The read reports observation, delivery and evaluation ticks, previous and current job, reason and detached intended target. The read landmark is the starting spot. A shuffle changes that landmark once relative to alignment. This is a proposed intent, with no actual movement integration, no persistence tuning and no independent validation.
+
+| Evidence | Installed drill assumption |
+|---|---|
+| Both guards step the same way with combined lateral displacement at least 1.18 yd from snap | Existing runCue threshold. Require RB displacement of at least 0.5 yd in that direction before shading 0.22 yd laterally. Opposing flow cancels the shade. A pull alone cannot confirm run. |
+| Unique visible ball marker at RB | Aim for the installed fit landmark. Missing or coincident backfield markers cannot establish possession. |
+| Unique marker at QB with preceding delivered QB/RB separation at most 2.5 yd | Retain hook as a provisional response. This is not proof of a pass. Snap possession alone is insufficient. |
+| Zero or six ticks of delivery delay | Synthetic comparisons at 60 Hz, with no added reaction timer. Marker coincidence assumes clear visibility and exact coordinates. Neither this nor the distance thresholds are calibrated. |
+
+### Reproduction and limits
+
+Run `node --test tests/linebacker-evidence.test.mjs`. Cover 3, first and 10 at own 30, both HS hashes, seeds 0 and 27 unless noted.
+
+- The synthetic Inside pair has identical first visible keys. Shadow goals agree through 1 + delay. The live targets differ at tick 1. Boot flag controls agree in shadow for all ten recorded ticks while live targets separate at 10. These tests compare equal prefixes only.
+- In the controlled Inside possession pair, withhold the ball until 36 and change only the visible ball marker then. First differing intents occur at 36 or 42 according to lag. A hidden or overlapping ball permits no confirmed fit. Opposing lateral controls introduce matching movement at 20, shuffle at 26 and withdraw at 27 when conflicting evidence arrives. Missing, mutated, stale and repeated samples and manual assignments have separate checks.
+- In actual synchronized Inside film, the first matching flow cue at 19 delivers at 25. The give at 36 delivers at 42. Seed 0 is blocked at 42. Seed 27 gets one fit intent before contact at 43. Both hashes agree. Stock Boot remains reading through 48. This is a limitation. The absence of a fake flag cannot supply a positive drop key.
+- Do not feed recorded later positions into live movement. Changing Mike's first step may alter later blocking. Before enabling any versioned behavior, test a visible QB retreat and pass-set cue against draw and misleading flow, define carry and recovery limits, and compare contact and hook depth with coaches. Current scope excludes general assignments, match locks, motion changes, RPO, live occlusion and collision handling. Continue to keep the iPad, offline Files and measured print gates open.
+
+**Shadow verification.** 21 focused tests passed. Full npm run verify passed with 77 static assets, 622 tests, zero failures or skips and 9,672 formation matchups. No deployed or timing-sensitive engine code changed. Local and remote matched at intake.

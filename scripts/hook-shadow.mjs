@@ -1,0 +1,59 @@
+// Offline comparison only. Inputs are own landmarks and observed coordinates.
+// No play, opponent assignments, future tracks, RNG or live movement writes.
+const point = p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+  ? [p[0], p[1]] : null;
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+function snapshot(keys, tick) {
+  return { tick, lg: point(keys?.lg), rg: point(keys?.rg), rb: point(keys?.rb),
+    qb: point(keys?.qb), ball: point(keys?.ball) };
+}
+
+export function hookShadow(mike, landmarks, alignment, lag = 6) {
+  if (mike?.id !== "MIKE" || mike.kind !== "zone" || mike.zone !== "hookRight"
+    || mike.path?.length || (mike.runRole && mike.runRole !== "auto") || mike.runGap
+    || landmarks?.role !== "gap") return null;
+  const start = point([mike.x, mike.y]), fit = point(landmarks.fit), hook = point(landmarks.hook);
+  if (!start || !fit || !hook || ![0, 6].includes(lag)) throw new RangeError("Invalid hook drill");
+  const snap = snapshot(alignment, 0);
+  const ring = new Array(lag + 1);
+  let last = 0, meshTick = null, previous = "read";
+
+  return function observe(tick, keys, blocked = false) {
+    if (!Number.isSafeInteger(tick) || tick <= last) throw new RangeError("Expected increasing tick");
+    last = tick;
+    ring[tick % ring.length] = snapshot(keys, tick);
+    const sample = ring[(tick + 1) % ring.length];
+    const seen = sample?.tick === tick - lag ? sample : null;
+    function intent(job, reason, goal = start) {
+      const result = { id: "MIKE", tick, observed: seen?.tick ?? null,
+        available: seen ? seen.tick + lag : null, previous, job, reason, goal: goal?.slice() ?? null };
+      previous = job;
+      return result;
+    }
+    if (blocked) return intent("contact", "defer to block", null);
+    if (!seen) return intent("read", "awaiting sample");
+    const { lg, rg, rb, qb, ball } = seen;
+    if (!rb || !qb) return intent("read", "missing backfield");
+    // Require observed convergence before treating QB possession as retention.
+    // Coincidence is a marker convention for synchronized film only.
+    const separation = Math.hypot(rb[0] - qb[0], rb[1] - qb[1]);
+    const converged = meshTick === seen.tick - 1;
+    if (separation <= 2.5) meshTick = seen.tick;
+    if (same(rb, qb)) return intent("read", "obscured mesh");
+    if (same(ball, rb)) return intent("fit", "visible give", fit);
+    if (converged && same(ball, qb)) return intent("retain hook", "QB with ball after convergence", hook);
+
+    if (!lg || !rg || !snap.lg || !snap.rg || !snap.rb) return intent("read", "missing key");
+    const left = lg[0] - snap.lg[0], right = rg[0] - snap.rg[0];
+    // Same paired guard step threshold as runCue, never proof of a handoff.
+    if (left * right > 0 && Math.abs(left + right) >= 1.18) {
+      const back = rb[0] - snap.rb[0];
+      if (Math.abs(back) >= .5) {
+        if (left * back < 0) return intent("read", "conflicting flow");
+        return intent("shuffle", "guards and back agree", [start[0] + Math.sign(back) * .22, start[1]]);
+      }
+    }
+    return intent("read", "inconclusive keys");
+  };
+}
