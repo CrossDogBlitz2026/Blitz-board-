@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reproduced premature secondary movement against Inside Zone Bubble on both hashes. Added [eight practice reps](docs/examples/bubble-first-step.json) for comparison. Live behavior remains unchanged.
+
 - Added [six delayed screen review reps](docs/examples/screen-timing.json) and tested Cover 1 reactions to back movement and guard release on both hashes.
 
 - Added [12 tight end pickup reps](docs/examples/te-pickup-review.json) and checked when ends and linebackers react to Y releasing from a chip.

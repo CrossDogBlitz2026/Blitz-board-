@@ -211,3 +211,24 @@ In all four pairs of comparisons, W retained RB through tick 34. No earlier purs
 Import the script in Practice and open on field. Reps 1–3 use the left hash and 4–6 the right, all pinned to seed 27. Run each, pause near 0.30 s and step one frame at a time through 0.57 s. Compare W and RB first, then the guards. The stationary screen is a timing control only. All six reimported films matched the fixture frames.
 
 Verification passed four focused cases and npm run verify (679 tests, 77 static assets, 9,672 formation matchups). Physical iPad, offline Files, measured printing and independent coaching checks remain open.
+
+## Bubble first step
+
+**03A #7 fails on the current engine.** [Eight paired tests](../../tests/bubble-first-step.test.mjs) preserve the reproduced v6 behavior for replay compatibility. [Eight practice reps](../examples/bubble-first-step.json) pin seed 27. Tests also run seed 0. First and 10 at own 35 on both HS hashes, coverage 18, fits 11, blocking 8.
+
+Each pair uses the same personnel, paths, assignments and initial coordinates. The control gives on Trips Right Inside with the Bubble setup retained. Only the offensive call ID changes. The test compares actual offense and ball coordinates every frame through tick 17. On Overload, internal match links already differ at snap. They are diagnostic metadata unavailable as a visible offensive key.
+
+| Evidence at 60 Hz | Cover 3 | Overload |
+|---|---|---|
+| First defender movement difference, tick 1 | FS, both corners, nickel and SS | FS, both corners and nickel |
+| FS depth gained by tick 17, left / right, seed 27 | 1.05 / 1.07 yd on RPO | 0.93 / 0.98 yd on RPO |
+| First ball difference, tick 18 | Mesh animation | Mesh animation |
+| RPO decision, tick 36 | Give | Pull |
+
+FS held his initial depth on every control. The expected invariant is equal first steps until relevant evidence differs. This establishes a premature response to the play type. It does not establish foreknowledge of the eventual quarterback decision. The different ball animation also precludes treating the full mesh as identical.
+
+In simulation.js, hasPassRoutes enables live coverage reads and contact for RPOs. Before the decision, defensiveGoal routes ordinary runs to runFitGoal while fitsDuringMesh excludes these defensive backs on the bubble. observeRpo runs after defender movement. Changing the world flag or forcing all players to fit could break actual coverage and contact. Preserve historical dispatch. Next compare FS intent offline using the same deep assignment, observed releases and mesh evidence on both calls. Require equal intent through tick 17, a later observable positive control and preserved manual assignments before considering a versioned live change.
+
+Import through Practice → Script settings and sharing → Import script. Open on field and run. Compare each odd rep with the next even rep near 0.28 s. Left hash comes first, then right. Cover 3 precedes Overload on each hash. Inspect FS depth separately from throw success.
+
+Verification passed eight characterization tests and npm run verify (687 tests, 77 static assets, 9,672 formation matchups). The causal requirement remains failed. Independent coaching review, physical iPad, offline Files and measured printing remain open.
