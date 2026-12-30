@@ -116,3 +116,25 @@ At 829c82b on codex/practice-period-packs, [the existing pins](../examples/green
 **Scope.** 04A #30 now has a reproducible characterization. 06A #23 remains partial for live applicability. 03A #17 still needs a delivered release cue. Next compare a shadow peel based on visible back movement and sustained disengagement against a stationary back and a new pickup. Assess redirection independently before authorizing a new live protection choice. No change to installed check rules, archived film or physical release gates.
 
 **Verification.** 18 focused checks passed including ten new cases. npm run verify passed with 655 tests, no failures or skips, 77 static assets and 9,672 formation matchups. No runtime change or independent coach validation.
+
+## Visible green-dog recovery
+
+At d5fdbdd on codex/practice-period-packs, the [offline recovery drill](../../scripts/green-dog-shadow.mjs) now compares the late-release intervention above with continued protection. See [tests](../../tests/green-dog-peel.test.mjs). Reproduce with `node --test tests/green-dog*.test.mjs`. No application, practice pin, stock check closure or replay version changed.
+
+**Scope and assumptions.** One already committed rush OLB (DT slot) keyed to RB. Start from recorded position, realized velocity, rush target and speed at tick 108, before forced disengagement at 109. Only detached QB and RB coordinates and visible RB contact are delivered, with zero or six ticks of delay. Contact is modeled as visible based on the observed block pairing. No access to the back's protection flag, planned route, expiry or future possession. Missing observations are explicit. One or seven slots plus a prior point, anchor and saturated count bound memory.
+
+**Decision.** While free of contact, require at least two consecutive predominantly outward intervals at 2 yd/s or more and at least 0.25 yd of net widening from the start of that sequence. Movement toward the center, a slow step, missing information or another pickup resets confirmation. A confirmed peel restores the back responsibility once, even if later evidence goes missing. Aim 0.42 yd inside and 0.72 yd above the delivered back marker, borrowing existing back-man offsets. No prediction of the future route. These settings describe a flat-release experiment, not universal key techniques. A back moving laterally to a new pickup can still fool it.
+
+**Execution.** Reuse BB-FI-02A stepPursuit, default pursuitLimits, 60 Hz and situation field bounds. Preserve current velocity across the decision. This is an isolated free-space projection against recorded tracks. No feedback into contact, QB choices or ball flight. The caller must end at edge contact, scramble, throw or dead ball. Ownership, direction and separation are measured separately.
+
+| Comparison | Observed result |
+|---|---|
+| Synthetic mirrored tracks | Back starts moving at tick 20. Equal decisions and positions against stationary control through 20 + delay, peel at 21 or 27. Actual motion is still toward the pocket then, reversing later within the 65-tick drill. Hidden flag and returned trace mutations have no effect. |
+| Missing sample, renewed pickup, invalid point, slow drift | No premature peel. Fresh displacement is required after interruption. |
+| Left HS hash, seed 33 | QB throws at 113 before sufficient release movement. No peel through 112 at either lag. |
+| Right HS hash, seed 33 | Release cue at 115, peel at 115 or 121. At 126 the rusher is still traveling toward the QB end at 2.14 or 4.75 yd/s. RB separation 1.73 or 2.10 yd. Stop before throw at 127. |
+| Continued protection | Neither hash peels. Right-side renewed contact at 111 is delivered at 111 or 117. |
+
+**Remaining limits.** Live defensive logic still sees the private flag in the forced intervention. No automatic live peel change is authorized by these examples. Crossing the formation, vertical release, changing targets after a peel, concealment and short-lived lateral protection slides require more evidence. Keep independent coach, iPad Safari, offline Files and measured print checks open.
+
+**Verification.** 24 focused checks passed. npm run verify passed with 661 tests, no failures or skips, 77 assets and 9,672 matchups. No runtime performance or physical device claim.

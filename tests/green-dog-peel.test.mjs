@@ -1,3 +1,5 @@
+import { greenDogShadow } from "../scripts/green-dog-shadow.mjs";
+import { gameSituation } from "../dist/situation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,15 +37,15 @@ const hooks = registerHooks({
         snapped.set("RB", makeSampler({ x: carrier.pos[0], y: carrier.pos[1] },
           carrier.player.path, carrier.speed, time));
       }
-      if (tick >= 100 && tick <= 113) {
+      if (tick >= 100 && tick <= 126) {
         const actors = [...offense, ...defense].map(a =>
           [a.player.id, ...a.pos, ...(a.velocity || []), a.blocked?.blocker.player.id]);
         drill.reads.push({ tick, actors, ball: [...ball], rushing: dogs[0].greenDog,
-          protecting: carrier.isBlocking });
+          protecting: carrier.isBlocking, contact: defense.some(d => d.blocked?.blocker === carrier) });
       }
     `);
     before("const profile = experiment?.actors.get(defender);", `
-      if (tick >= 100 && tick <= 113 && defender === dogs[0]) {
+      if (tick >= 100 && tick <= 126 && defender === dogs[0]) {
         Object.assign(drill.reads.at(-1), { goal: [...goal], rushingAfter: !!defender.greenDog,
           from: [...defender.pos], budget: defender.speed * STEP * burst });
       }
@@ -131,3 +133,110 @@ for (const hash of ["left", "right"]) {
     });
   }
 }
+
+// Start after commitment, from actual position and velocity before tick 109.
+// Stop before the original throw. This is not a resimulation of pass outcomes.
+function compare(rep, end, lag) {
+  const { read, play, film, edge } = rep;
+  const { ownGoal, goal } = gameSituation(play);
+  const pos = film.frames[108].defense[edge];
+  const velocity = pos.map((x, i) => (x - film.frames[107].defense[edge][i]) / STEP);
+  const center = play.offense.find(p => p.id === "C").x;
+  const observe = greenDogShadow({ pos, velocity, center, ownGoal, goal, lag,
+    speed: read(108).budget / STEP, rushTarget: read(108).goal });
+  const rows = [];
+  for (let t = 109; t <= end; t++) {
+    const { actors, contact } = read(t);
+    const position = id => actors.find(a => a[0] === id).slice(1, 3);
+    const rb = position("RB");
+    const row = observe(t, { rb, qb: position("QB"), contact });
+    rows.push({ ...row, gap: distance(row.pos, rb) });
+  }
+  return rows;
+}
+
+for (const hash of ["left", "right"]) {
+  const release = scenario(hash, "release");
+  const stay = scenario(hash, "stay");
+  const end = hash === "left" ? 112 : 126;
+  for (const lag of [0, 6]) {
+    test(`shadow peel · ${hash} lag ${lag} · possession of the assignment precedes recovery`, () => {
+      const free = compare(release, end, lag);
+      const held = compare(stay, end, lag);
+      assert.equal(tickOf(release.film.events.find(e => e.text.startsWith("QB released"))), end + 1);
+      assert.ok(held.every(row => row.job === "rush"));
+      assert.equal(release.read(109).protecting, false);
+      assert.equal(stay.read(109).protecting, true);
+      assert.deepEqual(free[0], held[0]);
+      const first = free.find(row => row.job === "peel");
+      if (hash === "left") {
+        assert.equal(first, undefined);
+        return;
+      }
+      assert.equal(held.find(r => r.reason === "pickup").tick, 111 + lag);
+      assert.equal(first.tick, 115 + lag);
+      assert.equal(first.observed, 115);
+      assert.equal(free.filter(r => r.reason === "flat release").length, 1);
+      for (const [i, row] of free.entries()) {
+        if (row.tick < first.tick) assert.deepEqual(row.pos, held[i].pos);
+        else assert.equal(row.job, "peel");
+      }
+      assert.ok(first.velocity[1] < 0);
+      assert.ok(free.at(-1).velocity[1] < 0);
+      assert.ok(free.at(-1).gap > first.gap);
+    });
+  }
+}
+
+function drill(lag = 0, side = 1) {
+  return greenDogShadow({ center: 0, pos: [side, 0], velocity: [0, -8],
+    speed: 8, ownGoal: -30, goal: 70, lag, rushTarget: [side, -7] });
+}
+const cue = (x, contact = false) => ({ rb: [x, -2], qb: [1, -7], contact });
+
+test("shadow peel · renewed contact, unknown and slow shuffles cannot establish release", () => {
+  for (const disruption of [null, cue(1.4, true), cue(1.4, null), { rb: [NaN, 0], contact: false }]) {
+    const observe = drill();
+    observe(1, cue(1));
+    observe(2, cue(1.2));
+    assert.equal(observe(3, disruption).job, "rush");
+    assert.equal(observe(4, cue(1.6)).job, "rush");
+    assert.equal(observe(5, cue(1.8)).job, "rush");
+    assert.equal(observe(6, cue(2)).reason, "flat release");
+    assert.equal(observe(7, null).job, "peel");
+  }
+  const observe = drill();
+  for (let i = 1; i <= 120; i++) assert.equal(observe(i, cue(1 + i * .02)).job, "rush");
+  assert.throws(() => observe(120, null), RangeError);
+});
+
+test("shadow peel · matched prefix, delivery, detached diagnostics and mirrored bounded turn", () => {
+  for (const lag of [0, 6]) {
+    const left = drill(lag, -1), right = drill(lag), control = drill(lag), stay = drill(lag);
+    let previous = [0, -8], turned = false;
+    for (let t = 1; t <= 65; t++) {
+      const x = 1 + Math.min(20, Math.max(0, t - 19)) * .125;
+      const a = left(t, { ...cue(-x), qb: [-1, -7] });
+      const sample = { ...cue(x), isBlocking: true };
+      const b = right(t, sample);
+      sample.rb[0] = 100;
+      assert.deepEqual(b, control(t, cue(x)));
+      const staticBack = stay(t, cue(1));
+      if (t < 21 + lag) assert.deepEqual(b, staticBack);
+      else assert.equal(b.job, "peel");
+      if (t === 21 + lag) {
+        assert.equal(b.observed, 21);
+        assert.equal(b.reason, "flat release");
+        assert.ok(b.velocity[1] < 0);
+      }
+      assert.equal(a.job, b.job);
+      assert.equal(a.pos[0], -b.pos[0]);
+      assert.equal(a.pos[1], b.pos[1]);
+      assert.ok(distance(previous, b.velocity) <= 8 / .20 * STEP + 1e-9);
+      if (b.velocity[1] > 0) turned = true;
+      previous = [...b.velocity];
+      b.velocity[1] = b.pos[0] = b.target[0] = NaN;
+    }
+    assert.ok(turned);
+  }
+});
