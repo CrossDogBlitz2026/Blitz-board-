@@ -17,7 +17,7 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
   if (!start || !fit || !hook || ![0, 6].includes(lag)) throw new RangeError("Invalid hook drill");
   const snap = snapshot(alignment, 0);
   const ring = new Array(lag + 1);
-  let setTick = null;
+  let setTick = null, lastQB = null, upfieldSteps = 0;
   let last = 0, meshTick = null, previous = "read";
 
   return function observe(tick, keys, blocked = false) {
@@ -32,6 +32,10 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
       previous = job;
       return result;
     }
+    // The chain must restart after contact, lost possession, or a missing
+    // observation. Only compare consecutive delivered QB marker positions.
+    const prior = lastQB;
+    lastQB = null;
     if (blocked) return intent("contact", "defer to block", null);
     if (!seen) return intent("read", "awaiting sample");
     const { lg, rg, rb, qb, ball } = seen;
@@ -43,6 +47,17 @@ export function hookShadow(mike, landmarks, alignment, lag = 6) {
     if (separation <= 2.5) meshTick = seen.tick;
     if (same(rb, qb)) return intent("read", "obscured mesh");
     if (same(ball, rb)) return intent("fit", "visible give", fit);
+    if (same(ball, qb) && snap.qb) {
+      const dx = prior ? Math.abs(qb[0] - prior.qb[0]) : 0;
+      const dy = prior ? qb[1] - prior.qb[1] : 0;
+      const uphill = prior?.tick === seen.tick - 1 && dy >= 3 / 60 && dy > dx;
+      upfieldSteps = uphill ? Math.min(3, upfieldSteps + 1) : 0;
+      lastQB = seen;
+      // Provisional fit, not a declaration of a designed run or a chase.
+      if (upfieldSteps === 3 && qb[1] >= -2.5 && qb[1] - snap.qb[1] >= 1) {
+        return intent("fit", "QB carrying uphill toward line", fit);
+      }
+    }
     if (converged && same(ball, qb)) return intent("retain hook", "QB with ball after convergence", hook);
 
     if (!lg || !rg || !snap.lg || !snap.rg || !snap.rb) return intent("read", "missing key");

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an [offline QB keeper comparison](docs/football-intelligence/BB-FI-03A.md#qb-keeper-comparison) with interrupted possession, rollout and pocket drift controls. Extended the film review to 90 ticks.
 - Added a [shadow hook drop](docs/football-intelligence/BB-FI-03A.md#pass-set-comparison) from visible guard sets and QB retreat, with a matched draw control and a reproducible 256-film comparison.
 - Compared a [shared linebacker read](docs/football-intelligence/BB-FI-03A.md#shared-hook-shadow-read) with live goals and synchronized contact on both hashes. Offline experiment only.
 - Reproduced [premature MIKE decisions](docs/football-intelligence/BB-FI-03A.md#mike-first-step-comparison) with matched markers on both hashes. Test-only characterization, gameplay unchanged.

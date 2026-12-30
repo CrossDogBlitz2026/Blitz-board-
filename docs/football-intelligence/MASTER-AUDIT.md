@@ -227,7 +227,7 @@ Fresh `npm run verify` passed on the audited engine. 77 static assets checked, 6
 | 2 | Visible handoff versus QB retention: reassess only after permitted evidence. | Partial | Offline read separates control at 36 or 42. Synchronized film confirms contact precedence. Live integration open. |
 | 3 | Counter versus counter play action: same early pulling-guard read. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 4 | Misdirection versus true backfield flow: follow selected key philosophy. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
-| 5 | Draw versus dropback: no advance knowledge of the draw. | Partial | [Matched shadow decisions](BB-FI-03A.md#pass-set-comparison) until handoff delivery. QB keeper recognition and live integration open. |
+| 5 | Draw versus dropback: no advance knowledge of the draw. | Partial | [Matched shadow decisions](BB-FI-03A.md#pass-set-comparison) until handoff delivery. [QB keeper](BB-FI-03A.md#qb-keeper-comparison) tested against rollout and drift in shadow. Live integration open. |
 | 6 | Delayed screen versus ordinary pass: no premature screen pursuit. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 7 | Inside Zone Bubble RPO: no hidden RPO play-call awareness. | Deferred | Matched observations still needed. See 03A deferred comparisons. |
 | 8 | Zone-read give versus keep: preserve scrape-exchange assignments. | Deferred | Matched observations still needed. See 03A deferred comparisons. |

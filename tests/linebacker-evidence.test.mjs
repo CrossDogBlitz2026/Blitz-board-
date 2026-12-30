@@ -227,7 +227,7 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     assert.equal(run[42].job, seed ? "fit" : "contact");
     assert.equal(run[43].goal, null);
     for (const [call, first] of [["boot", seed ? 46 : 44], ["mesh", seed ? 65 : 52]]) {
-      const film = review(call, 66);
+      const film = review(call, 90);
       assert.ok(film.slice(1, first).every(d => d.job === "read"));
       assert.equal(film[first - 1].reason, "unconfirmed guard set");
       assert.equal(film[first].observed, first - 6);
@@ -237,7 +237,13 @@ for (const hash of ["left", "right"]) for (const seed of [0, 27]) {
     assert.ok(draw.slice(1, 54).every(d => d.job === "read"));
     assert.equal(draw[54].observed, 48);
     assert.equal(draw[54].job, "fit");
-    assert.ok(review("qbDraw", 66).slice(1).every(d => d.job === "read"));
+    const keeper = review("qbDraw", 90);
+    assert.ok(keeper.slice(1, 66).every(d => d.job === "read"));
+    assert.equal(keeper[66].observed, 60);
+    assert.equal(keeper[66].reason, "QB carrying uphill toward line");
+    const contact = hash === "right" && seed === 0 ? 89 : 91;
+    assert.ok(keeper.slice(66, contact).every(d => d.job === "fit"));
+    assert.ok(keeper.slice(contact).every(d => d.job === "contact" && !d.goal));
   });
 }
 
@@ -328,3 +334,57 @@ for (const hash of ["left", "right"]) {
     }
   });
 }
+
+// Same approach and ownership until tick 20. No call identifiers enter the read.
+for (const hash of ["left", "right"]) for (const lag of [0, 6]) {
+  test(`QB carries uphill vs lateral rollout and drift · ${hash} lag ${lag}`, () => {
+    const play = engine.createPlay("qbDraw", "cover3");
+    applyHash(play, hash, "hs");
+    const x = play.offense.find(p => p.id === "QB").x;
+    const keys = setKeys(play, 0, 0);
+    function track(dx, dy, depth = -2.75) {
+      const read = reader(play, lag);
+      return Array.from({ length: 28 + lag }, (_, i) => {
+        const tick = i + 1, steps = Math.max(0, tick - 19);
+        const qb = [x + steps * dx, depth + steps * dy];
+        return read(tick, { ...keys, qb, ball: qb });
+      });
+    }
+    const carry = track(.02, .10);
+    for (const other of [track(.11, .10), track(-.11, .10), track(0, .04), track(0, -.10)]) {
+      assert.deepEqual(carry.slice(0, 21 + lag), other.slice(0, 21 + lag));
+      assert.ok(other.every(d => d.job !== "fit"));
+    }
+    assert.ok(track(0, .1, -5).every(d => d.job !== "fit"));
+    const first = carry.find(d => d.job === "fit");
+    assert.equal(first.observed, 22);
+    assert.equal(first.tick, 22 + lag);
+    assert.deepEqual(first.goal, fitLandmark(runFitPlan(play).jobs.get("MIKE")));
+    assert.ok(carry.slice(21 + lag).every(d => d.job === "fit"));
+  });
+}
+
+test("QB possession chain resets on interrupted evidence, reversal and contact", () => {
+  const play = engine.createPlay("qbDraw", "cover3");
+  const keys = setKeys(play, 0, 0);
+  for (const interruption of ["missing", "obscured", "contact", "skip", "give"]) {
+    const read = reader(play, 0);
+    const step = (tick, y, cue) => {
+      const qb = [0, y];
+      const rb = cue === "obscured" ? qb : keys.rb;
+      const ball = cue === "missing" ? null : cue === "give" ? rb : qb;
+      return read(tick, { ...keys, qb, rb, ball }, cue === "contact");
+    };
+    step(1, -2.7);
+    step(2, -2.6);
+    step(3, -2.5);
+    if (interruption !== "skip") {
+      const at = step(4, -2.4, interruption);
+      if (interruption === "give") assert.equal(at.reason, "visible give");
+      else assert.notEqual(at.job, "fit");
+    }
+    for (let t = 5; t <= 7; t++) assert.notEqual(step(t, -2.8 + .1 * t).job, "fit");
+    assert.equal(step(8, -2).job, "fit");
+    assert.notEqual(step(9, -2.1).job, "fit");
+  }
+});
