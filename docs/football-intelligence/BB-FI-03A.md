@@ -273,3 +273,23 @@ The revised read applies the same observed vertical test to H and Y. Shade one r
 Compare reps 3–4 and 7–8 around 1.33 s at seed 27. Practice shows the original film only. The offline support instruction moved from tick 52 to 80–81 (0.47–0.48 s later). Measure downstream reach and missed leverage before considering integration. These are intent comparisons only. No new delay, gameplay, storage or replay version was installed. The live 03A #7 failure and independent grading, iPad, offline Files and print gates remain open.
 
 Verification passed 23 focused Bubble tests and npm run verify (702 tests, zero failures or skips, 77 assets and 9,672 matchups).
+
+## Support reach
+
+[Offline execution](../../scripts/bubble-support.mjs) · [22 comparison tests](../../tests/bubble-support.test.mjs) · [Practice controls](../examples/bubble-first-step.json)
+
+Run `node --test tests/bubble-*.test.mjs`. Use the eight reps above, both HS hashes and seeds 0 and 27. Start FS at rest at the recorded alignment. Feed the post read only delivered observations. Compare its two-seam rule under the old possession threshold and the line-crossing threshold with the same six-tick delay. Keep the existing slot-based speed roll and carry velocity through each 60 Hz step using BB-FI-02A stepPursuit and physical field bounds. This models unobstructed travel without contact or feedback to the recorded offense. Live v11 movement and historical film remain unchanged.
+
+**Recorded interval.** All 12 give tracks switch at 52 versus 80–81. Neither rule comes within the 1.34 yd outer runContact range before these short plays end. The later defender stays downfield of the back and never comes within 0.10 yd of his changing support goal. Three early tracks reach it. Ending short of the safety does not prove he failed. The four pulls never trigger support. The test checks speed, vector changes, position integration and identical early movement.
+
+**Separate straight extension.** Reps 3 and 7, seed 27, Overload. Retain samples through tick 84, freeze other keys and move RB and ball together straight upfield to the first step at or beyond FS starting depth (14.75 yd). Test speeds are stress inputs. They do not model a new acceleration curve or athlete rating. Use the pursuit forecast's 0.10 yd landmark tolerance and separately grade current separation. A player inside the outer contact range has no guaranteed tackle.
+
+| Speed (yd/s) | Runner depth crossing tick | Left FS arrival early / later | Right FS arrival early / later | Right final lateral gap early / later (yd) |
+|---|---|---|---|---|
+| 6 | 218 | 114 / 151 | 128 / 182 | 2.05 / 2.05 |
+| 8 | 184 | 114 / 151 | 128 / 182 | 2.05 / 2.08 |
+| 9 | 173 | 114 / 151 | 128 / missed | 2.05 / 2.75 |
+
+Both rules reach contact range in all three left extensions and none on the right. These are the same call on different hashes, not reflected coordinates. On the right RB runs near x = 10.94 yd while the support target stops at x = 8.88 yd. Earlier recognition cannot close that geometric gap. Review the assigned alley and force players and whether either has leverage before changing FS responsibility. No inference about actual tackle success or whole-defense failure. The live 03A #7 defect, coach grading and physical device, Files and print gates remain open.
+
+Verification passed 45 focused Bubble tests and npm run verify (724 tests, zero failures or skips, 77 assets and 9,672 formation matchups).
