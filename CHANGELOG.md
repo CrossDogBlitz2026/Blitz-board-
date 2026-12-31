@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compared [corner pursuit angles](docs/football-intelligence/BB-FI-03A.md#corner-angle) against matched straight runs and cutbacks offline. No live movement change.
+
 - Traced [right force and corner support](docs/football-intelligence/BB-FI-03A.md#outside-support) in two Inside Zone reps and compared unobstructed pursuit offline. No live assignment changes.
 
 - Compared [deep support reach](docs/football-intelligence/BB-FI-03A.md#support-reach) on both hashes with the existing pursuit model. The offline drill distinguishes landmark arrival from proximity to the runner.

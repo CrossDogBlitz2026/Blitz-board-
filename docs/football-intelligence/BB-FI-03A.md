@@ -318,3 +318,25 @@ Review Practice at 1.37, 1.82 and 1.90 s on seed 27. From tick 84 through the re
 Left RCB cannot enter range even under the optimistic speed bound. Right RCB misses at 9 yd/s by the modeled path (minimum separation 1.89 / 1.67 yd). The distance bound does not rule out a better angle. This is reason to compare angles, not permission to abandon Z or widen the FS. No tackle, release authorization on a pass, or successful team coverage inferred. The live #7 failure and independent coach, iPad, Files and measured print gates remain open.
 
 Verification passed 62 focused Bubble checks and npm run verify (741 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
+
+## Corner angle
+
+[13 checks](../../tests/bubble-angle.test.mjs) · [Offline comparison](../../scripts/bubble-outside.mjs) · [Practice controls](../examples/bubble-first-step.json)
+
+Use the same matched gives, seeds, hashes, contact radius and terminal depth as Outside support. Compare the existing pursuitPoint with an optional RCB-only target halfway between that hip landmark and a straight velocity projection. Search one to 63 ticks for the first projected point inside speed × time plus 1.34 yd, using the last projection if none qualifies. This optimistic aim does not confer reach. Execute with stepPursuit and inherited velocity. The horizon, equal weighting and immediate delivery are experiment assumptions. No performance or human calibration claim.
+
+At tick 84 exclude a retained Z match, missing preceding ball evidence, block or drawn path. Require the installed RCB man target Z and RB with ball beyond the deep release gate. This gate is for recorded give controls only. It cannot prove the original decision to leave man was authorized. Neither the opponent call nor the future path enters the aiming function. The harness supplies a straight run or a synthetic inward turn of 45 degrees over 12 ticks at constant speed. Positions, targets and velocities match through tick 108. Runner position and aim first differ at 109. Other outside defenders keep their existing targets.
+
+Minimum distance to the runner in yards on rep 7, installed / blended
+
+| Pace | Straight 0 | Straight 27 | Cut 0 | Cut 27 |
+|---|---|---|---|---|
+| 6 | 0.46 / 0.41 | 0.45 / 0.40 | 0.46 / 0.41 | 0.45 / 0.40 |
+| 8 | 1.01 / 0.79 | 0.84 / 0.75 | 2.60 / 2.36 | 1.93 / 1.65 |
+| 9 | 1.89 / 1.27 | 1.67 / 1.15 | 4.00 / 4.09 | 3.54 / 3.47 |
+
+Both 9 yd/s straight misses reach range at ticks 155 and 145 respectively. Neither angle reaches the faster cutbacks. The seed 0 fast cut worsens by about 0.09 yd. Full projection and switching back to the hip above 2.25 yd/s lateral speed both worsened both fastest cutbacks in exploratory runs. Rep 3 remains outside range throughout. These are paired, deterministic experiments on the same fixtures used to choose the blend. Independent validation remains open.
+
+Review reps 3 and 7 at 1.40 s in Practice for starting geometry only. The extensions do not play in the app. No live changes, no automatic reassignment and no tackle credited. Next isolate the Z release decision before applying pursuit. The live 03A #7 defect and coach, physical iPad, offline Files and print checks remain open.
+
+Verification passed 75 focused Bubble checks and npm run verify (754 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
