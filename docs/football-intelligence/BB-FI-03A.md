@@ -293,3 +293,28 @@ Run `node --test tests/bubble-*.test.mjs`. Use the eight reps above, both HS has
 Both rules reach contact range in all three left extensions and none on the right. These are the same call on different hashes, not reflected coordinates. On the right RB runs near x = 10.94 yd while the support target stops at x = 8.88 yd. Earlier recognition cannot close that geometric gap. Review the assigned alley and force players and whether either has leverage before changing FS responsibility. No inference about actual tackle success or whole-defense failure. The live 03A #7 defect, coach grading and physical device, Files and print gates remain open.
 
 Verification passed 45 focused Bubble tests and npm run verify (724 tests, zero failures or skips, 77 assets and 9,672 formation matchups).
+
+## Outside support
+
+[17 checks](../../tests/bubble-outside.test.mjs) · [Offline analysis](../../scripts/bubble-outside.mjs) · [Practice reps](../examples/bubble-first-step.json)
+
+**Recorded evidence.** Reps 3 and 7 are matched Inside Zone give controls against Overload, left and right HS hashes respectively. Both use Box. In the run plan RE and SS share right C force. RE is named on the right declaration. There is no right alley job. The nickel holds the opposite alley. RCB has Z in the pass call and deep responsibility on the declared run. Never count him as a free force replacement. The actual FS makes first contact on both hashes in both seeds. Unlike the offline FS drill, the live defender can pursue before the ball crosses the line.
+
+| Seed | RE and SS leave force | First SS block | First RE block | FS first contact |
+|---|---|---|---|---|
+| 27 (pins) | 82 | RG 109 | RT 109 | 114 |
+| 0 | 83 | RT 107 | RG 111 | 115 |
+
+Review Practice at 1.37, 1.82 and 1.90 s on seed 27. From tick 84 through the recorded end, all three outside candidates stay beyond 1.34 yd of RB. The corner remains unblocked. A free player can still be too far away.
+
+**Conditional extension.** Sample actual defender positions at 83–84 for initial velocity. As in the support drill, extend RB straight from tick 84 to original FS depth. Use seeded slot speeds, pursuitPoint from current movement and stepPursuit with no subsequent contact. Exclude a retained match, existing block, explicit path or run role, and force without recorded release. Require the back beyond the deep release gate with the ball. This reads the English release notes for these pinned controls only. It does not establish causal unlock timing for man coverage. A full-speed straight-line distance bound grades feasibility separately from actual steps. Later recorded blocks are not transplanted to synthetic paths.
+
+| RB pace | Rep 3 left in range | Rep 7 right in range | RCB right first tick, seeds 0 / 27 |
+|---|---|---|---|
+| 6 yd/s | RE, SS | RE, SS, RCB | 136 / 132 |
+| 8 yd/s | None | RCB | 150 / 141 |
+| 9 yd/s | None | None | Never |
+
+Left RCB cannot enter range even under the optimistic speed bound. Right RCB misses at 9 yd/s by the modeled path (minimum separation 1.89 / 1.67 yd). The distance bound does not rule out a better angle. This is reason to compare angles, not permission to abandon Z or widen the FS. No tackle, release authorization on a pass, or successful team coverage inferred. The live #7 failure and independent coach, iPad, Files and measured print gates remain open.
+
+Verification passed 62 focused Bubble checks and npm run verify (741 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).

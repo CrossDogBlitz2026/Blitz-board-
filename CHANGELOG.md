@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Traced [right force and corner support](docs/football-intelligence/BB-FI-03A.md#outside-support) in two Inside Zone reps and compared unobstructed pursuit offline. No live assignment changes.
+
 - Compared [deep support reach](docs/football-intelligence/BB-FI-03A.md#support-reach) on both hashes with the existing pursuit model. The offline drill distinguishes landmark arrival from proximity to the runner.
 
 - Revised the [offline safety drill](docs/football-intelligence/BB-FI-03A.md#delayed-fake-and-two-seams) to protect two seams during a fake behind the line. No live film changes.
