@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Revised the [offline safety drill](docs/football-intelligence/BB-FI-03A.md#delayed-fake-and-two-seams) to protect two seams during a fake behind the line. No live film changes.
+
 - Tested an [offline free safety read](docs/football-intelligence/BB-FI-03A.md#bubble-post-shadow) against matched gives and bubble pulls on both hashes. Live film remains unchanged.
 
 - Reproduced premature secondary movement against Inside Zone Bubble on both hashes. Added [eight practice reps](docs/examples/bubble-first-step.json) for comparison. Live behavior remains unchanged.

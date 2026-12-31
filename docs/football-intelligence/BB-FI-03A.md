@@ -235,6 +235,8 @@ Verification passed eight characterization tests and npm run verify (687 tests, 
 
 ## Bubble post shadow
 
+Historical checkpoint a3083d4. The [follow-up](#delayed-fake-and-two-seams) supersedes this offline rule and timing.
+
 [Offline rule](../../scripts/bubble-post-shadow.mjs) · [Regression tests](../../tests/bubble-post-shadow.test.mjs) · [Practice controls](../examples/bubble-first-step.json)
 
 Run `node --test tests/bubble-post-shadow.test.mjs`. Reuse the eight pinned setups above with seeds 0 and 27. Only FS on automatic deep middle cap is supported. Decline incompatible assignments including fixed alignment, drawn paths, man, pole, explicit match, gap and run jobs. No random draws. The read receives detached H, QB, RB and ball coordinates with a tick. It never receives the play call, match links, future tracks, RPO review or carrier flag. Assume all four markers are visible. Retain at most eight samples including the previous one.
@@ -253,3 +255,21 @@ Start at the installed post landmark. Use the middle third and the existing vert
 For coach review compare reps 3–4 and 7–8 around 0.60 and 0.87 s. Practice still shows historical movement. Check whether a delayed fake with the same apparent ball proximity could wrongly release deep help before considering gameplay. Test renewed separation and competing seams. No live engine, physics, serialization or version change. 03A #7 remains a live failure.
 
 Verification passed 10 focused cases and npm run verify (697 tests, 77 static assets and 9,672 formation matchups). Independent coach grading and physical iPad, offline Files and print checks remain outstanding.
+
+## Delayed fake and two seams
+
+[Offline policy](../../scripts/bubble-post-shadow.mjs) · [Tests](../../tests/bubble-post-shadow.test.mjs) · [Eight comparison pins](../examples/bubble-first-step.json)
+
+At a3083d4 a synthetic ball near RB for two samples behind the line changed the safety goal from H at 21 yards to support at 14 yards, then back on the next sample. The old drill ignored Y. This is a failure of the offline proposal. It does not demonstrate a particular live play-action animation.
+
+The revised read applies the same observed vertical test to H and Y. Shade one rising seam or split two at their midpoint at post depth. The midpoint does not guarantee either route is covered. With neither threat confirmed, retain the post. Require both ball and RB strictly beyond the line across two consecutive delivered samples, each gaining depth, alongside the previous proximity and QB separation checks. Missing history interrupts confirmation. This is a conservative coaching experiment. A draw, lateral or loose ball can still mislead it.
+
+| Comparison | Observations and decisions |
+|---|---|
+| Mirrored synthetic pair, delays 0 and 6 | H and Y rise at 7.5 yd/s at lateral offsets −3 and +5 yd or their mirror. Ball follows RB on ticks 20–21 behind the line. Fake returns to QB on 22 while give stays with RB. At tick 25 RB is exactly on the line. Both decisions split until the second positive-depth sample at 27, delivered at 27 or 33. Only the give earns support. |
+| Stationary ball, absent H | Y draws the cap alone. Losing Y evidence returns unknown. A stationary ball beside moving RB cannot confirm support. |
+| Pinned HS films through tick 84 | All pairs stay equal through tick 79 at seed 27 and 80 at seed 0. Both Cover 3 gives match throughout. Overload separates on tick 80 or 81 respectively. The pull never earns support in this interval. |
+
+Compare reps 3–4 and 7–8 around 1.33 s at seed 27. Practice shows the original film only. The offline support instruction moved from tick 52 to 80–81 (0.47–0.48 s later). Measure downstream reach and missed leverage before considering integration. These are intent comparisons only. No new delay, gameplay, storage or replay version was installed. The live 03A #7 failure and independent grading, iPad, offline Files and print gates remain open.
+
+Verification passed 23 focused Bubble tests and npm run verify (702 tests, zero failures or skips, 77 assets and 9,672 matchups).

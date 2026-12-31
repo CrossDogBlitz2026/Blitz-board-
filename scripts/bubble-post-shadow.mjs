@@ -8,6 +8,20 @@ const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const lane = FIELD.right / 3;
 const inside = x => Math.max(-lane, Math.min(lane, x));
 
+function seam(now, prior) {
+  if (!now || !prior) return null;
+  const [x, y] = now;
+  const vx = (x - prior[0]) * 60, vy = (y - prior[1]) * 60;
+  return Math.abs(x) <= lane && vy > Math.max(2.4, Math.abs(vx) * .72)
+    && y >= -.95 && y + Math.min(3.1, vy * .33) >= 4.35;
+}
+
+// Conservative deep-middle drill. Depth is measured from the line of scrimmage.
+function beyondLine(r) {
+  return r.rb && r.qb && r.ball && r.rb[1] > 0 && r.ball[1] > 0
+    && distance(r.rb, r.qb) >= 1.5 && distance(r.ball, r.rb) <= .25;
+}
+
 export function bubblePostShadow(fs, delay = 6) {
   if (fs?.id !== "FS" || !Number.isFinite(fs.y) || fs.kind !== "zone" || fs.zone !== "deep" || zoneTechnique(fs) !== "cap"
       || fs.path?.length !== 0 || fs.matchRule && fs.matchRule !== "call"
@@ -20,7 +34,7 @@ export function bubblePostShadow(fs, delay = 6) {
   return (tick, keys) => {
     if (!Number.isSafeInteger(tick) || tick <= last) throw new RangeError("Expected increasing tick");
     last = tick;
-    ring[tick % ring.length] = { tick, h: point(keys?.h), ball: point(keys?.ball),
+    ring[tick % ring.length] = { tick, h: point(keys?.h), y: point(keys?.y), ball: point(keys?.ball),
       rb: point(keys?.rb), qb: point(keys?.qb) };
     const at = t => {
       const row = ring[t % ring.length];
@@ -30,17 +44,14 @@ export function bubblePostShadow(fs, delay = 6) {
     const intent = (reason, goal = post) => ({ tick, observed: now?.tick ?? null,
       assignment: "deep", reason, goal: [...goal] });
     if (!now || !prior) return intent("await consecutive samples");
-    // Two moving samples clear of the mesh. Never use the animated split alone.
-    const withBack = r => r.rb && r.qb && r.ball && distance(r.rb, r.qb) >= 1.5
-      && distance(r.ball, r.rb) <= .25;
-    if (withBack(now) && withBack(prior) && now.rb[1] > prior.rb[1])
+    if (beyondLine(now) && beyondLine(prior) && now.rb[1] > prior.rb[1] && now.ball[1] > prior.ball[1])
       return intent("deep support behind back", [inside(now.rb[0]), depth]);
-    if (!now.h || !prior.h) return intent("unknown release");
-    const [x, y] = now.h;
-    const vx = (x - prior.h[0]) * 60, vy = (y - prior.h[1]) * 60;
-    if (Math.abs(x) <= lane && vy > Math.max(2.4, Math.abs(vx) * .72)
-        && y >= -.95 && y + Math.min(3.1, vy * .33) >= 4.35)
-      return intent("cap H", [x, post[1]]);
-    return intent("protect post");
+
+    const h = seam(now.h, prior.h), y = seam(now.y, prior.y);
+    // A split is a landmark, not proof that either vertical is covered.
+    if (h && y) return intent("split H and Y", [(now.h[0] + now.y[0]) / 2, post[1]]);
+    if (h) return intent("cap H", [now.h[0], post[1]]);
+    if (y) return intent("cap Y", [now.y[0], post[1]]);
+    return intent(h === null || y === null ? "unknown release" : "protect post");
   };
 }
