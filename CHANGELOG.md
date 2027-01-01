@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rechecked [corner pursuit from the snap](docs/football-intelligence/BB-FI-03A.md#corner-release). The earlier fast-run results depend on the starting conditions. Live behavior is unchanged.
+
 - Compared [corner pursuit angles](docs/football-intelligence/BB-FI-03A.md#corner-angle) against matched straight runs and cutbacks offline. No live movement change.
 
 - Traced [right force and corner support](docs/football-intelligence/BB-FI-03A.md#outside-support) in two Inside Zone reps and compared unobstructed pursuit offline. No live assignment changes.

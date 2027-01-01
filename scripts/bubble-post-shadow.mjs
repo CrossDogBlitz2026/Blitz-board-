@@ -22,6 +22,11 @@ function beyondLine(r) {
     && distance(r.rb, r.qb) >= 1.5 && distance(r.ball, r.rb) <= .25;
 }
 
+export function advancingBack(now, prior) {
+  return Boolean(now && prior && beyondLine(now) && beyondLine(prior)
+    && now.rb[1] > prior.rb[1] && now.ball[1] > prior.ball[1]);
+}
+
 export function bubblePostShadow(fs, delay = 6) {
   if (fs?.id !== "FS" || !Number.isFinite(fs.y) || fs.kind !== "zone" || fs.zone !== "deep" || zoneTechnique(fs) !== "cap"
       || fs.path?.length !== 0 || fs.matchRule && fs.matchRule !== "call"
@@ -44,7 +49,7 @@ export function bubblePostShadow(fs, delay = 6) {
     const intent = (reason, goal = post) => ({ tick, observed: now?.tick ?? null,
       assignment: "deep", reason, goal: [...goal] });
     if (!now || !prior) return intent("await consecutive samples");
-    if (beyondLine(now) && beyondLine(prior) && now.rb[1] > prior.rb[1] && now.ball[1] > prior.ball[1])
+    if (advancingBack(now, prior))
       return intent("deep support behind back", [inside(now.rb[0]), depth]);
 
     const h = seam(now.h, prior.h), y = seam(now.y, prior.y);

@@ -12,7 +12,7 @@ const fork = 84;
 
 // Estimate the earliest projected contact radius at constant observed velocity.
 // A speed-only estimate selects a direction. Only stepPursuit earns actual range.
-function leadPoint(defender, runner, bounds) {
+export function leadPoint(defender, runner, bounds) {
   const [x, y] = runner.pos, [vx, vy] = runner.velocity;
   let point;
   for (let t = 1; t <= 63; t++) {

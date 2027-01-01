@@ -340,3 +340,25 @@ Both 9 yd/s straight misses reach range at ticks 155 and 145 respectively. Neith
 Review reps 3 and 7 at 1.40 s in Practice for starting geometry only. The extensions do not play in the app. No live changes, no automatic reassignment and no tackle credited. Next isolate the Z release decision before applying pursuit. The live 03A #7 defect and coach, physical iPad, offline Files and print checks remain open.
 
 Verification passed 75 focused Bubble checks and npm run verify (754 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
+
+## Corner release
+
+[Offline reader](../../scripts/bubble-release.mjs) · [17 tests](../../tests/bubble-release.test.mjs) · [Practice controls](../examples/bubble-first-step.json)
+
+The corner angle comparison above used the recorded defender at tick 84 and immediate runner updates. This follow-up starts at rest at the snap, uses stepPursuit throughout and delivers positions with the ordinary corner delay (seven ticks at 60 Hz). These differences prevent attributing the entire effect to release timing. No live assignment change or replay migration.
+
+**Drill rule.** Track Z using insideLeverage. Keep a detached nine-sample ring. Use the initial Z alignment until movement is delivered. Assume the corner can see Z, QB, RB and ball. With run support explicitly permitted in the drill, use the same two-sample beyond-line confirmation as the safety. Both RB and ball must advance beyond the line, within 0.25 yd of each other and RB at least 1.5 yd from QB in both samples. Release once. A hold prevents release. Missing evidence breaks confirmation. After release, project RB displacement over the observation lag and use the installed or blended pursuit target. Missing RB samples pause targeting without resetting velocity. The experiment ends with a single runner and does not handle subsequent transfers, fumbles or contact. Exclude press, fixed alignment, drawn paths and incompatible jobs.
+
+**Matched evidence.** Reps 3–4 and 7–8, both HS hashes, seeds 0 and 27. The real pull changes Z's path, so compare movement only through delivery of the first changed Z position. The corner retains Z through the sampled pull (tick 84). In the synthetic fake, use the give tracks throughout but move the ball marker to the QB at tick 46. This is an observation test, not a physical fake animation. Positions and intent match until give release at 81 (seed 27) or 82 (seed 0), using observations through 74 or 75. Missing the preceding ball sample postpones release one tick. In the extension the turn starts on tick 109 and first changes aim at 116.
+
+**Right hash, rep 7.** Minimum separation in yards from tick 85 until original safety depth, blended angle. No subsequent blocks. Contact range is 1.34 yd.
+
+| Pace | Prior film start straight, seeds 0 / 27 | From snap straight, 0 / 27 | From snap cut, 0 / 27 |
+|---|---|---|---|
+| 6 | 0.41 / 0.40 | 0.51 / 0.44 | 2.08 / 1.23 |
+| 8 | 0.79 / 0.75 | 4.43 / 3.96 | 7.86 / 7.16 |
+| 9 | 1.27 / 1.15 | 5.95 / 5.51 | 9.67 / 9.04 |
+
+Only the slow straight runs and one slow cut enter range with the blend. The installed angle also misses that cut. No left-hash extension enters range. At 1.40 s in rep 7 seed 27 the recorded corner is at (19.03, 4.58) versus (24.02, 2.80) in the offline trial. Inspect Practice for recorded alignment only. The previous angle results cannot establish reliable outside help. Isolate inherited position, velocity and delivery delay before considering a change. The live 03A #7 defect, independent grading, physical iPad, offline Files and printing remain open.
+
+Verification passed 92 focused Bubble checks and npm run verify (771 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
