@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { cornerWindow } from "../scripts/corner-window.mjs";
 import { fixture, compareCorner } from "../scripts/corner-comparison.mjs";
 import { outSamples, separation } from "../scripts/corner-breaks.mjs";
 
@@ -24,3 +25,24 @@ for (const i of [2,6]) for (const seed of [0,27]) {
     }
   });
 }
+
+for (const seed of [0,27]) test(`delivered Z window · seed ${seed}`, () => {
+  const d = fixture(6,seed);
+  const s = outSamples(d,30);
+  const old = d.track(s,base), next = d.track(s,trial);
+  const change = next.findIndex((r,t) => r.pos[0] !== old[t].pos[0] || r.pos[1] !== old[t].pos[1]);
+  assert.equal(change,68);
+  const scan = (rows,t) => cornerWindow(d,s,rows,t);
+  assert.deepEqual(scan(old,73),scan(next,73));
+  const a = scan(old,84), b = scan(next,84);
+  for (const read of [a,b]) {
+    assert.deepEqual(read.permitted,["Z"]);
+    assert.equal(read.cueTick,78);
+    assert.equal(read.availableTick,84);
+    assert.equal(read.action,"advance");
+    assert.equal(read.window.lane,0);
+  }
+  if (!seed) return assert.deepEqual(b.window,a.window);
+  assert.ok(b.window.separation < a.window.separation);
+  assert.ok(b.window.expected < a.window.expected);
+});
