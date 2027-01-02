@@ -584,3 +584,19 @@ First watch ticks for reps 1–8 were 53, 53, absent, absent, 49, 49, 44 and 44.
 In tests/corner-watch.test.mjs a misleading overlap at ticks 19–21 triggered attention at 27–28 while Z stayed assigned. Removing the ball at 20 suppressed both alerts. Compare the full trace with tracing disabled to check that the extra evidence changes no decision. Next test cancellation when the apparent backfield action reverses.
 
 Combined verification passed with 910 tests (zero failed or skipped), 77 static assets and 9,672 formation matchups via `npm run verify`.
+
+#### Counter and screen reassessment
+
+Run `node scripts/corner-contact.mjs --reset` for the six [practice pins](../examples/corner-reset-review.json). Stock Cover 1, first and ten at own 30, HS hashes, seed 27. The proposed attention trace is independent of the stock film. Each row starts with incomplete history. The first complete pair arrives at tick 8. A reset means two available samples do not support watching the back. Close means either sample has RB inside the existing 1.5 yd QB separation limit. Unknown means missing coordinates. Neither ambiguous state proves a fake. Released ends reassessment under the existing pursuit rule. Contact is joined afterward.
+
+| Pins | Observed evidence | Offline decision at 60 Hz |
+|---|---|---|
+| 1–2 Counter Right | Ball stays with RB through sample 44 near QB | Watch 43, close 51, watch again 72. Keep Z both sides. Only right hash shows Y engaging RCB at 76. |
+| 3–4 RB screen | Left incomplete, right arrival tick 104 | No left watch. Right watch 112, pursue 141. |
+| 5–6 Middle screen | Arrival 89 on both hashes | Watch 97, pursue 109 left and 108 right. |
+
+The same six calls at seed 0 check variation. On the right RB screen, sample 91 already meets the proximity criterion before arrival at 92. The pair completes at 92 and arrives at 99. This is positional evidence only. Requiring both samples after arrival would incorrectly describe this read and consulting the actual catch would leak world information.
+
+The controlled rep 2 comparison replaces only ball sample 38 with missing or separated evidence. The delivered prefix stays identical through 44. Unknown versus reset appears at 45 and both recover at 47 with two fresh samples. Neither changes assignment or contact. No new reaction delay or live behavior. Next compare a near-target incompletion to a catch with matching approach samples to measure false attention.
+
+Verification passed with 923 tests and 9,672 matchups. Chromium imported and staged all six pins and played the final rep at 390, 1024 and 1440 px. Physical iPad, offline Files, measured printing and independent grades remain open.

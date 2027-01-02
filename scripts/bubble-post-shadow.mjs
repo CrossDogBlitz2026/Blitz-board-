@@ -18,8 +18,10 @@ function seam(now, prior) {
 
 // The ball and back moving together can also describe a completed screen.
 // Treat this as evidence only. No route, assignment or contact input.
+export const closeToQB = r => distance(r.rb,r.qb) < 1.5;
+
 function nearBack(r) {
-  return r.rb && r.qb && r.ball && distance(r.rb, r.qb) >= 1.5 && distance(r.ball, r.rb) <= .25;
+  return r.rb && r.qb && r.ball && !closeToQB(r) && distance(r.ball, r.rb) <= .25;
 }
 
 export function movingWithBack(now, prior) {

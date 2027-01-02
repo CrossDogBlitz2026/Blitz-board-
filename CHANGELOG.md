@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added [six counter and screen pins](README.md#keep-z-through-misdirection) and an offline trace for uncertain, cancelled and renewed backfield attention.
 - Added [eight pinned corner-support reps](README.md#corner-support-through-contact) and a separate contact timeline for Z blocks, guard pickups and delayed run recognition.
 - Pinned [a same-throw comparison](README.md#same-throw-different-finish) with two safety alignments and checked the ball flight through the last frame before arrival.
 - Added [six safety arrival comparisons](README.md#can-the-safety-get-there) for the same corner lock on both HS hashes.

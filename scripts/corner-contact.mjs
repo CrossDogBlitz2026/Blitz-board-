@@ -15,16 +15,20 @@ export function contactReview(play,film,{ hold=false }={}) {
   const player = play.defense[index];
   const { goal,ownGoal } = gameSituation(play);
   const bounds = { ...FIELD, front:goal+9.9, back:ownGoal-9.9 };
-  const read = cornerRelease(player,play.offense[center].x,bounds,{patient:true,hold,traceBack:true});
+  const read = cornerRelease(player,play.offense[center].x,bounds,{patient:true,hold,traceAttention:true});
   if (!read) return null;
-  const changes = [];
+  const changes = [], attention = [];
   let watch=null, release=null, free=null;
   for (const [tick,frame] of frames.entries()) {
     const pos = frame.defense[index];
     const from = frames[Math.max(0,tick-1)].defense[index];
     const markers = { z:frame.offense[z], qb:frame.offense[qb], rb:frame.offense[rb], ball:frame.ball };
     const intent = read(tick,markers,{pos:from,speed:player.speed});
-    if (intent.watchBack) watch ??= tick;
+    if (intent.attention==="watch" || intent.job==="pursue") watch ??= tick;
+    // Log transitions separately so they cannot split or extend a block.
+    if (intent.attention!==attention.at(-1)?.state) {
+      attention.push({tick, observed:intent.observed, state:intent.attention});
+    }
     // Join contact after the decision. Missing contact evidence is unknown.
     const links = frame.blocks?.filter(([,d])=>d===index);
     const blockers = links?.map(([o])=>play.offense[o]?.id);
@@ -40,16 +44,18 @@ export function contactReview(play,film,{ hold=false }={}) {
       if (contact==="clear") free ??= tick;
     }
   }
-  return { watch, release, free, changes, lastTick:frames.length-1 };
+  return { attention, watch, release, free, changes, lastTick:frames.length-1 };
 }
 
 if (import.meta.main) {
-  const file = new URL("../docs/examples/corner-contact-review.json",import.meta.url);
+  const name = process.argv.includes("--reset") ? "corner-reset-review" : "corner-contact-review";
+  const file = new URL(`../docs/examples/${name}.json`,import.meta.url);
   const script = importPractice(JSON.parse(readFileSync(file)));
   console.table(script.reps.map(rep=>{
     const play = setupPracticeRep(script,rep);
-    const {watch,release,free,changes,lastTick} = contactReview(play,simulate(play,rep.replay));
+    const {attention,watch,release,free,changes,lastTick} = contactReview(play,simulate(play,rep.replay));
     return {rep:rep.title,watch,release,free,lastTick,
+      attention:attention.map(e=>e.tick+" "+e.state).join(" → "),
       transitions:changes.map(e=>e.tick+" "+e.contact+" / "+e.job).join(" → ")};
   }));
 }

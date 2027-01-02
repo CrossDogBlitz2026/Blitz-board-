@@ -164,6 +164,16 @@ Save [Corner support · Who is blocking?](docs/examples/corner-contact-review.js
 
 These are stock engine pins. The [offline timing study](docs/football-intelligence/BB-FI-03A.md#corner-release-and-contact-timing) separately compares a proposed movement read with the actual blocks in those films.
 
+## Keep Z through misdirection
+
+Import [six counter and screen reps](docs/examples/corner-reset-review.json) through **Practice → Script settings and sharing → Import script → Open on field**. Run each rep and scrub Film.
+
+- **1–2** At 0.73 s the back passes close to the QB. Track the ball. At 1.27 s compare Y and the right corner across hashes.
+- **3–4** Compare the incomplete and completed RB screens. When would you let the corner leave Z?
+- **5–6** Pause at 1.48 s and follow the middle screen through the line.
+
+The [timing table](docs/football-intelligence/BB-FI-03A.md#counter-and-screen-reassessment) shows a proposed read separately from stock playback.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.
