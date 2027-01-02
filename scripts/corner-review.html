@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blitz Board · Corner film room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#143932;font:16px system-ui}main{max-width:1080px;margin:auto;padding:18px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+small{font-weight:750;letter-spacing:.08em;color:#357566}h1{font-size:clamp(22px,4vw,32px);margin:4px 0}p{margin:9px 0;line-height:1.45}
+button,select{font:inherit;font-weight:650;min-height:44px;padding:8px 14px;border:1px solid #b7ccc3;border-radius:10px;background:white;color:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}button[aria-pressed=true],#play{background:#006450;color:white}#panels{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+article{background:white;border-radius:14px;overflow:hidden;border:1px solid #d2dfda}article .row,article p{padding:0 12px;margin:10px 0}
+svg{width:100%;display:block;background:#11483f}svg text{font:700 13px system-ui}
+#scrub{width:100%;height:32px;accent-color:#006450;margin:0}output{font-variant-numeric:tabular-nums;font-weight:bold}
+section{background:#e1eae4;border-radius:14px;margin-top:12px;padding:12px}section p{margin-top:0}
+footer{color:#47615a;font-size:14px;margin-top:15px}#note{width:100%;font:inherit;padding:10px;border:1px solid #b7ccc3;border-radius:8px;margin-top:8px}
+@media(max-width:680px){main{padding:10px}#panels{grid-template-columns:1fr}button,select{font-size:14px;padding:6px 9px}article .row{margin:5px 9px;padding:0}body{font-size:14px}svg{max-height:25vh}}
+</style>
+<main>
+<header><div><small>BLITZ BOARD &nbsp; / &nbsp; OFFLINE COACH REVIEW</small><h1>Which corner would you coach?</h1></div>
+<nav><button id="prev">Previous</button><b id="count"></b><button id="next">Next</button></nav></header>
+<p id="prompt"></p>
+<div id="panels"><article id="a"></article><article id="b"></article></div>
+<input id="scrub" type="range" min="0" max="180" value="0" aria-label="Film tick">
+<nav><div class="row"><button id="play">Play</button><button id="back">−1</button><button id="step">+1</button>
+<select id="rate" aria-label="Playback speed"><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">Full speed</option></select></div>
+<output id="time"></output><div class="row"><button id="cut">Out</button><button id="turn">Turn</button><button id="seen">CB sees turn</button><button id="scan">QB scan</button></div></nav>
+<section>
+<div class="row"><strong>Which rep protects your priority?</strong><div id="votes" class="row"><button>A</button><button>B</button><button>Either</button><button>Neither</button></div></div>
+<input id="note" maxlength="200" placeholder="Optional coaching point · no player names" aria-label="Coaching point">
+<p id="explain" hidden></p></section>
+<nav style="margin-top:12px"><button id="reveal">Reveal techniques</button><span id="progress"></span><button id="save">Save review</button></nav>
+<footer><b>Read the field</b> · Offense moves right. Gold is Z. Mint is the right corner. The bottom stripe is the sideline. Positive depth means the corner is ahead. Both panels use the same route and seed.
+<p>Each rep starts paused. Grade before revealing. Grades and notes stay in this tab until you save a JSON copy. Nothing is uploaded. The isolated QB scan tests one permitted read with other defenders away. It does not simulate a catch or establish coverage quality.</p></footer>
+</main>
+<script>
+const reps=/*REPS*/;
+const by=id=>document.getElementById(id);
+const grades=reps.map(()=>({vote:"",note:"",seen:false,votedBeforeReveal:null}));
+let index=0,tick=0,playing=false,start,initial,frame;
+const labels={width:"Track width",cushion:"Deeper cushion"};
+const x=p=>40+20*p[1], y=p=>24+20*(p[0]-16);
+const points=(path,t)=>path.slice(0,t+1).map(p=>x(p)+","+y(p)).join(" ");
+function marker(path,t,col,label,close){
+  const p=path[t];
+  const dot=close ? '<circle r="4" fill="'+col+'" stroke="#143932"/><text y="'+(label==="Z"?-12:21)+'" text-anchor="middle" fill="'+col+'">'+label+'</text>'
+    : '<circle r="11" fill="'+col+'" stroke="#163c33" stroke-width="1.5"/><text y="4" text-anchor="middle" fill="#15352f">'+label+'</text>';
+  return '<polyline fill="none" stroke="'+col+'" opacity=".72" stroke-width="3" points="'+points(path,t)+'"/>'+
+    '<g transform="translate('+x(p)+' '+y(p)+')">'+dot+'</g>';
+}
+function draw(){
+  const r=reps[index],g=grades[index],z=r.z[tick];
+  by("scrub").value=tick;
+  by("time").textContent=(tick/60).toFixed(2)+" s · "+tick+"/180";
+  r.tracks.forEach((track,j)=>{
+    const p=track.corner[tick],lead=p[1]-z[1],gap=Math.hypot(lead,p[0]-z[0]);
+    const title=(j?"B":"A")+(g.seen?" · "+labels[track.name]:"");
+    const field=[0,5,10,15,20].map(n=>'<path d="M'+(40+n*20)+' 0v237" stroke="#639083"/><text x="'+(45+n*20)+'" y="17" fill="#c5dfd6">'+n+'</text>').join("");
+    by(j?"b":"a").innerHTML='<div class="row"><b>'+title+'</b><span>'+gap.toFixed(2)+' yd apart</span></div>'+
+      '<svg viewBox="0 0 480 246" role="img" aria-label="Corner and Z, depth in yards">'+field+'<path d="M0 238h480" stroke="white" stroke-width="5"/>'+
+      marker(r.z,tick,"#ffd582","Z",gap<1.2)+marker(track.corner,tick,"#8bf0ce","C",gap<1.2)+'</svg>'+
+      '<div class="row"><span>Depth '+(lead>=0?"+":"")+lead.toFixed(2)+' yd</span><b>'+(p[0]<=z[0]?"Inside":"Outside")+'</b></div>';
+  });
+}
+function stop(){playing=false;cancelAnimationFrame(frame);by("play").textContent="Play"}
+function seek(t){stop();tick=Math.max(0,Math.min(180,t));draw()}
+function advance(now){
+  if(!playing)return;
+  tick=Math.min(180,initial+Math.floor(Math.max(0,now-start)*.06*Number(by("rate").value)));
+  draw();
+  if(tick===180)stop();else frame=requestAnimationFrame(advance);
+}
+function grade(){
+  const g=grades[index],r=reps[index];
+  for(const b of by("votes").children)b.setAttribute("aria-pressed",String(b.textContent===g.vote));
+  by("progress").textContent=grades.filter(a=>a.vote).length+" of 6 graded";
+  by("explain").hidden=!g.seen;
+  by("reveal").disabled=g.seen;
+  by("explain").textContent="Track width aims just inside the last delivered position with 2.15 yd of depth. Deeper cushion projects half the outward movement over the delay and keeps 2.5 yd. QB at tick "+r.scan+" sees tick "+r.tracks[0].cue+". "+r.tracks.map((a,j)=>(j?"B":"A")+(a.action==="release"?" throws to Z":" passes over Z")).join(" · ")+".";
+}
+function load(){
+  const r=reps[index];
+  by("count").textContent=(index+1)+" / "+reps.length;
+  by("prev").disabled=index===0;by("next").disabled=index===reps.length-1;
+  by("prompt").textContent="Left hash · "+(r.restart===null?"Straight out":r.lateral<0?"Out and bend inside":r.lateral===0?"Out and up":"Out and widen")+" · "+(r.restart===null?"How much room does Z have at the QB scan?":"Watch the turn, then step ahead seven ticks to see when the corner can respond.");
+  by("turn").disabled=by("seen").disabled=r.restart===null;
+  by("note").value=grades[index].note;
+  grade();seek(0);
+}
+by("play").onclick=()=>{
+  if(playing)return stop();
+  if(tick===180)tick=0;
+  playing=true;initial=tick;start=performance.now();by("play").textContent="Pause";frame=requestAnimationFrame(advance);
+};
+by("prev").onclick=()=>{index--;load()};by("next").onclick=()=>{index++;load()};
+by("scrub").oninput=e=>seek(+e.target.value);
+by("rate").onchange=stop;
+by("back").onclick=()=>seek(tick-1);by("step").onclick=()=>seek(tick+1);
+by("cut").onclick=()=>seek(reps[index].cut);
+by("turn").onclick=()=>seek(reps[index].restart+1);
+by("seen").onclick=()=>seek(reps[index].restart+8);
+by("scan").onclick=()=>seek(reps[index].scan);
+for(const b of by("votes").children)b.onclick=()=>{grades[index].vote=b.textContent;grades[index].votedBeforeReveal=!grades[index].seen;grade()};
+by("note").oninput=e=>{grades[index].note=e.target.value};
+by("reveal").onclick=()=>{grades[index].seen=true;grade();draw()};
+by("save").onclick=()=>{
+  const data=reps.map((r,i)=>({rep:i+1,seed:r.seed,cut:r.cut,turn:r.turn,scan:r.scan,restart:r.restart,lateral:r.lateral,
+    order:r.tracks.map(a=>a.name),...grades[i]}));
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,review:"corner-width",data},null,2)],{type:"application/json"}));
+  a.download="corner-grades.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+load();
+</script></html>
