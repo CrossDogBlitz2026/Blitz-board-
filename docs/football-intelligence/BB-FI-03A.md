@@ -494,3 +494,15 @@ Generate with `node scripts/review-corner.mjs > Corner-review.html`. Only synthe
 The browser exercise `python tests/browser/corner-review.py` loaded generated content in Chromium at 1280×850, 1024×768 and 390×844. Touch navigation, play/pause, stepping, turn and delivery markers, grading, note retention and JSON download passed. Managed browser policy blocked direct file navigation. No physical iPad, Safari Files, measured print or independent coaching validation.
 
 Checkpoint verification passed 195 focused tests, 874 full tests, 77 static assets and 9,672 standard formation matchups.
+
+#### Scheduled first reads and seventh rep
+
+The early probes above locate potential windows. They cannot by themselves establish that a QB was permitted to read Z that early. The seven-rep revision adds quick and balanced first-read buttons after reveal. Rep 7 uses the wide-side hard out at tick 40, seed zero. At tick 68 the quick QB releases against tracked width but passes over Z against the deeper cushion. The balanced first scan at 81 passes over Z against both. Reps 1 and 3 have opposite single-probe outcomes, but those splits disappear on the scheduled reads.
+
+Reproduce with `node --test tests/corner-cadence.test.mjs`. First compare against full Stick versus Cover 3, strict delivered QB v8, first and ten at own 30, Z explicitly first, both HS hashes and all eight seeds. Quick first reads occurred at ticks 64–72 and balanced at 73–89. The separate isolated drill builds its own Z-only read plan with the stock Stick readiness, seeded thresholds, scan clock and delivered geometry. Capture every tick from zero and run decisions from tick one. Assert the evaluation tick equals the full simulation's first normal Z read. No full-play decision, assignment, or opponent path enters the drill.
+
+- All three techniques agreed on the 208 matched combinations of 52 out routes, two hashes and two responses. Seven quick left-hash releases per technique, no other releases. These are repeated controls, not pass rates.
+- A separate sensitivity sweep on the left hash checks all break ticks 24–60 inclusive, turns of 0 or 6 ticks, seeds 0 and 27, and two responses. Of 296 comparisons, three split. At cut 40, hard turn, seed 0, quick tick 68 only the deeper cushion prevents the throw. At cut 44, hard turn, seed 27, quick tick 72 and cut 52, rounded turn, seed 0, balanced tick 81 both trials prevent the control throw. This sweep overlaps the original grid.
+- These are fixed synthetic routes under an isolated single read. Quick and balanced change both readiness and threshold. The launch point stays fixed, other defenders are outside the lane, and no claim is made about protection, sacks, progressive alternatives or catch outcomes. Keep both techniques offline. Validate against more than one leverage rule and obtain independent grades before any production proposal.
+
+The latest browser run passed all seven reps at the three Chromium widths above, including jumping to the scheduled read and retaining a post-reveal change separately in the downloaded grade data. No external grading or physical-device testing occurred.

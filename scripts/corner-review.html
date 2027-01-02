@@ -26,10 +26,10 @@ footer{color:#47615a;font-size:14px;margin-top:15px}#note{width:100%;font:inheri
 <section>
 <div class="row"><strong>Which rep protects your priority?</strong><div id="votes" class="row"><button>A</button><button>B</button><button>Either</button><button>Neither</button></div></div>
 <input id="note" maxlength="200" placeholder="Optional coaching point · no player names" aria-label="Coaching point">
-<p id="explain" hidden></p></section>
+<p id="explain" hidden></p><div id="scheduled" hidden></div></section>
 <nav style="margin-top:12px"><button id="reveal">Reveal techniques</button><span id="progress"></span><button id="save">Save review</button></nav>
 <footer><b>Read the field</b> · Offense moves right. Gold is Z. Mint is the right corner. The bottom stripe is the sideline. Positive depth means the corner is ahead. Both panels use the same route and seed.
-<p>Each rep starts paused. Grade before revealing. Grades and notes stay in this tab until you save a JSON copy. Nothing is uploaded. The isolated QB scan tests one permitted read with other defenders away. It does not simulate a catch or establish coverage quality.</p></footer>
+<p>Each rep starts paused. Grade before revealing. Grades and notes stay in this tab until you save a JSON copy. Nothing is uploaded. The QB scan button forces a single look. Reveal for normal quick and balanced timing. Each comparison tests one permitted read with other defenders away. It does not simulate a catch or establish coverage quality.</p></footer>
 </main>
 <script>
 const reps=/*REPS*/;
@@ -71,10 +71,21 @@ function advance(now){
 function grade(){
   const g=grades[index],r=reps[index];
   for(const b of by("votes").children)b.setAttribute("aria-pressed",String(b.textContent===g.vote));
-  by("progress").textContent=grades.filter(a=>a.vote).length+" of 6 graded";
-  by("explain").hidden=!g.seen;
+  by("progress").textContent=grades.filter(a=>a.vote).length+" of "+reps.length+" graded";
+  by("scheduled").hidden=by("explain").hidden=!g.seen;
+  by("scheduled").replaceChildren();
+  if(g.seen){
+    for(const [k,c] of r.tracks[0].cadence.entries()){
+      const button=document.createElement("button");
+      button.textContent=c.response+" · tick "+c.tick;
+      button.onclick=()=>seek(c.tick);
+      const row=document.createElement("p");
+      row.append(button,"  "+r.tracks.map((track,j)=>(j?"B":"A")+(track.cadence[k].action==="release"?" throws to Z":" passes over Z")).join(" · "));
+      by("scheduled").append(row);
+    }
+  }
   by("reveal").disabled=g.seen;
-  by("explain").textContent="Track width aims just inside the last delivered position with 2.15 yd of depth. Deeper cushion projects half the outward movement over the delay and keeps 2.5 yd. QB at tick "+r.scan+" sees tick "+r.tracks[0].cue+". "+r.tracks.map((a,j)=>(j?"B":"A")+(a.action==="release"?" throws to Z":" passes over Z")).join(" · ")+".";
+  by("explain").textContent="Track width aims just inside the last delivered position with 2.15 yd of depth. Deeper cushion projects half the outward movement over the delay and keeps 2.5 yd. Single probe at tick "+r.scan+" sees tick "+r.tracks[0].cue+". "+r.tracks.map((a,j)=>(j?"B":"A")+(a.action==="release"?" throws to Z":" passes over Z")).join(" · ")+". Compare the first scheduled read below using Stick timing on the same fixed route.";
 }
 function load(){
   const r=reps[index];
