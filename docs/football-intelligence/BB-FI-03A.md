@@ -362,3 +362,11 @@ The corner angle comparison above used the recorded defender at tick 84 and imme
 Only the slow straight runs and one slow cut enter range with the blend. The installed angle also misses that cut. No left-hash extension enters range. At 1.40 s in rep 7 seed 27 the recorded corner is at (19.03, 4.58) versus (24.02, 2.80) in the offline trial. Inspect Practice for recorded alignment only. The previous angle results cannot establish reliable outside help. Isolate inherited position, velocity and delivery delay before considering a change. The live 03A #7 defect, independent grading, physical iPad, offline Files and printing remain open.
 
 Verification passed 92 focused Bubble checks and npm run verify (771 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
+
+## Corner controls
+
+[Fixture and comparison](../../scripts/corner-comparison.mjs) · [24 checks](../../tests/corner-comparison.test.mjs)
+
+The earlier comparison changed three inputs together. At tick 84 hold the runner path, speed roll, blended aim and movement math fixed. Cross recorded vs from-snap position and velocity independently with zero vs seven ticks of runner delay after tick 84. Hybrid starting states are diagnostic controls only. Both endpoints reproduce the full traces' minimum separations exactly in all 24 combinations of reps 3/7, seeds 0/27, three speeds and straight/cut. No fabricated movement is written into film.
+
+Rep 7, seed 27, straight 8 yd/s. Starting at the Z-tracking state gives 3.964 yd minimum separation. Substituting only film position gives 0.762, only velocity 3.673, and only immediate delivery 3.969. Across the eight fast rep 7 cases, the position swap reduces the gap by over 3 yd, the velocity swap changes it by less than 0.5 and the delivery swap by less than 0.05. This isolates the combined lateral and depth difference. It does not justify using film position or eliminating observation delay. Next test controlled inside leverage without releasing Z early.

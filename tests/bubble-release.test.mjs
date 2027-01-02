@@ -1,39 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { importPractice, setupPracticeRep } from "../dist/practice.js";
-import { simulate, STEP } from "../dist/simulation.js";
-import { FIELD, gameSituation } from "../dist/situation.js";
-import { repRoll } from "../dist/rep-stats.js";
-import { pursuitLimits, stepPursuit } from "../dist/pursuit-motion.js";
+import { fixture } from "../scripts/corner-comparison.mjs";
 import { outsideReview } from "../scripts/bubble-outside.mjs";
 import { cornerRelease } from "../scripts/bubble-release.mjs";
-
-const script = importPractice(JSON.parse(readFileSync(new URL("../docs/examples/bubble-first-step.json", import.meta.url))));
-function fixture(i, seed) {
-  const rep = script.reps[i], play = setupPracticeRep(script, rep);
-  const film = simulate(play, { ...rep.replay, seed });
-  const samples = film.frames.slice(0, 85).map(frame => {
-    const get = id => frame.offense[play.offense.findIndex(p => p.id === id)];
-    return { z: get("Z"), qb: get("QB"), rb: get("RB"), ball: frame.ball };
-  });
-  const player = play.defense.find(p => p.id === "RCB");
-  const center = play.offense.find(p => p.id === "C").x;
-  const { goal, ownGoal } = gameSituation(play);
-  const bounds = { ...FIELD, front: goal + 9.9, back: ownGoal - 9.9 };
-  const speed = player.speed * (1 + (seed ? repRoll(seed, "corner:RCB:speed") - .5 : 0) * .104);
-  const limits = pursuitLimits(speed);
-  function track(keys, options) {
-    const read = cornerRelease(player, center, bounds, options);
-    let state = { pos: [player.x, player.y], velocity: [0, 0] };
-    return keys.map((sample, tick) => {
-      const row = read(tick, sample, { pos: state.pos, speed });
-      if (tick) state = stepPursuit({ ...state, limits, dt: STEP, bounds, goal: row.target });
-      return { ...row, pos: state.pos, velocity: state.velocity };
-    });
-  }
-  return { track, samples, play, film };
-}
+import { FIELD } from "../dist/situation.js";
 
 for (const i of [2, 6]) for (const seed of [0, 27]) {
   const { track, samples, play, film } = fixture(i, seed);
