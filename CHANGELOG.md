@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tested [angled double moves and wide-side inside leverage](docs/football-intelligence/BB-FI-03A.md#angled-double-moves-and-wide-side-leverage) in the offline corner drill.
 - Extended the [corner recovery drill](docs/football-intelligence/BB-FI-03A.md#three-second-corner-recovery) to three seconds and tested a delayed upfield response on both hashes.
 - Tested [boundary stops, strict QB windows and late restarts](docs/football-intelligence/BB-FI-03A.md#boundary-stop-and-restart) offline. Live calls and saved film are unchanged.
 - Compared [matched stop, out and slant releases](docs/football-intelligence/BB-FI-03A.md#matched-short-breaks) on both HS hashes.

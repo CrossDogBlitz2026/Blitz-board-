@@ -23,7 +23,7 @@ function patientTarget(now, prior, center, lag, home, current) {
   return target;
 }
 
-export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false, recover = false } = {}) {
+export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false, recover = false, angle = false } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
       || player.runGap || (player.runRole && player.runRole !== "auto")
@@ -31,7 +31,7 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
   const home = [player.x, player.y];
   const lag = manDelay(player, 1 / 60);
   const history = new Array(lag + 2);
-  let releasedAt = null, last = -1, stopped = 0, outside = false, rising = false;
+  let releasedAt = null, last = -1, stopped = 0, outside = false, rising = false, wide = false;
   return (tick, markers, defender) => {
     if (!Number.isSafeInteger(tick) || tick !== last + 1) throw new RangeError("Expected consecutive ticks");
     last = tick;
@@ -51,12 +51,20 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
         stopped = lateral && now.z[0] === before[0] ? Math.min(3 * lag, stopped + 1) : 0;
         const outward = lateral && (now.z[0] - before[0]) * (now.z[0] - center) > 0;
         const room = now.z && Math.min(bounds.right - now.z[0], now.z[0] - bounds.left);
-        // Drive upfield only on delivered vertical steps following an out.
-        // Keep the wider inside offset when the sideline limits the release.
-        rising = recover && (outside || rising) && now.z && before && now.z[1] > before[1] && now.z[0] === before[0];
-        if (rising) {
+        // Remember space at the last outward step, before any restart.
+        if (outward) wide = angle && room > 1;
+        const dx = now.z && before ? now.z[0] - before[0] : null;
+        const dy = dx === null ? 0 : now.z[1] - before[1];
+        rising = recover && (outside || rising) && dy > 0 && (wide || dx === 0);
+        if (rising && wide && dx !== 0) {
+          // Keep the patient inside offset and lateral lead on an inward bend.
+          // Splitting the extra depth lead protects inside leverage.
+          const inward = dx * (now.z[0] - center) < 0;
+          if (!inward) target[0] = insideLeverage(...now.z, center)[0];
+          target[1] += dy * lag * (inward ? .5 : 1);
+        } else if (rising) {
           if (room > 1) target[0] = insideLeverage(...now.z, center)[0];
-          target[1] += (now.z[1] - before[1]) * lag;
+          target[1] += dy * lag;
         }
         if (!stopped) outside = outward;
         if (boundary && outside && stopped >= 10 && room <= 1) {

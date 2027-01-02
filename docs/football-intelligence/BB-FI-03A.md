@@ -439,3 +439,19 @@ The optional recovery follows an observed out, including a stationary interval, 
 No minimum margin worsened. Held outs and original give and pull controls match the previous technique. These scripted vertical steps exclude angled restarts and contact. Depth recovery does not establish continuous coverage, an actual pass result or independent football validation. Keep the experiment offline and #7 open.
 
 Verification passed 178 focused tests and npm run verify with 857 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and print checks remain open.
+
+### Angled double moves and wide-side leverage
+
+Offline characterization c2a4537. Same 180-tick drill, 48 trials per direction and hash. At restart Z now runs at 8 yd/s total with 2 yd/s inward or outward and the remaining velocity upfield. At half a yard from the sideline Z continues vertically. Boundary widening is excluded because the receiver already reached that buffer. The synthetic change of direction is abrupt.
+
+The previous recovery required identical consecutive x coordinates. The angle trial remembers more than one yard of sideline space on the last outward step. After that out it accepts rising depth on delivered diagonal movement too. It retains the ordinary inside projection and uses half the extra vertical lead on inward steps, full vertical lead and a 0.35 yd inside target on widening steps. These are experimental choices. No extra reaction delay or speed. A full lateral projection on widening steps briefly put the corner outside in 11/48 trials. Removing that projection preserves inside position from restart through the finish on all 48.
+
+| Z after out | Worst depth deficit, yd | Behind at 3 s | Largest final separation, yd |
+|---|---|---|---|
+| Wide, widening | 0.948 → 0.674 | 22 → 4 | 1.617 → 1.230 |
+| Wide, bending inside | 1.461 → 1.323 | 48 → 48 | 1.280 → 1.137 |
+| Boundary, bending inside | 0.879 unchanged | 7 unchanged | 1.102 unchanged |
+
+Run `node --test tests/corner-angles.test.mjs`. Tracks match straight restarts until the changed step reaches the corner at restart + 8. Minimum depth margin never worsened on the tested angles. All wide inward bends still cross the corner's face temporarily despite restored inside position by the finish. Straight restarts, ordinary outs, boundary controls and original give/pull traces remain unchanged. The drill does not measure actual catches or independent football accuracy. No live or replay changes.
+
+Verification passed 185 focused tests and npm run verify with 864 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and measured printing remain open.
