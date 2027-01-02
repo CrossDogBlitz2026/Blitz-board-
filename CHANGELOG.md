@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compared [wide-side braking room and cushion](docs/football-intelligence/BB-FI-03A.md#braking-room-on-the-wide-out) across inward bends, ordinary outs and isolated QB reads offline.
 - Tested [angled double moves and wide-side inside leverage](docs/football-intelligence/BB-FI-03A.md#angled-double-moves-and-wide-side-leverage) in the offline corner drill.
 - Extended the [corner recovery drill](docs/football-intelligence/BB-FI-03A.md#three-second-corner-recovery) to three seconds and tested a delayed upfield response on both hashes.
 - Tested [boundary stops, strict QB windows and late restarts](docs/football-intelligence/BB-FI-03A.md#boundary-stop-and-restart) offline. Live calls and saved film are unchanged.

@@ -23,7 +23,7 @@ function patientTarget(now, prior, center, lag, home, current) {
   return target;
 }
 
-export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false, recover = false, angle = false } = {}) {
+export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false, recover = false, angle = false, brake = false, cushion = false } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
       || player.runGap || (player.runRole && player.runRole !== "auto")
@@ -76,10 +76,13 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
           const tight = insideLeverage(...now.z, center);
           target[0] += (tight[0] - target[0]) * close;
         } else if (outward) {
-          const projected = now.z[0] + (now.z[0] - before[0]) * lag;
+          // On the field side, trade some out-route closure for room to redirect.
+          // Neither control alters the athlete’s physical braking limit.
+          const protect = brake && wide && (now.z[0] - center) * (center - (bounds.left + bounds.right) / 2) < 0;
+          const projected = now.z[0] + (now.z[0] - before[0]) * lag * (protect ? .5 : 1);
           const x = Math.max(bounds.left, Math.min(bounds.right, projected));
           target[0] = insideLeverage(x, now.z[1], center)[0];
-          target[1] = now.z[1] + 1.5;
+          target[1] = now.z[1] + (protect && cushion ? 2.5 : 1.5);
         }
       }
       return { ...reading, job: "Z", target: target ?? [...defender.pos] };

@@ -455,3 +455,17 @@ The previous recovery required identical consecutive x coordinates. The angle tr
 Run `node --test tests/corner-angles.test.mjs`. Tracks match straight restarts until the changed step reaches the corner at restart + 8. Minimum depth margin never worsened on the tested angles. All wide inward bends still cross the corner's face temporarily despite restored inside position by the finish. Straight restarts, ordinary outs, boundary controls and original give/pull traces remain unchanged. The drill does not measure actual catches or independent football accuracy. No live or replay changes.
 
 Verification passed 185 focused tests and npm run verify with 864 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and measured printing remain open.
+
+### Braking room on the wide out
+
+Offline follow-up to 4df915f. Reproduce with `node --test tests/corner-braking.test.mjs`. Use the same 48 left-hash trials per branch as above. The right corner starts inside Z. Tick T is the last sample before the restart. First changed movement occurs at T+1 and reaches the corner at T+8. Outside means the corner is farther right than Z. Trailing means behind in depth, regardless of lateral separation.
+
+1. **Timing.** First inside loss occurred at T+7 through T+17. Outward velocity did not reach zero or reverse until T+20 through T+26. Some losses therefore precede delivery. An exploratory hard inward aim after delivery increased the worst depth deficit to 1.58 yd and was discarded.
+2. **Braking room.** On a delivered outward step with more than a yard to the sideline on the field side, halve the seven-tick lateral projection. This changes the aiming point only. Worst lateral overshoot drops from 1.343 to 1.039 yd. All 48 still trail in depth at tick 180.
+3. **Depth.** Combine the shorter projection with a 2.5 yd depth target instead of 1.5. All branches share the same approach until the new cue arrives. The unchanged physical integrator now reverses outward velocity at T+19 through T+24. Worst overshoot is 0.897 yd. Time outside drops from 44–77 to 31–44 ticks. Worst depth deficit drops from 1.323 to 0.497 yd. Twelve trail at tick 180. All 48 still lose inside position temporarily.
+4. **Controls.** At tick 180 trailing counts fall from 28 to zero on vertical restarts and four to zero on widening restarts. Widening stays inside from T. Right-hash control tracks and original give/pull samples remain identical. Ordinary wide outs pay 0.083–0.998 yd additional separation at T, mean 0.480 across 16 tracks sampled at three matched times each.
+5. **QB probe.** Independent strict single-Z first scans at T+18 receive T+12 evidence. Both techniques advance past every fixed out and release on every fixed inward bend. Use the whole authored route through tick 210 to cover flight from the latest scan at 108. The prior 84-tick clamp remains implicit for 85-sample drills. The quarterback may anticipate these fixed routes. No adaptive branch, actual pass resolution, live protection or completion claim.
+
+These synthetic controls leave physical limits, recognition, live defaults and historical film unchanged. Keep the trial offline. Next check earlier throw opportunities on ordinary outs and grade the cost against an independent coach's preferred leverage.
+
+Verification passed 190 focused tests and npm run verify with 869 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and measured printing remain open.

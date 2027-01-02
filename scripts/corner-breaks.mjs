@@ -37,15 +37,16 @@ export function outSamples(drill, breakTick, turn = 0, restart = Infinity) {
 
 // Extend the synthetic route through three seconds. Keep the QB holding
 // the ball at his last sampled position after the original drill ends.
-export function longOut(drill, breakTick, turn, restart = Infinity) {
-  const samples = Array.from({ length:181 }, (_,t) => drill.samples[t] ?? drill.samples.at(-1));
+export function longOut(drill, breakTick, turn, restart = Infinity, end = 180) {
+  if (end !== 180 && end !== 210) throw new RangeError("Unsupported drill horizon");
+  const samples = Array.from({ length:end+1 }, (_,t) => drill.samples[t] ?? drill.samples.at(-1));
   return outSamples({ samples },breakTick,turn,restart);
 }
 
 // Bend back inside or widen after the out at the same 8 yd/s total speed.
 // At the sideline continue vertically instead of crossing the catch buffer.
-export function angledOut(drill, b, turn, restart, lateral) {
-  const s = longOut(drill,b,turn,restart);
+export function angledOut(drill, b, turn, restart, lateral, end = 180) {
+  const s = longOut(drill,b,turn,restart,end);
   if (![0,-2,2].includes(lateral) || !Number.isInteger(restart) || restart <= b || restart >= s.length)
     throw new RangeError("Invalid restart");
   if (!lateral) return s;
