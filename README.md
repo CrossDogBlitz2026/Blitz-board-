@@ -154,6 +154,16 @@ Finish the play and open **Film → QB reads**. Check Z at **1.13 s**. The QB pa
 
 Import [two late-safety reps](docs/examples/late-safety-review.json) separately. Run A and B and pause each at **1.13 s**. Compare the safety’s start and the QB’s release to Z. Predict whether the safety can reach the ball before resuming. At **2.43 s**, compare the finish. The same pass is caught by Z in A and intercepted by SS in B. This pair was selected to illustrate the contrast, not to estimate interception rates.
 
+## Corner support through contact
+
+Save [Corner support · Who is blocking?](docs/examples/corner-contact-review.json). Choose **Practice → Script settings and sharing → Import script → Open on field**.
+
+1. Stage **rep 8** with **Next rep**. Run Buck Sweep and open **Film**. Tap **LG picked up Right CB** to pause at **2.25 s**.
+2. Advance to **2.53 s**. Find the running back inside LG and the right corner outside LG. Which defender can reach the runner? Resume and check who makes the stop.
+3. Compare **rep 7** on the other hash. In **reps 1–6**, identify the ball carrier before deciding whether the corner should leave Z. The end of a block alone does not confirm a give.
+
+These are stock engine pins. The [offline timing study](docs/football-intelligence/BB-FI-03A.md#corner-release-and-contact-timing) separately compares a proposed movement read with the actual blocks in those films.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.

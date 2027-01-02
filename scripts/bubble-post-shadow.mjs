@@ -16,15 +16,21 @@ function seam(now, prior) {
     && y >= -.95 && y + Math.min(3.1, vy * .33) >= 4.35;
 }
 
-// Conservative deep-middle drill. Depth is measured from the line of scrimmage.
-function beyondLine(r) {
-  return r.rb && r.qb && r.ball && r.rb[1] > 0 && r.ball[1] > 0
-    && distance(r.rb, r.qb) >= 1.5 && distance(r.ball, r.rb) <= .25;
+// The ball and back moving together can also describe a completed screen.
+// Treat this as evidence only. No route, assignment or contact input.
+function nearBack(r) {
+  return r.rb && r.qb && r.ball && distance(r.rb, r.qb) >= 1.5 && distance(r.ball, r.rb) <= .25;
 }
 
-export function advancingBack(now, prior) {
-  return Boolean(now && prior && beyondLine(now) && beyondLine(prior)
+export function movingWithBack(now, prior) {
+  return Boolean(now && prior && nearBack(now) && nearBack(prior)
     && now.rb[1] > prior.rb[1] && now.ball[1] > prior.ball[1]);
+}
+
+// Preserve the existing, stricter two-sample release condition.
+export function advancingBack(now, prior) {
+  return movingWithBack(now, prior) && prior.rb[1] > 0 && prior.ball[1] > 0
+    && now.rb[1] > 0 && now.ball[1] > 0;
 }
 
 export function bubblePostShadow(fs, delay = 6) {

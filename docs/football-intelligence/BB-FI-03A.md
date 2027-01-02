@@ -552,3 +552,35 @@ The seed-99 QB releases to Z on tick 68 in both examples. SS is 12.99 / 8.02 yd 
 The paired test at seeds 55, 81 and 99 checks identical release and end times, launch, endpoint, catch and turnover rolls and every in-flight ball coordinate before arrival. The first read's estimated separation can differ. Only the actual throw and its outcome inputs listed above are held equal. Chromium at 1024×768 imported both pins, staged B without autoplay, ran it and showed the tick-62 evidence in Film. Physical-device and independent football validation remain outstanding.
 
 Verification for the safety checkpoint passed npm run verify (889 tests, zero skipped or failed, 77 static assets, 9,672 formation matchups). The four late-safety tests added during that run passed separately.
+
+### Corner release and contact timing
+
+[Eight playable stock reps](../examples/corner-contact-review.json) · [coach walkthrough](../../README.md#corner-support-through-contact). Run `node scripts/corner-contact.mjs` for the joined timeline and `node --test tests/corner-contact.test.mjs` for controlled checks. HS own 30, first-and-10, seed 27, coverage 18, run fits 11, blocking 8 and play 6. Both hashes. Cover 1 except the Overload pulls.
+
+Keep two timelines distinct. The existing offline reader gets visible Z, QB, RB and ball positions, previous corner position and the corner's own assignment. It needs two consecutive advancing possessions beyond the line with seven ticks of delivery delay. The possession test is intentionally conservative. The stock engine does not use this reader. After each decision the diagnostic joins the current frame's actual block links by player ID. Missing block data stays unknown. “Free” means the first observed pursuit intent with no recorded block, not a successful shed, tackle, actual live release or simulated alternative path.
+
+| Rep | Recorded interaction, ticks | Offline pursue | First clear pursuit frame |
+|---|---|---:|---:|
+| 1 Bubble give left | Z engages 36, clear 89 | 81 | 89 |
+| 2 Bubble give right | Z engages 36, clear 83 | 80 | 83 |
+| 3–4 Bubble pull | Z engages 36, clear 89 | None | None |
+| 5 Read Bubble left | Z engages 36, clear 89 | 91 | 91 |
+| 6 Read Bubble right | Z engages 36, clear 83 | 89 | 89 |
+| 7 Buck Sweep left | Z engages 41, clear 98 | None | None |
+| 8 Buck Sweep right | Z engages 36, clear 97, LG engages 135 through end | 138 | None |
+
+On pulls “none” refers only to pursuit of RB. Pass break and catch are outside the reader. A hold instruction suppresses release. Removing contact evidence preserves the decision but prevents a free claim. Removing ball evidence prevents the read. Recorded markers never feed back into simulation. The actual-speed column on each transition is the stock frame displacement in yd/s, not the hypothetical corner's velocity.
+
+At tick 152 of rep 8 the guard is between the corner and runner laterally. Their 1.056 yd gap is inside the ordinary 1.06 yd finish radius. The actual contact routine rejects the blocked attempt because the runner is on the opposite side of the guard. Removing only the engagement at that fixed geometry passes the unblocked finish check. It does not predict a new play without LG. A separate open-shoulder fixture verifies that an engaged corner can still make an arm tackle with a qualifying roll. The actual rep ends with FS making the stop at tick 158.
+
+Chromium imported the eight pins, staged rep 8 without autoplay and jumped from the Film pickup event to 2.25 s at 1440×900, 1024×768 and 390×844. This remains a post-film diagnostic. The live Bubble first-step failure and independent coach, physical iPad, offline Files and measured-print gates remain open.
+
+#### Earlier backfield observation
+
+The optional watchBack diagnostic compares two successive samples delivered seven ticks late. In each, the ball is within 0.25 yd of RB and RB is at least 1.5 yd from QB. Both markers must advance upfield. These experimental distances do not establish possession. Unlike pursuit, attention can begin behind the line. It never changes the corner's job.
+
+First watch ticks for reps 1–8 were 53, 53, absent, absent, 49, 49, 44 and 44. Against Cover 1 on both HS hashes with seeds 0 and 27, RB Draw registered at 62. QB Draw, Boot, Yankee, PA Leak, Split Flow Boot and incomplete screen examples stayed quiet. Completed RB and Middle Screen samples first qualified at or after the catch.
+
+In tests/corner-watch.test.mjs a misleading overlap at ticks 19–21 triggered attention at 27–28 while Z stayed assigned. Removing the ball at 20 suppressed both alerts. Compare the full trace with tracing disabled to check that the extra evidence changes no decision. Next test cancellation when the apparent backfield action reverses.
+
+Combined verification passed with 910 tests (zero failed or skipped), 77 static assets and 9,672 formation matchups via `npm run verify`.

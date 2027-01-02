@@ -3,7 +3,7 @@
 import { insideLeverage } from "../dist/man-coverage.js";
 import { manDelay } from "../dist/man-profile.js";
 import { pursuitPoint } from "../dist/run-fits.js";
-import { advancingBack } from "./bubble-post-shadow.mjs";
+import { advancingBack, movingWithBack } from "./bubble-post-shadow.mjs";
 import { leadPoint } from "./bubble-outside.mjs";
 
 const point = p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0])
@@ -25,7 +25,7 @@ function patientTarget(now, prior, center, lag, home, current) {
 
 export function cornerRelease(player, center, bounds, {
   lead = false, hold = false, patient = false, closeBreaks = false, boundary = false,
-  recover = false, angle = false, brake = false, cushion = false, trackWidth = false
+  recover = false, angle = false, brake = false, cushion = false, trackWidth = false, traceBack = false
 } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
@@ -45,6 +45,7 @@ export function cornerRelease(player, center, bounds, {
     const prior = history[(observed - 1) % history.length];
     if (!hold && releasedAt === null && advancingBack(now, prior)) releasedAt = tick;
     const reading = { tick, observed, releasedAt };
+    if (traceBack) reading.watchBack = movingWithBack(now,prior);
     if (releasedAt === null) {
       const target = patient ? patientTarget(now.z, prior, center, lag, home, defender.pos)
         : now.z && insideLeverage(...now.z, center);
