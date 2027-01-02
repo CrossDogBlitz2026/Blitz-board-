@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pinned [a same-throw comparison](README.md#same-throw-different-finish) with two safety alignments and checked the ball flight through the last frame before arrival.
+- Added [six safety arrival comparisons](README.md#can-the-safety-get-there) for the same corner lock on both HS hashes.
 - Added [eight pinned throwing-lane reps](README.md#read-the-lane-with-mike) across both high-school hashes and a path-only MIKE control.
 - Added [scheduled quick and balanced QB checks](docs/football-intelligence/BB-FI-03A.md#scheduled-first-reads-and-seventh-rep) and a seventh grading rep to distinguish ordinary timing from forced probes.
 - Added [matched early QB scans and six offline corner grading reps](docs/football-intelligence/BB-FI-03A.md#matched-early-reads-and-corner-grading) with local grade export.

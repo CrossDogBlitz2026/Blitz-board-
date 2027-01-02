@@ -523,3 +523,32 @@ The other pressure calls change multiple jobs. For a controlled comparison, `tes
 The pinned script survived import, serialization and staff film comparison. The Chromium Practice navigation regression passed 1440×900, 1024×768 and 390×844, including staging the sixth rep without autoplay, running it and finding the MIKE obstruction in Film. A physical iPad, offline Files and actual-size printing remain unverified. The live early Bubble split stays open.
 
 The combined verification log records 883 passing tests, zero failures or skips, 77 static assets and 9,672 formation matchups. The final six-test lane suite also passed separately, including the subsequently added MIKE-only control.
+
+### Safety arrival without a handoff
+
+[Six pinned examples](../examples/corner-safety-review.json) · [coach walkthrough](../../README.md#can-the-safety-get-there) · `node --test tests/corner-safety.test.mjs`. These use the existing engine and the same Double A setup as the bend in the lane comparison, with a manually drawn strong safety path on four reps. The corner does not receive a new release rule.
+
+| Rep | HS hash | SS intervention | SS to projected catch point at tick 62, yd | First Z read at tick 68 |
+|---|---|---|---:|---|
+| 1 | Left | Stock | 16.48 | Throw |
+| 2 | Left | Path to (23, 14) | 14.35 | Throw |
+| 3 | Left | Same path, fixed start at (21, 13) | 1.85 | Advance |
+| 4 | Right | Stock | 8.26 | Throw |
+| 5 | Right | Path to (23, 14) | 1.14 | Advance |
+| 6 | Right | Path to (12, 14) | 10.98 | Throw |
+
+Distances use the seed-zero safety position at the observation tick and the predicted catch point from the recorded first read. They are diagnostic measurements, distinct from the QB's projected separation, which accounts for movement. Do not interpret them as universal thresholds. The safety's starting width changes with the hash. Rep 3 deliberately changes that width to isolate the approach from rep 2. This does not establish whether other threats remain covered by the altered alignment.
+
+Across seeds 0 and 27 all offense and right-corner positions match the respective stock control through the frame before the read. RCB remains on Z at the delivered sample. The launch and target match within each hash and seed. In reps 3 and 5 the estimated gap is 0.12 yards and the QB advances. Other reps reach the model's eight-yard ceiling. Lane score remains zero. The first normal read at seed 27 is tick 72 on evidence from 66. Replaying after Practice serialization preserves the staff film capture. These tests establish software behavior only.
+
+Chromium imported the script, staged reps without autoplay and displayed the expected first-read window in Film on rep 3 at 1024×768, rep 5 at 390×844 and rep 2 at 1440×900. No physical hardware validation, automatic safety communication, production technique change or fix to the separate live Bubble failure is implied.
+
+### Late safety arrival
+
+[Two-rep script](../examples/late-safety-review.json). The two left-hash Double A setups are identical except for the strong safety's fixed starting x coordinate (0 versus 5 yd). Both have the same drawn path toward (23,14). These cases were deliberately selected from a seed sweep because a completion becomes an interception. They do not measure frequencies or establish optimal alignment.
+
+The seed-99 QB releases to Z on tick 68 in both examples. SS is 12.99 / 8.02 yd from the actual throw endpoint at release and 2.52 / 0 yd at the first frame at or after arrival (tick 146). Unlike the six-rep comparison, these distances use the actual pass endpoint including placement, not the pre-release estimate. The model permits an interception at the ball. A later arrival cannot undo the committed decision.
+
+The paired test at seeds 55, 81 and 99 checks identical release and end times, launch, endpoint, catch and turnover rolls and every in-flight ball coordinate before arrival. The first read's estimated separation can differ. Only the actual throw and its outcome inputs listed above are held equal. Chromium at 1024×768 imported both pins, staged B without autoplay, ran it and showed the tick-62 evidence in Film. Physical-device and independent football validation remain outstanding.
+
+Verification for the safety checkpoint passed npm run verify (889 tests, zero skipped or failed, 77 static assets, 9,672 formation matchups). The four late-safety tests added during that run passed separately.

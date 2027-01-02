@@ -140,6 +140,20 @@ Download [Read the lane · Z out and bend](docs/examples/corner-lane-review.json
 
 These are customized Stick routes under the existing strict QB v8. The [offline corner experiment](docs/football-intelligence/BB-FI-03A.md#matched-early-reads-and-corner-grading) is separate. A defender in the throwing lane can affect the read without taking ownership of the intended receiver.
 
+## Can the safety get there?
+
+Import [six safety comparisons](docs/examples/corner-safety-review.json) through **Practice → Script settings and sharing → Import script**. Choose **Open on field**. These Double A examples keep the right corner on Z. Find the strong safety before each snap.
+
+- **Reps 1 and 4** show the stock deep half on opposite hashes.
+- **Reps 2 and 5** give the safety the same outside landmark. Pause at **1.03 s**. Which safety has reached the area where Z will bend?
+- **Rep 3** repeats rep 2 with a wider safety alignment. **Rep 6** sends the safety inside from the same start as rep 5.
+
+Finish the play and open **Film → QB reads**. Check Z at **1.13 s**. The QB passes over Z in reps 3 and 5. The corner keeps his man assignment in all six. The shorter window is a model estimate. These drawn paths are controlled examples, not automatic coverage adjustments.
+
+### Same throw, different finish
+
+Import [two late-safety reps](docs/examples/late-safety-review.json) separately. Run A and B and pause each at **1.13 s**. Compare the safety’s start and the QB’s release to Z. Predict whether the safety can reach the ball before resuming. At **2.43 s**, compare the finish. The same pass is caught by Z in A and intercepted by SS in B. This pair was selected to illustrate the contrast, not to estimate interception rates.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.
