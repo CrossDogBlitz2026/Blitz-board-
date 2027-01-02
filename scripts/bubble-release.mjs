@@ -9,11 +9,26 @@ import { leadPoint } from "./bubble-outside.mjs";
 const point = p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0])
   && Number.isFinite(p[1]) ? [...p] : null;
 
-export function cornerRelease(player, center, bounds, { lead = false, hold = false } = {}) {
+// Optional off-man technique. Keep the initial cushion until actual release
+// movement arrives. Close inside on a settled receiver without leaving him.
+function patientTarget(now, prior, center, lag, home, current) {
+  if (!prior) return [...home];
+  if (!now || !prior.z) return [...current];
+  const [x, y] = now;
+  const dx = x - prior.z[0], dy = y - prior.z[1];
+  const inside = Math.max(-1, Math.min(1, center - x));
+  if (dx === 0 && dy === 0) return [x + inside, y + 2];
+  const target = [x + inside + (dx * inside > 0 ? dx * lag : 0), y + dy * lag + .65];
+  if (dy > 0) target[1] = Math.max(home[1], target[1] + dy * lag);
+  return target;
+}
+
+export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
       || player.runGap || (player.runRole && player.runRole !== "auto")
       || !Number.isFinite(center)) return null;
+  const home = [player.x, player.y];
   const lag = manDelay(player, 1 / 60);
   const history = new Array(lag + 2);
   let releasedAt = null, last = -1;
@@ -28,7 +43,8 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
     if (!hold && releasedAt === null && advancingBack(now, prior)) releasedAt = tick;
     const reading = { tick, observed, releasedAt };
     if (releasedAt === null) {
-      const target = now.z && insideLeverage(...now.z, center);
+      const target = patient ? patientTarget(now.z, prior, center, lag, home, defender.pos)
+        : now.z && insideLeverage(...now.z, center);
       return { ...reading, job: "Z", target: target ?? [...defender.pos] };
     }
     if (!prior?.rb || !now.rb) return { ...reading, job: "unknown", target: [...defender.pos] };

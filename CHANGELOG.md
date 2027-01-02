@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Separated position, velocity and delivery timing in the [corner pursuit comparison](docs/football-intelligence/BB-FI-03A.md#corner-controls).
+- Tested an [optional inside technique](docs/football-intelligence/BB-FI-03A.md#patient-inside-technique) that avoids closing downhill before observing Z. No change to live gameplay or film.
+
 - Rechecked [corner pursuit from the snap](docs/football-intelligence/BB-FI-03A.md#corner-release). The earlier fast-run results depend on the starting conditions. Live behavior is unchanged.
 
 - Compared [corner pursuit angles](docs/football-intelligence/BB-FI-03A.md#corner-angle) against matched straight runs and cutbacks offline. No live movement change.

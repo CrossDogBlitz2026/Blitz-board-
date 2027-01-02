@@ -370,3 +370,19 @@ Verification passed 92 focused Bubble checks and npm run verify (771 tests, zero
 The earlier comparison changed three inputs together. At tick 84 hold the runner path, speed roll, blended aim and movement math fixed. Cross recorded vs from-snap position and velocity independently with zero vs seven ticks of runner delay after tick 84. Hybrid starting states are diagnostic controls only. Both endpoints reproduce the full traces' minimum separations exactly in all 24 combinations of reps 3/7, seeds 0/27, three speeds and straight/cut. No fabricated movement is written into film.
 
 Rep 7, seed 27, straight 8 yd/s. Starting at the Z-tracking state gives 3.964 yd minimum separation. Substituting only film position gives 0.762, only velocity 3.673, and only immediate delivery 3.969. Across the eight fast rep 7 cases, the position swap reduces the gap by over 3 yd, the velocity swap changes it by less than 0.5 and the delivery swap by less than 0.05. This isolates the combined lateral and depth difference. It does not justify using film position or eliminating observation delay. Next test controlled inside leverage without releasing Z early.
+
+## Patient inside technique
+
+[Offline reader](../../scripts/bubble-release.mjs) · [16 checks](../../tests/corner-leverage.test.mjs) · [Practice alignments](../examples/bubble-first-step.json)
+
+The prior drill ran downhill at snap toward Z's original position, even before any post-snap motion was delivered. On a synthetic straight vertical at 8 yd/s the corner fell 2.81–2.89 yd behind Z in depth. During the observed short release on the left hash he also crossed outside Z by 0.02–0.04 yd. These are observations of the offline reader executed with pursuit physics, not findings about every live man assignment.
+
+With patient enabled, wait at alignment for the first pair of delivered samples. Aim up to one yard inside Z toward the center. Project inward movement for the seven-tick delivery interval. Avoid projecting an outside move beyond Z. On a rising stem keep at least alignment depth as the target and project two intervals from the observed position (one for delivery and one for anticipation) plus the existing 0.65 yd. For identical successive coordinates aim two yards above Z. All controls are synthetic modeling choices. Preserve velocity, delay, speed, the give confirmation and coach hold. The default offline comparison and live engine remain unchanged.
+
+**Results on both hashes, seeds 0 and 27.** Minimum cushion on the straight vertical is now 0.75–0.78 yd. On a synthetic vertical restart after tick 40, intent stays equal to the stop through 47 and changes at 48. The corner stays inside but still trails by up to 0.44 yd in depth on the left. The tighter 0.85 yd stop cushion tried first worsened the restart. At the selected cushion the settled Z has 2.24 yd separation instead of 0.74. This is a real tradeoff. A position marker does not establish a throwing window.
+
+The matched fake and explicit hold retain Z. Give release remains tick 81 or 82. All 24 paired run paths reduce minimum separation. Both slow right-hash cuts now enter range, versus one previously. Fast right-hash straight paths at seed 27 improve from 3.96 to 2.59 yd at 8 yd/s and 5.51 to 4.24 at 9 yd/s. Neither reaches the 1.34 yd threshold. No left-hash arrival. No actual tackles or independent coaching validation inferred.
+
+Review the original setups in Practice reps 3 and 7. The experimental tracks are offline only. Next test short-route exposure against the same visible stem. Keep the live 03A #7 failure, physical Safari, offline Files and printing checks open.
+
+Both checkpoints passed 132 focused Bubble and corner tests and npm run verify (811 tests, zero failures or skips, 77 static assets and 9,672 formation matchups) on the combined tree.
