@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compared [matched stop, out and slant releases](docs/football-intelligence/BB-FI-03A.md#matched-short-breaks) on both HS hashes.
+- Tested a [revised inside close](docs/football-intelligence/BB-FI-03A.md#closing-on-visible-breaks) on delivered movement. This remains an offline drill.
+
 - Separated position, velocity and delivery timing in the [corner pursuit comparison](docs/football-intelligence/BB-FI-03A.md#corner-controls).
 - Tested an [optional inside technique](docs/football-intelligence/BB-FI-03A.md#patient-inside-technique) that avoids closing downhill before observing Z. No change to live gameplay or film.
 

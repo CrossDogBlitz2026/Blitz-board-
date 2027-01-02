@@ -23,7 +23,7 @@ function patientTarget(now, prior, center, lag, home, current) {
   return target;
 }
 
-export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false } = {}) {
+export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
       || player.runGap || (player.runRole && player.runRole !== "auto")
@@ -31,7 +31,7 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
   const home = [player.x, player.y];
   const lag = manDelay(player, 1 / 60);
   const history = new Array(lag + 2);
-  let releasedAt = null, last = -1;
+  let releasedAt = null, last = -1, stopped = 0;
   return (tick, markers, defender) => {
     if (!Number.isSafeInteger(tick) || tick !== last + 1) throw new RangeError("Expected consecutive ticks");
     last = tick;
@@ -45,6 +45,22 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
     if (releasedAt === null) {
       const target = patient ? patientTarget(now.z, prior, center, lag, home, defender.pos)
         : now.z && insideLeverage(...now.z, center);
+      if (patient && closeBreaks) {
+        const before = prior?.z;
+        const lateral = now.z && before && now.z[1] === before[1];
+        stopped = lateral && now.z[0] === before[0] ? Math.min(3 * lag, stopped + 1) : 0;
+        if (stopped && target[1] >= home[1]) {
+          // Narrow the inside offset only when the stop keeps snap depth.
+          const close = stopped / (3 * lag);
+          const tight = insideLeverage(...now.z, center);
+          target[0] += (tight[0] - target[0]) * close;
+        } else if (lateral && (now.z[0] - before[0]) * (now.z[0] - center) > 0) {
+          const projected = now.z[0] + (now.z[0] - before[0]) * lag;
+          const x = Math.max(bounds.left, Math.min(bounds.right, projected));
+          target[0] = insideLeverage(x, now.z[1], center)[0];
+          target[1] = now.z[1] + 1.5;
+        }
+      }
       return { ...reading, job: "Z", target: target ?? [...defender.pos] };
     }
     if (!prior?.rb || !now.rb) return { ...reading, job: "unknown", target: [...defender.pos] };

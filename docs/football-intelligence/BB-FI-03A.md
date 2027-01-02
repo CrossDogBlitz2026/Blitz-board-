@@ -394,3 +394,21 @@ Both checkpoints passed 132 focused Bubble and corner tests and npm run verify (
 Reps 3 and 7 supply HS alignments. Seeds 0 and 27 supply the corner's speed. The QB retains the ball. Z rises at 8 yd/s through tick 30, then continues, stops, slants (6 inward, 5 upfield) or breaks out (6 outward, stopping half a yard inside the sideline). These synthetic changes isolate recognition, without modeling receiver footwork. The right-hash out reaches its boundary sooner. Inputs first diverge at 31, delivered intent at 38. Only marker position is supplied to the corner.
 
 At ticks 48, 60 and 66, the patient technique reduces separation on all four slants versus the original offline reader, but increases it on every stop and out. At tick 48 the out opens 3.42 yd on both hashes. The stop settles at 2.24 yd by tick 60. Twelve tests passed by reproducing the tradeoff. Distance is not throwing-lane or completion evidence. Preserve the vertical and slant controls when testing a correction.
+
+## Closing on visible breaks
+
+[Offline technique](../../scripts/bubble-release.mjs) · [Regression comparisons](../../tests/corner-breaks.test.mjs)
+
+Enable patient and closeBreaks together only for this comparison. A stationary pair at unchanged depth starts narrowing the inside offset toward ordinary man leverage over 21 ticks (three observation intervals) only if the two-yard cushion keeps the target at least as deep as the original alignment. Retain the existing depth. A flat outward step projects measured width over the seven-tick lag, bounded by the field, and uses a 1.5 yd cushion. No extra observation delay. Exact equality detects stops and flat breaks in these controlled tracks only. Noisy movement, rounded breaks and visibility remain unverified. These are exploratory assumptions selected on the same fixtures.
+
+| Seed 27, separation in yards | Tick 48 | Tick 60 | Tick 66 | Tick 84 |
+|---|---|---|---|---|
+| Stop, both hashes, patient to revised | 2.35 → 2.31 | 2.24 → 2.03 | 2.24 → 2.03 | 2.24 → 2.03 |
+| Left out | 3.42 → 3.29 | 3.09 → 2.77 | 2.78 → 2.46 | 2.34 → 1.85 |
+| Right out | 3.42 → 3.29 | 2.29 → 2.21 | 1.65 → 1.92 | 2.07 → 2.03 |
+
+Both seeds improve at ticks 48, 60 and 84. The boundary stop on the right temporarily worsens separation by about 0.26–0.27 yd at tick 66. A more aggressive one-yard downhill close was rejected because the stop-and-go could beat the corner by 1.85 yd in depth. Under the revised rule, all tested stop restarts retain positive cushion, sometimes only 0.04 yd. For restarts after ticks 40, 50 or 60, movement stays identical until the first changed sample arrives eight ticks after that threshold. All out-and-up minimum cushions improve, but some still trail by up to 0.95 yd. Slant, straight vertical, original give and pull traces and explicit holds match the patient control.
+
+Use Practice reps 3 and 7 for alignment only. The supplied chart shows separate synthetic tracks. No actual receiving window, live improvement, legal outcome or independent grade follows from separation alone. The 03A #7 failure, iPad Safari, offline Files and measured print gates remain open.
+
+Combined verification passed 156 focused Bubble and corner tests and npm run verify (835 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
