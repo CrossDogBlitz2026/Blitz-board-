@@ -469,3 +469,28 @@ Offline follow-up to 4df915f. Reproduce with `node --test tests/corner-braking.t
 These synthetic controls leave physical limits, recognition, live defaults and historical film unchanged. Keep the trial offline. Next check earlier throw opportunities on ordinary outs and grade the cost against an independent coach's preferred leverage.
 
 Verification passed 190 focused tests and npm run verify with 869 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and measured printing remain open.
+
+### Matched early reads and corner grading
+
+Offline at db39406 and a8c8d71. Run `node scripts/corner-scans.mjs`. Compare the previous angled control, the deeper cushion and a width trial that aims 0.35 yd inside the delivered width with 2.15 yd of depth and no lateral projection. The width trial is a synthetic alternative, not a calibrated setting. Only observed outward steps with room on the field side can change it. All approaches retain the same 7-tick movement observation delay. The fixed out and matched double moves share a track through restart + 7. Controls preserve boundary and give/pull tracks.
+
+Each ordinary out receives 55 fresh no-pressure strict Z scans, break + 6 through + 60 inclusive. Each uses six-tick-old evidence. Readiness is artificially set to each probe time to locate windows. The 55 probes do not constitute 55 plays or an ordinary progression. Added and removed count matched release changes versus the angled control. The gap is mean separation on the ordinary out at comparison points. Behind counts inside bends still trailing in depth at 3 s. Worst deficit includes temporary losses.
+
+| Grid and technique | Released | Added / removed | Gap yd | Behind | Worst deficit yd | Most ticks outside |
+|---|---:|---:|---:|---:|---:|---:|
+| Original control | 325/880 | 0 / 0 | 2.544 | 48/48 | 1.323 | 77 |
+| Deeper cushion | 325/880 | 4 / 4 | 3.023 | 12/48 | 0.497 | 44 |
+| Track width | 321/880 | 0 / 4 | 2.882 | 11/48 | 0.650 | 41 |
+| Additional control | 767/1980 | 0 / 0 | 2.560 | 108/108 | 1.511 | 96 |
+| Deeper cushion | 783/1980 | 25 / 9 | 3.031 | 44/108 | 0.650 | 46 |
+| Track width | 768/1980 | 10 / 9 | 2.887 | 43/108 | 0.728 | 41 |
+
+Original grid as above. Additional grid uses seeds 3, 9, 17, 42, 73, 99, cuts at 27/33/39, turn blends of 3/9 ticks and restarts after 27/39/45 ticks. The width trial reduces the ordinary out cost relative to the deeper cushion but increases the maximum depth deficit on both grids. Neither is a clear winner.
+
+#### Staff review
+
+Generate with `node scripts/review-corner.mjs > Corner-review.html`. Only synthetic coordinates are embedded. Practice rep 3 supplies alignment. The comparison is independent of live film and does not require team data. Distribute without the answer key for an unaided grade. Ask reviewers to note their coverage priority, select A/B/either/neither before revealing, then save the local JSON. Choices made after reveal are marked. The six curated examples include opposite QB choices on two outs, two inward bends, a vertical restart and a widening restart. These are teaching examples and not a random sample.
+
+The browser exercise `python tests/browser/corner-review.py` loaded generated content in Chromium at 1280×850, 1024×768 and 390×844. Touch navigation, play/pause, stepping, turn and delivery markers, grading, note retention and JSON download passed. Managed browser policy blocked direct file navigation. No physical iPad, Safari Files, measured print or independent coaching validation.
+
+Checkpoint verification passed 195 focused tests, 874 full tests, 77 static assets and 9,672 standard formation matchups.
