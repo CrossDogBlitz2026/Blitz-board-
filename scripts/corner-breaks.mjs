@@ -34,3 +34,10 @@ export function outSamples(drill, breakTick, turn = 0, restart = Infinity) {
   }
   return samples;
 }
+
+// Extend the synthetic route through three seconds. Keep the QB holding
+// the ball at his last sampled position after the original drill ends.
+export function longOut(drill, breakTick, turn, restart = Infinity) {
+  const samples = Array.from({ length:181 }, (_,t) => drill.samples[t] ?? drill.samples.at(-1));
+  return outSamples({ samples },breakTick,turn,restart);
+}
