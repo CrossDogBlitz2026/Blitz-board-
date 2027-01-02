@@ -141,6 +141,19 @@ def test_box_alignment(page, touch):
                 tap_or_click(page.locator("#practice-next"), touch)
 
 
+def test_corner_lane(page, touch):
+    import_script(page, EXAMPLES / "corner-lane-review.json", "8 pinned replays", touch)
+    tap_or_click(page.locator("#practice-run"), touch)
+    for _ in range(5):
+        tap_or_click(page.locator("#practice-next"), touch)
+        expect(page.locator("#pitch")).to_have_attribute("data-status", "pre-snap")
+    tap_or_click(page.locator("#run-play"), touch)
+    expect(page.locator("#review-reads")).not_to_have_attribute("hidden", "", timeout=14000)
+    tap_or_click(page.locator("#open-film"), touch)
+    tap_or_click(page.locator("#review-reads"), touch)
+    expect(page.locator("#reads-dialog")).to_contain_text("lane closed (MIKE)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:4173/")
@@ -170,6 +183,9 @@ def main():
                 tap_or_click(page.locator("#return-practice"), touch)
                 tap_or_click(page.locator('#practice-dialog [data-close="practice-dialog"]'), touch)
                 test_box_alignment(page, touch)
+                assert page.reload().status == 200
+                expect(page.locator("#offense-call-name")).not_to_be_empty()
+                test_corner_lane(page, touch)
                 assert not errors, errors
             print(f"{args.browser} {width} × {height}: practice navigation passed.")
 

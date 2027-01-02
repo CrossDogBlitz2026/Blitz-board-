@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added [eight pinned throwing-lane reps](README.md#read-the-lane-with-mike) across both high-school hashes and a path-only MIKE control.
 - Added [scheduled quick and balanced QB checks](docs/football-intelligence/BB-FI-03A.md#scheduled-first-reads-and-seventh-rep) and a seventh grading rep to distinguish ordinary timing from forced probes.
 - Added [matched early QB scans and six offline corner grading reps](docs/football-intelligence/BB-FI-03A.md#matched-early-reads-and-corner-grading) with local grade export.
 - Compared [wide-side braking room and cushion](docs/football-intelligence/BB-FI-03A.md#braking-room-on-the-wide-out) across inward bends, ordinary outs and isolated QB reads offline.

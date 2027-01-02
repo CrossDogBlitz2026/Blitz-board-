@@ -130,6 +130,16 @@ The [six pinned examples](docs/examples/qb-vision-review.json) compare the origi
 
 The report separates perceived threats from physical pressure. At 60 ticks per second, six ticks are 0.10 s. This is a synthetic timing control. The [engineering record](docs/football-intelligence/BB-FI-08A.md) explains the limits of these estimates.
 
+## Read the lane with MIKE
+
+Download [Read the lane · Z out and bend](docs/examples/corner-lane-review.json). Choose **Practice → Script settings and sharing → Import script → Open on field**. Keep the eight replay pins. Use **Next rep** to stage each play and **Run play** when ready.
+
+1. Start on **rep 6**. Z is first in the progression on the right hash. Find the right corner on Z and MIKE on Y. Run to the end and open **Film → QB reads**. Look for **lane closed (MIKE)**. The quarterback saw movement from 1.03 s and made the decision at 1.13 s.
+2. Compare **rep 7**. MIKE rushes on Double A. Find the deep-half safety and check the lane again. On **rep 8** the safety has Y in Cover 0.
+3. Return to **rep 2** for the Cover 1 comparison on the opposite hash. Compare the release space on the two sides. **Reps 1 and 5** end the route on the out instead of bending back inside.
+
+These are customized Stick routes under the existing strict QB v8. The [offline corner experiment](docs/football-intelligence/BB-FI-03A.md#matched-early-reads-and-corner-grading) is separate. A defender in the throwing lane can affect the read without taking ownership of the intended receiver.
+
 ## Compare hybrid and strict QB reads
 
 Save the [six-rep QB review](docs/examples/strict-qb-review.json) to Files. In this build, use **Practice → Script settings and sharing → Import script → Open on field**. Run each rep to the end, open **Film → QB reads**, then tap **Show decision on field**. Open **Film → Play breakdown** to jump to a rejected read. The first pin runs normal hybrid play v6. The other five explicitly select experimental play v7. Leave the pins intact. Unpinned plays and new comparisons use hybrid.

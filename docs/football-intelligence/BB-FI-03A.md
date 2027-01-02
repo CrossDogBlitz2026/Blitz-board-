@@ -506,3 +506,20 @@ Reproduce with `node --test tests/corner-cadence.test.mjs`. First compare agains
 - These are fixed synthetic routes under an isolated single read. Quick and balanced change both readiness and threshold. The launch point stays fixed, other defenders are outside the lane, and no claim is made about protection, sacks, progressive alternatives or catch outcomes. Keep both techniques offline. Validate against more than one leverage rule and obtain independent grades before any production proposal.
 
 The latest browser run passed all seven reps at the three Chromium widths above, including jumping to the scheduled read and retaining a post-reveal change separately in the downloaded grade data. No external grading or physical-device testing occurred.
+
+### Full-team lane and assignment control
+
+[Practice import](../examples/corner-lane-review.json) · [walkthrough](../../README.md#read-the-lane-with-mike). The eight existing-engine reps use Gun Doubles Stick, HS own 30, first-and-10, quick Z first, seed zero, coverage 18, run fits 11, blocking 8 and observed strict QB v8. They do not enable the offline corner trials. Z runs to five yards of depth and breaks five yards out or stops half a yard inside the sideline if closer. The bend adds an inside landmark three yards back toward the ball at 17 yards of depth. These are visibly different widths on opposite hashes.
+
+| Rep | Assignment and read |
+|---|---|
+| 1 / 5 | Cover 1, left / right. The fixed out ends with tight estimated separation. Advance. |
+| 2 / 6 | Cover 1, out and bend. MIKE remains on Y and RCB on Z at the observation. Left releases. Right advances because MIKE obstructs the lane despite projected receiver separation. |
+| 3 / 7 | Double A. MIKE rushes and SS plays the right half. The first Z read releases. |
+| 4 / 8 | Cover 0. MIKE rushes and SS takes Y. The first Z read releases. |
+
+The other pressure calls change multiple jobs. For a controlled comparison, `tests/corner-lane.test.mjs` changes only MIKE's path on rep 6 to a point four yards left of his alignment at depth 4. With both seeds, every other player position and the ball match through the frame before evaluation. At seed 0 the cue at 62 is used at 68. Seed 27 uses tick 66 at 72. The lane score drops from 0.892 / 0.847 to zero with identical launch, Z observation, intended target, flight time and modeled separation. The QB throws instead of advancing. This shows a lane effect only. It neither proves a correct defense nor diagnoses the earlier Bunch screenshot.
+
+The pinned script survived import, serialization and staff film comparison. The Chromium Practice navigation regression passed 1440×900, 1024×768 and 390×844, including staging the sixth rep without autoplay, running it and finding the MIKE obstruction in Film. A physical iPad, offline Files and actual-size printing remain unverified. The live early Bubble split stays open.
+
+The combined verification log records 883 passing tests, zero failures or skips, 77 static assets and 9,672 formation matchups. The final six-test lane suite also passed separately, including the subsequently added MIKE-only control.
