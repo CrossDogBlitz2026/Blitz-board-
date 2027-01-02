@@ -386,3 +386,11 @@ The matched fake and explicit hold retain Z. Give release remains tick 81 or 82.
 Review the original setups in Practice reps 3 and 7. The experimental tracks are offline only. Next test short-route exposure against the same visible stem. Keep the live 03A #7 failure, physical Safari, offline Files and printing checks open.
 
 Both checkpoints passed 132 focused Bubble and corner tests and npm run verify (811 tests, zero failures or skips, 77 static assets and 9,672 formation matchups) on the combined tree.
+
+## Matched short breaks
+
+[Marker feeds](../../scripts/corner-breaks.mjs) · [12 characterization checks](../../tests/corner-breaks.test.mjs)
+
+Reps 3 and 7 supply HS alignments. Seeds 0 and 27 supply the corner's speed. The QB retains the ball. Z rises at 8 yd/s through tick 30, then continues, stops, slants (6 inward, 5 upfield) or breaks out (6 outward, stopping half a yard inside the sideline). These synthetic changes isolate recognition, without modeling receiver footwork. The right-hash out reaches its boundary sooner. Inputs first diverge at 31, delivered intent at 38. Only marker position is supplied to the corner.
+
+At ticks 48, 60 and 66, the patient technique reduces separation on all four slants versus the original offline reader, but increases it on every stop and out. At tick 48 the out opens 3.42 yd on both hashes. The stop settles at 2.24 yd by tick 60. Twelve tests passed by reproducing the tradeoff. Distance is not throwing-lane or completion evidence. Preserve the vertical and slant controls when testing a correction.
