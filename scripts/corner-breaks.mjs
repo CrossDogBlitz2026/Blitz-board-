@@ -41,3 +41,18 @@ export function longOut(drill, breakTick, turn, restart = Infinity) {
   const samples = Array.from({ length:181 }, (_,t) => drill.samples[t] ?? drill.samples.at(-1));
   return outSamples({ samples },breakTick,turn,restart);
 }
+
+// Bend back inside or widen after the out at the same 8 yd/s total speed.
+// At the sideline continue vertically instead of crossing the catch buffer.
+export function angledOut(drill, b, turn, restart, lateral) {
+  const s = longOut(drill,b,turn,restart);
+  if (![0,-2,2].includes(lateral) || !Number.isInteger(restart) || restart <= b || restart >= s.length)
+    throw new RangeError("Invalid restart");
+  if (!lateral) return s;
+  for (let t = restart+1; t < s.length; t++) {
+    const [x,y] = s[t-1].z;
+    const dx = Math.min(FIELD.right-.5-x,lateral*STEP);
+    s[t].z = [x+dx,y+Math.sqrt((8*STEP)**2-dx**2)];
+  }
+  return s;
+}
