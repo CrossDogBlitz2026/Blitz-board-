@@ -412,3 +412,15 @@ Both seeds improve at ticks 48, 60 and 84. The boundary stop on the right tempor
 Use Practice reps 3 and 7 for alignment only. The supplied chart shows separate synthetic tracks. No actual receiving window, live improvement, legal outcome or independent grade follows from separation alone. The 03A #7 failure, iPad Safari, offline Files and measured print gates remain open.
 
 Combined verification passed 156 focused Bubble and corner tests and npm run verify (835 tests, zero failures or skips, 77 static assets and 9,672 formation matchups).
+
+### Boundary stop and restart
+
+Offline only. Run `node --test tests/corner-boundary.test.mjs`. Reps 3 and 7, seeds 0 and 27, use Z at 8 yd/s breaking outward at 6 yd/s after tick 24, 30, 36 or 42. Compare abrupt turns with a six-tick velocity blend. Clip width half a yard inside the sideline. Compare against the revised close above.
+
+1. After visible outward travel and ten consecutive delivered stationary intervals within one yard of the sideline, aim 0.35 yd inside and 1.85 yd deeper. These are synthetic drill assumptions. Immediate tightening to 1.25 yd cost about a yard on some restarts and was rejected. All 16 left-hash traces remain unchanged. All 16 right-hash gaps shrink at tick 84. The original tick 66 regression on the hard tick 30 out persists because action begins at 68.
+2. Isolated strict quick-game first scan with only Z permitted, QB five yards behind center, ten other defenders parked away, no pressure or outcome rolls. Both techniques produce identical decisions at 73. At 84 the QB receives tick 78. Seed 27 projected separation falls from 0.220 to 0.120 yd and the modeled score from 0.237 to 0.225. Seed 0 stays at 0.120 yd. Lane score stays zero and both advance past Z. This probe does not run a complete progression.
+3. Restart after break plus 30 ticks leaves all tracks unchanged. At plus 36, movement stays paired with the stopped route until the first changed sample arrives eight ticks later, where observable through tick 84. The tick 30 hard out loses up to 0.31 yd of minimum cushion. The shallow rounded restart still beats both techniques. Give and pull tracks on reps 3, 4, 7 and 8 and straight/cutback comparisons at 6, 8 and 9 yd/s match the revised control.
+
+No live change, independent coaching grade or replay migration. Test longer restart horizons before considering adoption.
+
+Verification passed 166 focused tests and npm run verify (845 tests, 77 static assets and 9,672 formation matchups).

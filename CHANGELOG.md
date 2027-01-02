@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tested [boundary stops, strict QB windows and late restarts](docs/football-intelligence/BB-FI-03A.md#boundary-stop-and-restart) offline. Live calls and saved film are unchanged.
 - Compared [matched stop, out and slant releases](docs/football-intelligence/BB-FI-03A.md#matched-short-breaks) on both HS hashes.
 - Tested a [revised inside close](docs/football-intelligence/BB-FI-03A.md#closing-on-visible-breaks) on delivered movement. This remains an offline drill.
 
