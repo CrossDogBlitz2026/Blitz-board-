@@ -23,7 +23,7 @@ function patientTarget(now, prior, center, lag, home, current) {
   return target;
 }
 
-export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false } = {}) {
+export function cornerRelease(player, center, bounds, { lead = false, hold = false, patient = false, closeBreaks = false, boundary = false, recover = false } = {}) {
   if (player?.id !== "RCB" || player.kind !== "man" || player.target !== "Z"
       || player.path?.length !== 0 || player.pressTechnique || player.fixedAlignment
       || player.runGap || (player.runRole && player.runRole !== "auto")
@@ -31,7 +31,7 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
   const home = [player.x, player.y];
   const lag = manDelay(player, 1 / 60);
   const history = new Array(lag + 2);
-  let releasedAt = null, last = -1, stopped = 0, outside = false;
+  let releasedAt = null, last = -1, stopped = 0, outside = false, rising = false;
   return (tick, markers, defender) => {
     if (!Number.isSafeInteger(tick) || tick !== last + 1) throw new RangeError("Expected consecutive ticks");
     last = tick;
@@ -50,8 +50,15 @@ export function cornerRelease(player, center, bounds, { lead = false, hold = fal
         const lateral = now.z && before && now.z[1] === before[1];
         stopped = lateral && now.z[0] === before[0] ? Math.min(3 * lag, stopped + 1) : 0;
         const outward = lateral && (now.z[0] - before[0]) * (now.z[0] - center) > 0;
-        if (!stopped) outside = outward;
         const room = now.z && Math.min(bounds.right - now.z[0], now.z[0] - bounds.left);
+        // Drive upfield only on delivered vertical steps following an out.
+        // Keep the wider inside offset when the sideline limits the release.
+        rising = recover && (outside || rising) && now.z && before && now.z[1] > before[1] && now.z[0] === before[0];
+        if (rising) {
+          if (room > 1) target[0] = insideLeverage(...now.z, center)[0];
+          target[1] += (now.z[1] - before[1]) * lag;
+        }
+        if (!stopped) outside = outward;
         if (boundary && outside && stopped >= 10 && room <= 1) {
           target[0] = insideLeverage(...now.z, center)[0];
           target[1] = now.z[1] + 1.85;

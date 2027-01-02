@@ -424,3 +424,18 @@ Offline only. Run `node --test tests/corner-boundary.test.mjs`. Reps 3 and 7, se
 No live change, independent coaching grade or replay migration. Test longer restart horizons before considering adoption.
 
 Verification passed 166 focused tests and npm run verify (845 tests, 77 static assets and 9,672 formation matchups).
+
+### Three-second corner recovery
+
+Offline follow-up at 96c5a41 and the recovery checkpoint. Run `node --test tests/corner-recovery.test.mjs`. Extend the same Z tracks to tick 180, freezing the QB and ball after 84. Restart after break plus 30, 36 or 48 ticks. Four break depths × two turns × three delays × two seeds give 48 trials per HS hash. The first 85 samples match the shorter drill exactly. Of 75 trials losing depth at some point, 37 first lost it after the old cutoff.
+
+The optional recovery follows an observed out, including a stationary interval, then requires increasing depth with unchanged width. On each qualifying delivered step, add seven ticks of measured vertical displacement to the existing target. Preserve one yard of inside leverage within a yard of the sideline and aim 0.35 yd inside elsewhere. No movement budget or delay change. The first changed target arrives eight ticks after the restart threshold. A narrower offset on both hashes worsened two minimum margins and was rejected.
+
+| Right corner vs Z | Worst depth deficit, yd | Ever behind | Behind at tick 180 |
+|---|---|---|---|
+| Left hash | 1.210 → 0.879 | 48 → 48 | 47 → 28 |
+| Right hash | 0.720 → 0.597 | 27 → 26 | 1 → 0 |
+
+No minimum margin worsened. Held outs and original give and pull controls match the previous technique. These scripted vertical steps exclude angled restarts and contact. Depth recovery does not establish continuous coverage, an actual pass result or independent football validation. Keep the experiment offline and #7 open.
+
+Verification passed 178 focused tests and npm run verify with 857 passing tests, 77 static assets and 9,672 matchups. Physical iPad, offline Files and print checks remain open.
