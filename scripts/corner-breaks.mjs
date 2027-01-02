@@ -19,3 +19,18 @@ export function breakSamples(drill, route, breakTick = 30, restart = Infinity) {
 export function separation(row, sample) {
   return Math.hypot(row.pos[0] - sample.z[0], row.pos[1] - sample.z[1]);
 }
+
+// Blend the velocity over six ticks for a rounded out. A restart can only
+// change samples after its nominated tick. Use the original hard cut at zero.
+export function outSamples(drill, breakTick, turn = 0, restart = Infinity) {
+  const samples = breakSamples(drill, "out", breakTick, restart);
+  if (!turn) return samples;
+  let [x, y] = samples[breakTick].z;
+  for (let t = breakTick + 1; t < samples.length; t++) {
+    const fraction = t > restart ? 0 : Math.min(1, (t - breakTick) / turn);
+    x = Math.min(FIELD.right - .5, x + 6 * fraction * STEP);
+    y += 8 * (1 - fraction) * STEP;
+    samples[t].z = [x, y];
+  }
+  return samples;
+}
